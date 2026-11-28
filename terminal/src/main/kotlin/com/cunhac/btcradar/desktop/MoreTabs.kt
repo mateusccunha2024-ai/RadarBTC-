@@ -438,6 +438,7 @@ private fun kindHint(k: AlertKind, c: AlertConfig) = when (k) {
     AlertKind.MACRO_GEO -> "Notícia de alta intensidade: conflito, tarifas, sanções ou regulação cripto"
     AlertKind.MACRO_DIVERGENCE -> "BTC sobe com Nasdaq em queda (ou o contrário) em 1 hora"
     AlertKind.MACRO_SCORE -> "BTC Macro Sentiment muda 25 pontos ou troca de faixa"
+    AlertKind.PLAN_HIT -> "Um plano de trade do Jarvis de hoje bateu o alvo ou o stop depois da entrada"
 }
 
 @Composable
