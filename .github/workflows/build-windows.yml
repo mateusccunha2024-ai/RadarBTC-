@@ -3,11 +3,16 @@ name: Gerar app Windows
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', '**/LEIA-ME.txt']
   workflow_dispatch:
 
 permissions:
   contents: write
   issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   compat:
