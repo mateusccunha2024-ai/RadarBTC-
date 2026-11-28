@@ -313,7 +313,8 @@ private fun TopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: Boolean
         }
         Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
         val live = s.liveCount()
-        T("$live/3 livros ao vivo", if (live == 3) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true)
+        val nBooks = CORE_VENUES.size
+        T("$live/$nBooks livros ao vivo", if (live == nBooks) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true)
         Spacer(Modifier.width(10.dp))
         CORE_VENUES.forEach { v ->
             val ok = s.books[v]?.valid == true && s.statuses.any { it.venue == v && it.state == ConnState.LIVE }
@@ -356,7 +357,7 @@ private fun CompactTopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: 
             T(px(s.price), Q.Text, 18, bold = true, monoFont = true, modifier = Modifier.padding(end = 8.dp))
             Spacer(Modifier.weight(1f))
             val live = s.liveCount()
-            T("Livros $live/3", if (live == 3) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, modifier = Modifier.padding(end = 4.dp))
+            T("Livros $live/${CORE_VENUES.size}", if (live == CORE_VENUES.size) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, modifier = Modifier.padding(end = 4.dp))
             JarvisButton(jarvisOpen, short = true, onClick = onJarvis)
             Spacer(Modifier.width(6.dp))
             SmallButton(if (Look.dark) "☾" else "☀") { Look.useDark(!Look.dark) }

@@ -1,6 +1,7 @@
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.animation.core.LinearEasing
+import com.cunhac.btcradar.engine.CORE_VENUES
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -102,9 +103,9 @@ object JarvisBrainModel {
                     if (Platform.isMobile) null else "Biblioteca" to JarvisNative.libraryLabel())),
             BrainRegion("visao", "Visão", "mercado ao vivo", 0.80f, 0.42f,
                 if (live > 0) SkillState.ACTIVE else SkillState.ERROR,
-                "$live de 3 livros ao vivo",
+                "$live de ${CORE_VENUES.size} livros ao vivo",
                 "Enxerga o mercado em tempo real: preço, livro de ofertas, paredes, fluxo, liquidações, funding e open interest das corretoras.",
-                listOf("Livros ao vivo" to "$live / 3", "Mensagens por segundo" to String.format(BR, "%,.0f", mps))),
+                listOf("Livros ao vivo" to "$live / ${CORE_VENUES.size}", "Mensagens por segundo" to String.format(BR, "%,.0f", mps))),
             BrainRegion("memoria", "Memória", "o que já sabe", 0.52f, 0.52f,
                 if (JarvisMemory.size > 0) SkillState.ACTIVE else SkillState.OFF,
                 "${JarvisMemory.size} conhecimentos (${JarvisMemory.confirmed} confirmados)",

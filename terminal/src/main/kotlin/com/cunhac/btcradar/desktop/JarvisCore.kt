@@ -221,7 +221,7 @@ object JarvisFacts {
                 else "A bolsa dos EUA está fechada; abre em ${hhmmDate(TraderClock.nextUsOpen(now))} (9h30 em Nova York).", "NYSE")
             out += Fact("O BTC negocia 24 horas, todos os dias.", "Radar BTC")
         }
-        if (Topic.STATUS in t) out += Fact("Livros ao vivo: ${s.liveCount()} de 3; ${String.format(BR, "%,.0f", s.msgsPerSec)} mensagens por segundo", src)
+        if (Topic.STATUS in t) out += Fact("Livros ao vivo: ${s.liveCount()} de ${CORE_VENUES.size}; ${String.format(BR, "%,.0f", s.msgsPerSec)} mensagens por segundo", src)
         return out.take(48)
     }
 

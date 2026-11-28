@@ -7,6 +7,10 @@
   usava a posição da corretora no enum em vez da posição entre as corretoras principais. Corrigido (`FootprintStore.SLOT`);
   fluxo, CVD e footprint voltam a receber essas duas corretoras.
 - **Cores das corretoras**: a lista tinha 6 cores para 10 corretoras; gráficos com Hyperliquid/Coinbase podiam fechar o app.
+- **"6/3 livros ao vivo"**: o total de livros estava fixo em 3 (cabeçalho, celular e Jarvis). Agora usa o nº real de corretoras.
+- **Status › Livros**: a 4ª linha era sempre chamada de "Bybit RPI" (hoje é a Bitget); a RPI agora tem linha própria.
+  A lista de conexões rola dentro do painel no PC, para "Livros" e o log não sumirem da tela. "Fontes" atualizado.
+- **CVD por corretora**: o gráfico só desenhava Binance, Bybit e OKX; agora desenha as 6 da legenda.
 - Testes novos: `footprint_acceptsEveryCoreVenue` e `consolidate_acceptsEveryCoreVenueAndRpi`; o teste que falhava no CI
   (`footprint_aggregatesBySideAndStep`) volta a passar.
 

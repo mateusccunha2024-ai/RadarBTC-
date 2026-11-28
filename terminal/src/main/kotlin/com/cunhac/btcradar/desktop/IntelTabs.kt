@@ -472,13 +472,15 @@ private fun CvdChart(series: List<Pair<Long, DoubleArray>>, prices: List<Pair<Lo
         }
 
         val step = maxOf(1, vis.size / 1500)
-        for (vi in 0..3) {
-            val color = if (vi == 3) text else colors[vi]
+        // Uma linha por corretora principal (índice = Venue.ordinal) e, por cima, o total (-1).
+        for (vi in CORE_VENUES.map { it.ordinal } + -1) {
+            val total = vi < 0
+            val color = if (total) text else colors[vi]
             var prev: Offset? = null
             vis.forEachIndexed { i, (t, d) ->
                 if (i % step != 0 && i != vis.lastIndex) return@forEachIndexed
-                val p = Offset(x(t), y(if (vi == 3) totals[i] else d[vi]))
-                prev?.let { drawLine(color, it, p, if (vi == 3) 2f else 1.2f) }
+                val p = Offset(x(t), y(if (total) totals[i] else d[vi]))
+                prev?.let { drawLine(color, it, p, if (total) 2f else 1.2f) }
                 prev = p
             }
         }
