@@ -26,6 +26,7 @@ enum class AlertKind(val label: String) {
     MACRO_GEO("Macro: escalada geopolítica, tarifas ou regulação"),
     MACRO_DIVERGENCE("Macro: BTC diverge do mercado americano"),
     MACRO_SCORE("Macro: mudança forte do BTC Macro Sentiment"),
+    PLAN_HIT("Jarvis: plano no alvo ou no stop"),
 }
 
 data class MarketAlert(val kind: AlertKind, val key: String, val text: String, val timeMs: Long = System.currentTimeMillis())

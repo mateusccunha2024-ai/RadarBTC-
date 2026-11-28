@@ -29,7 +29,7 @@ import kotlin.math.abs
 
 /** Configuração dos alertas externos. Guardada no registro do usuário do Windows (só nesta máquina). */
 data class AlertConfig(
-    val kinds: Set<AlertKind> = setOf(AlertKind.LIQ_EXTREME, AlertKind.WALL_PULLED, AlertKind.HEAT_ZONE, AlertKind.SIGNAL_CHANGE, AlertKind.MACRO_EVENT, AlertKind.MACRO_SURPRISE),
+    val kinds: Set<AlertKind> = setOf(AlertKind.LIQ_EXTREME, AlertKind.WALL_PULLED, AlertKind.HEAT_ZONE, AlertKind.SIGNAL_CHANGE, AlertKind.MACRO_EVENT, AlertKind.MACRO_SURPRISE, AlertKind.PLAN_HIT),
     val telegramOn: Boolean = false,
     val telegramToken: String = "",
     val telegramChat: String = "",
@@ -59,6 +59,8 @@ data class AlertConfig(
             val d = AlertConfig()
             val k = SettingsStore.s("al.kinds", d.kinds.joinToString("|") { it.name }).split('|')
                 .mapNotNull { n -> AlertKind.entries.firstOrNull { it.name == n } }.toSet()
+                // Atualização 19: alerta de plano entra ligado uma vez para quem já tinha alertas salvos.
+                .let { if (SettingsStore.b("al.plan.init", false)) it else { SettingsStore.put("al.plan.init", true); it + AlertKind.PLAN_HIT } }
             return AlertConfig(k, SettingsStore.b("al.tg.on", false), SettingsStore.s("al.tg.token", ""), SettingsStore.s("al.tg.chat", ""),
                 SettingsStore.b("al.mail.on", false), SettingsStore.s("al.smtp.host", d.smtpHost), SettingsStore.i("al.smtp.port", d.smtpPort),
                 SettingsStore.s("al.smtp.user", ""), SettingsStore.s("al.smtp.pass", ""), SettingsStore.s("al.mail.to", ""),
@@ -87,6 +89,7 @@ class AlertEngine(private val hub: Hub, private val heat: HeatLoader) {
         started = true
         hub.listeners.add { onAlert(it) }
         scope.launch { while (isActive) { delay(15_000); runCatching { checkZones() } } }
+        scope.launch { while (isActive) { delay(60_000); runCatching { checkPlans() } } }
     }
 
     fun update(c: AlertConfig) { config.value = c; c.save() }
@@ -102,6 +105,22 @@ class AlertEngine(private val hub: Hub, private val heat: HeatLoader) {
             val side = if (k.price > price) "acima (shorts a liquidar)" else "abaixo (longs a liquidar)"
             onAlert(MarketAlert(AlertKind.HEAT_ZONE, "zone|${(k.price / 50).toLong()}",
                 String.format(BR, "Preço %,.1f a %.2f%% da zona %,.0f %s com ~%,.0f BTC estimados (%s)", price, abs(k.distancePct), k.price, side, k.btc, d.range.label)))
+        }
+    }
+
+    /** Planos de hoje do Jarvis: avisa uma vez quando o preço bate o alvo ou o stop (depois da entrada). */
+    private val planEntered = ConcurrentHashMap<String, Boolean>()
+    private suspend fun checkPlans() {
+        if (AlertKind.PLAN_HIT !in config.value.kinds) return
+        val today = java.time.LocalDate.now().toString()
+        for (e in ScoreBook.all().filter { it.date == today && it.outcome == null }) {
+            val px = if (e.market == "BTC") hub.price() else runCatching { com.cunhac.btcradar.engine.TraderData.yahoo5m(e.symbol, "1d").second.price }.getOrNull()
+            px ?: continue
+            if (e.hypothetical && planEntered[e.id] != true) { if (px >= e.entry) planEntered[e.id] = true else continue }
+            val hit = when { px >= e.target -> "ALVO" to e.target; px <= e.stop -> "STOP" to e.stop; else -> null } ?: continue
+            if (planEntered.putIfAbsent(e.id + "|avisado", true) != null) continue
+            onAlert(MarketAlert(AlertKind.PLAN_HIT, "plan|${e.id}|${hit.first}",
+                String.format(BR, "%s bateu o %s do plano do Jarvis: preço %,.2f (entrada %,.2f, %s %,.2f)", e.symbol, hit.first, px, e.entry, hit.first.lowercase(), hit.second)))
         }
     }
 

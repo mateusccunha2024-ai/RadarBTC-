@@ -1,3 +1,5 @@
+> Desatualizado (checkpoint de 20/11). Liquidity History, Market Flow Correlation e alertas já existem; o estado atual está em `CHANGELOG.md`.
+
 # Status do desenvolvimento — checkpoint 1 (2026-11-20)
 
 | Recurso | Status | Evidência |

@@ -1,5 +1,11 @@
 # Changelog
 
+## V8 — atualização 19 (2026-11-28) · design para tablet e aviso de plano no alvo/stop
+- **Tablet:** celular com tela de 760 dp ou mais usa menu lateral com os grupos de abas (toques de 48 dp, aba atual marcada),
+  mais respiro no conteúdo e, deitado (1100 dp ou mais), o Jarvis abre ao lado em vez de cobrir a tela.
+- **Alerta novo "Jarvis: plano no alvo ou no stop" (`PLAN_HIT`):** a cada minuto confere os planos de hoje (BTC pelo preço ao vivo,
+  ações pelo Yahoo) e avisa uma vez quando o preço bate o alvo ou o stop depois da entrada. Já vem ligado.
+
 ## V8 — atualização 18 (2026-11-28) · Jarvis melhora sozinho todo dia
 - **Autoajuste diário (`JarvisTune.kt`):** uma vez a cada 20 h, no próprio aparelho e sem custo: confere os planos encerrados,
   recalibra a chance de alvo do Time Machine pelo que aconteceu de verdade (a partir de 10 planos, com peso crescente),
