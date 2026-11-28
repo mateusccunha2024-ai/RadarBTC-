@@ -99,3 +99,9 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
   cada 6 rodadas) + curiosidade (até 4 termos), intervalo de 20 min, só Wi-Fi no celular, retomado na abertura do app.
   `JarvisCuriosity.relevant` filtra páginas fora do mercado; `purgeIrrelevant` limpa uma vez as antigas.
 - **Mapa (`JarvisBrainMap.kt`):** `JarvisBrainModel.regions` monta as regiões com o estado atual; `BrainCanvas` desenha.
+
+## Autoajuste diário (atualização 18)
+- `JarvisTune` roda 1 vez a cada 20 h (na abertura do app e a cada rodada do "aprender sem parar"): `ScoreBook.resolve()`,
+  `fit()` (mínimos quadrados de alvo 0/1 × `pTarget`, misturado com a identidade pelo peso n/(n+20), só com 10+ planos),
+  `weak()` (ativos com 8+ planos disparados e 70%+ no stop) e `JarvisEval.routing()` (histórico `jv.tune.rhist`, erros `jv.tune.miss`).
+- Uso: `JarvisTune.adjust(p)` nas respostas do Time Machine e aviso de `isWeak(symbol)`. Botão "Ajustar agora" no painel.

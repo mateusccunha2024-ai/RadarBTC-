@@ -1,5 +1,14 @@
 # Changelog
 
+## V8 — atualização 18 (2026-11-28) · Jarvis melhora sozinho todo dia
+- **Autoajuste diário (`JarvisTune.kt`):** uma vez a cada 20 h, no próprio aparelho e sem custo: confere os planos encerrados,
+  recalibra a chance de alvo do Time Machine pelo que aconteceu de verdade (a partir de 10 planos, com peso crescente),
+  marca ativos em que os planos vêm batendo no stop (8+ planos, 70%+ no stop) e refaz a prova de roteamento guardando a evolução.
+- **Respostas de trade** mostram a chance de alvo "ajustada pelo placar" e avisam nos ativos com muito stop.
+- **Painel do Jarvis › Inteligência:** nova seção "Autoajuste diário" com o último ajuste, a calibração, a evolução do roteamento,
+  as perguntas que ainda erra e o botão "Ajustar agora". Testes: `JarvisTuneTest`.
+- **Projeto:** `CLAUDE.md` (mapa do projeto) e builds que ignoram mudanças só de documentação.
+
 ## V8 — atualização 17 (2026-11-28) · Jarvis no PC sem AVX2, aprender sem parar e mapa do cérebro
 - **A IA roda em processador sem AVX2:** o teste no PC (Core i7 de 2ª/3ª geração) mostrou a biblioteca da IA morrendo por
   instrução que o processador não tem. O instalador do Windows agora traz duas versões compatíveis (só AVX e só SSE),

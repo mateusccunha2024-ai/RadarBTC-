@@ -758,8 +758,10 @@ FACTS:
             val (l, _) = TraderSkill.lean(mc)
             append(L("Time Machine, 10 mil replays") + ": " + L("alvo primeiro") + " ${num(mc.pTarget * 100, 1)}%, " + L("stop primeiro") + " ${num(mc.pStop * 100, 1)}%, " +
                 L("nenhum") + " ${num(mc.pNeither * 100, 1)}%. " + leanText(l) + ". ")
+            JarvisTune.calib?.let { cb -> append(L("Ajustado pelo placar") + " (${cb.n} " + L("planos") + "): " + L("alvo primeiro") + " ${num(JarvisTune.adjust(mc.pTarget) * 100, 1)}%. ") }
         }
         ScoreBook.fact(c.symbol)?.let { append(L(it.text)).append(". ") }
+        if (JarvisTune.isWeak(c.symbol)) append(L("Atenção: os últimos planos neste ativo bateram muito no stop; reduza o tamanho ou espere confirmação.") + " ")
         c.history?.let { h -> if (h.triggered > 0) append(L("No histórico") + " (${h.sessions} " + L("sessões") + "): ${h.triggered} " + L("gatilhos") + ", ${h.target} " + L("no alvo") + ", ${h.stop} " + L("no stop") + ". ") }
         c.sizing?.let { s -> if (s.refusal == null) append(L("Tamanho") + ": ${TraderSkill.fmtQty(s.qty, c.market)} " + L(if (c.market == TradeMarket.BTC) "BTC" else "ações") + ", " + L("perda máxima") + " US$ ${num(s.maxLoss)}. ") else append(L(s.refusal) + " ") }
         c.risk?.let { r -> append(if (r.pass) L("Risco: PASSA.") else L("Risco: BLOQUEADO") + " (" + r.checks.filter { !it.pass }.joinToString(", ") { L(it.name) } + ").") }
