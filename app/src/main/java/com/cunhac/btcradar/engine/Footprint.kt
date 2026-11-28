@@ -44,7 +44,7 @@ class FootprintStore(private val keepMs: Long = 86_400_000L) {
             val m = minutes.getOrPut(t.recvMs / 60_000 * 60_000) { Minute().also { it.open = t.price } }
             m.high = max(m.high, t.price); m.low = min(m.low, t.price); m.close = t.price
             val k = floor(t.price / BASE_STEP).toLong()
-            m.cells.getOrPut(k) { DoubleArray(CORE_VENUES.size * 2) }[t.venue.ordinal * 2 + if (t.aggressor == Aggressor.BUY) 0 else 1] += t.qtyBtc
+            m.cells.getOrPut(k) { DoubleArray(Venue.entries.size * 2) }[t.venue.ordinal * 2 + if (t.aggressor == Aggressor.BUY) 0 else 1] += t.qtyBtc
             val cutoff = t.recvMs - keepMs
             while (minutes.isNotEmpty() && minutes.firstKey() < cutoff) minutes.pollFirstEntry()
         }

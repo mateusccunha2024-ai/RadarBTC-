@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cunhac.btcradar.engine.BookSide
+import com.cunhac.btcradar.engine.RPI_IDX
 import com.cunhac.btcradar.engine.BookView
 import com.cunhac.btcradar.engine.ConnState
 import com.cunhac.btcradar.engine.ConsRow
@@ -193,7 +194,7 @@ private fun LadderRow(r: ConsRow, max: Double, showRpi: Boolean, intensity: Floa
         // Zero = célula vazia; poeira (< 0,001 BTC) em cinza: só os níveis com volume de verdade chamam atenção.
         if (full) {
             for (i in 0..2) T(cell(r.byVenue[i]), tint(r.byVenue[i], Q.Text), 11, monoFont = true, modifier = Modifier.width(60.dp.f))
-            if (showRpi) T(cell(r.byVenue[3]), Q.Muted, 11, monoFont = true, modifier = Modifier.width(52.dp.f))
+            if (showRpi) T(cell(r.byVenue[RPI_IDX]), Q.Muted, 11, monoFont = true, modifier = Modifier.width(52.dp.f))
             T(if (r.okxOrders > 0) r.okxOrders.toString() else "", Q.Muted, 11, monoFont = true, modifier = Modifier.width(52.dp.f))
         }
         T(qty(r.total), tint(r.total, Q.Text), 11, bold = frac > 0.5f, monoFont = true, modifier = Modifier.width(70.dp.f).padding(start = 4.dp))
