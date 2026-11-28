@@ -13,7 +13,7 @@ import org.junit.Test
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** Atualização 18: a voz Jarvis pelo VoiceStudio (API local compatível com a OpenAI). */
+/** Atualização 25: a voz Jarvis pelo VoiceStudio (API local compatível com a OpenAI). */
 class JarvisVoiceStudioTest {
 
     @Test fun requestAsksForTheJarvisVoiceInRawPcm() {

@@ -180,6 +180,11 @@ fun T(text: String, color: Color = Q.Text, size: Int = 12, bold: Boolean = false
 /** true em telas estreitas (celular em pé). */
 val LocalCompact = staticCompositionLocalOf { false }
 val compact: Boolean @Composable get() = LocalCompact.current
+/** Tablet: aparelho móvel com tela larga (760 dp ou mais). Usa menu lateral e áreas de toque maiores. */
+val LocalTablet = staticCompositionLocalOf { false }
+val tablet: Boolean @Composable get() = LocalTablet.current
+/** Tablet deitado (1100 dp ou mais): o Jarvis cabe ao lado do conteúdo. */
+val LocalTabletWide = staticCompositionLocalOf { false }
 
 /**
  * Um painel de [Panes]: peso no PC, altura fixa no celular (null = altura do conteúdo), [title] = nome do

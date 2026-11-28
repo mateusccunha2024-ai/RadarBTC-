@@ -26,6 +26,7 @@ enum class AlertKind(val label: String) {
     MACRO_GEO("Macro: escalada geopolítica, tarifas ou regulação"),
     MACRO_DIVERGENCE("Macro: BTC diverge do mercado americano"),
     MACRO_SCORE("Macro: mudança forte do BTC Macro Sentiment"),
+    PLAN_HIT("Jarvis: plano no alvo ou no stop"),
 }
 
 data class MarketAlert(val kind: AlertKind, val key: String, val text: String, val timeMs: Long = System.currentTimeMillis())
@@ -122,6 +123,9 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
     private val gate = GateFeed(this, scope)
     private val bitget = BitgetFeed(this, scope)
     private val deribit = DeribitFeed(this, scope)
+    private val hyperliquid = HyperliquidFeed(this, scope)
+    private val coinbase = CoinbaseFeed(this, scope)
+    private val bitgetBook = BitgetBookFeed(this, scope)
 
     val state = MutableStateFlow(TerminalState())
     val stateFlow: StateFlow<TerminalState> get() = state
@@ -148,16 +152,28 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
                 "executado %.2f BTC · restante %.2f BTC".format(PT_BR, w.executedBtc, w.currentQty)))
             emit(AlertKind.WALL_SIGNAL, "sig|${w.venue}|${w.price}|${sig.name}", txt)
         }
-        log(LogLevel.INFO, null, "Iniciando conexões (Binance, Bybit, OKX; liquidações também de Gate, Bitget e Deribit)")
+        log(LogLevel.INFO, null, "Iniciando conexões (Binance, Bybit, OKX, Bitget, Hyperliquid, Coinbase; liquidações também de Gate e Deribit)")
         binance.start(); bybit.start(); okx.start()
         gate.start(); bitget.start(); deribit.start()
+        hyperliquid.start(); coinbase.start(); bitgetBook.start()
         scope.launch { while (isActive) { delay(1_000); sample() } }
         scope.launch { while (isActive) { delay(refreshMs); runCatching { publish() }.onFailure { log(LogLevel.ERROR, null, "publicação: ${it.message}") } } }
+    }
+
+    /** Economia de bateria: sem as corretoras extras e com publicação a cada 5 s. As principais e as liquidações seguem. */
+    @Volatile var economy = false; private set
+    fun setEconomy(on: Boolean, normalRefreshMs: Long = 1_500) {
+        if (on == economy) return
+        economy = on
+        if (on) { hyperliquid.stop(); coinbase.stop(); bitgetBook.stop(); refreshMs = 5_000 }
+        else { hyperliquid.start(); coinbase.start(); bitgetBook.start(); refreshMs = normalRefreshMs }
+        log(LogLevel.INFO, null, if (on) "Economia de bateria: corretoras extras pausadas" else "Economia de bateria desligada")
     }
 
     fun stop() {
         binance.stop(); bybit.stop(); okx.stop()
         gate.stop(); bitget.stop(); deribit.stop()
+        hyperliquid.stop(); coinbase.stop(); bitgetBook.stop()
         log(LogLevel.INFO, null, "Conexões encerradas")
         scope.cancel()
     }
@@ -260,7 +276,7 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
         val now = System.currentTimeMillis()
         val views = books.mapValues { it.value.view() }
         val price = price()
-        walls.scan(views.values.toList(), price, flow, now)
+        walls.scan(views.filterKeys { it.deep }.values.toList(), price, flow, now)
 
         val flowAll = flow.allWindows(null, now)
         val byVenue = CORE_VENUES.associateWith { flow.allWindows(it, now) }

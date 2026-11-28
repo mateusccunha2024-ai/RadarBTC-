@@ -1,7 +1,7 @@
 package com.cunhac.btcradar.desktop
 
 /**
- * Idioma em que o Jarvis fala (atualização 18).
+ * Idioma em que o Jarvis fala (atualização 25).
  *
  * Começa sempre em português. Pedidos como "fale em inglês", "responda em espanhol", "speak English" ou
  * "volte para o português" trocam o idioma das respostas e da voz (o resto do app não muda). Vale até pedir outro

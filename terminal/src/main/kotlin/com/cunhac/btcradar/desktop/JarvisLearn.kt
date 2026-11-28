@@ -52,6 +52,8 @@ object JarvisLearner {
 
     /** Na abertura do app: se estava ligado, volta a aprender (menos em modo seguro). */
     fun resumeIfOn() {
+        runCatching { JarvisTune.dailyIfDue() }
+        runCatching { CloudBrain.startAuto() }
         if (!on) return
         runCatching { JarvisCrash.check() }
         if (!JarvisCrash.safeMode) start()
@@ -79,6 +81,7 @@ object JarvisLearner {
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
                     lastResult = "erro na rodada: ${e.message ?: e.javaClass.simpleName}"
                 }
+                runCatching { JarvisTune.dailyIfDue() }
                 phase = Phase.WAITING
                 nextAtMs = System.currentTimeMillis() + intervalMin * 60_000L
                 while (isActive && on && System.currentTimeMillis() < nextAtMs) delay(5_000)

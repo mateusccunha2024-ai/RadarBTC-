@@ -689,6 +689,16 @@ private fun IntelligenceSection() {
                 st.brier?.let { KV("Calibração (Brier, menor é melhor)", num(it, 3)) }
             }
 
+            // Autoajuste diário
+            T("Autoajuste diário", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
+            KV("Último ajuste", if (JarvisTune.lastMs == 0L) "—" else java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(JarvisTune.lastMs)) + " · " + L("dia") + " ${JarvisTune.days}")
+            KV("Chance de alvo recalibrada", JarvisTune.calib?.let { L("sim") + " (${it.n} " + L("planos") + ", " + L("peso") + " ${num(it.w * 100, 0)}%)" } ?: L("precisa de 10 planos conferidos"))
+            if (JarvisTune.weakSymbols.isNotEmpty()) KV("Ativos com muito stop", JarvisTune.weakSymbols.joinToString(", "))
+            JarvisTune.routingHist.takeLast(10).takeIf { it.isNotEmpty() }?.let { T(L("Roteamento por dia") + ": " + it.joinToString(" → ") { v -> "$v%" }, Q.Muted, 11, wrap = true, tr = false) }
+            if (JarvisTune.routingMiss.isNotEmpty()) T(L("Ainda erra") + ": " + JarvisTune.routingMiss.take(3).joinToString(" · "), Q.Muted, 11, wrap = true, tr = false)
+            OutlineButton(if (JarvisTune.running) "Ajustando…" else "Ajustar agora", enabled = !JarvisTune.running) { scope.launch { safely { JarvisTune.run() } } }
+            Footnote("Uma vez por dia, no próprio aparelho: confere os planos, corrige a chance de alvo pelo que aconteceu de verdade, avisa nos ativos em que os planos vêm batendo no stop e refaz a prova de roteamento. Não usa internet extra.")
+
             // Habilidades
             T("Habilidades", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
             if (JarvisSkills.list.isEmpty()) T("Nenhuma ainda. Quando você perguntar 3 vezes sobre algo que ele não sabe, ele propõe uma habilidade nova para você aprovar.", Q.Muted, 11, wrap = true)
@@ -712,6 +722,8 @@ private fun IntelligenceSection() {
                 CloudBrain.State.ERROR -> "erro"; CloudBrain.State.OFF -> if (CloudBrain.configured) "pronto" else "não configurado"
             })
             CloudBrain.error?.let { T(it, Q.Sell, 10, wrap = true, tr = false) }
+            KV("Vindo dos seus outros aparelhos", "${CloudBrain.sharedPulled}")
+            KV("Exemplos aprovados em uso", "${JarvisExamples.count}")
             if (CloudBrain.lastSyncMs > 0) KV("Última sincronização", java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(CloudBrain.lastSyncMs)))
             if (CloudBrain.configured) OutlineButton("Sincronizar agora") { scope.launch { safely { CloudBrain.sync() } } }
             Footnote("Guarda a memória, o placar e as avaliações deste aparelho (cada aparelho só vê os próprios dados) e traz habilidades aprovadas. Usa só a chave pública do projeto; a chave secreta nunca sai do servidor.")

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Radar BTC</string>
+    <string name="widget_desc">Preço do BTC, funding, liquidações da última hora e leitura do fluxo</string>
 </resources>

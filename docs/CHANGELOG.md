@@ -1,6 +1,6 @@
 # Changelog
 
-## V8 — atualização 18 (2026-11-28) · Uma voz só, português por padrão e troca de idioma por pedido
+## V8 — atualização 25 (2026-11-28) · Uma voz só, português por padrão e troca de idioma por pedido
 - **Uma voz só:** saiu a lista de vozes e o seletor de motor. O Jarvis tem uma voz masculina e calma; em ⚙ › Voz aparece
   "Voz: Jarvis · português", a velocidade e o teste.
 - **Português por padrão:** o Jarvis sempre começa falando e respondendo em português, mesmo com o app em outro idioma.
@@ -14,6 +14,56 @@
   "male, middle-aged, low pitch, british accent" e semente fixa; não é cópia da voz do ator). Fechado, usa a voz do
   aparelho. Gera a próxima frase enquanto a atual toca. O VoiceStudio é instalado à parte (AGPL-3.0; modelo OmniVoice
   só para uso não comercial).
+
+## V8 — atualização 24 (2026-11-28) · economia de bateria automática (Android)
+- **Liga sozinha** com o app em segundo plano, bateria em 20% ou menos (fora da tomada) ou economia de energia do Android ligada:
+  pausa Hyperliquid, Coinbase e o livro/fluxo da Bitget e atualiza a tela a cada 5 s. Binance, Bybit, OKX, liquidações e
+  alertas continuam. Volta ao normal sozinha (`Economy.kt`, `Hub.setEconomy`).
+- **Configurações › "Economia de bateria automática"** para desligar, se preferir tudo sempre ao vivo.
+
+## V8 — atualização 23 (2026-11-28) · widget na tela inicial (Android)
+- **Widget "Radar BTC"** (3×2, redimensionável): preço, funding, liquidações da última hora (longs × shorts) e a leitura do fluxo.
+  Com o app aberto ou em segundo plano, atualiza a cada 30 s com os dados ao vivo; com o app fechado, o sistema atualiza a
+  cada 30 min só preço e funding (uma consulta leve à Bybit). Toque abre o app.
+
+## V8 — atualização 22 (2026-11-28) · livro completo da Bybit (até 10.000 níveis)
+- **Bybit:** troca o livro de 1.000 níveis pelo livro completo (`orderbook.full.BTCUSDT` + foto REST `/v5/market/full_orderbook`,
+  até 10.000 níveis por lado), seguindo o procedimento da Bybit: guarda os deltas, busca a foto, aplica só os posteriores e
+  confere `u` a cada mensagem (quebra = nova foto). Paredes bem longe do preço passam a aparecer no livro, no consolidado e no
+  rastreador de paredes.
+- **Seguro:** se a foto REST falhar 3 vezes (ex.: bloqueio regional), volta sozinho ao livro de 1.000 níveis e registra no log.
+
+## V8 — atualização 21 (2026-11-28) · mais corretoras: Hyperliquid, Coinbase e Bitget
+- **Hyperliquid (perp on-chain):** livro (20 níveis), trades, open interest, funding e mark (`HyperliquidFeed`).
+- **Coinbase (spot BTC-USD):** livro level2 com controle de sequência (quebra = nova inscrição) e trades (`CoinbaseFeed`).
+  Primeiro fluxo spot do app: mostra quando o comprador americano está puxando.
+- **Bitget:** além das liquidações, agora livro (15 níveis), trades, funding, mark e OI (`BitgetBookFeed`).
+- As três aparecem em todos os filtros de corretora, no livro consolidado, no fluxo, no CVD e no OI somado. Livros de foto curta
+  (Hyperliquid e Bitget) não entram no rastreador de paredes (`Venue.deep`), para não gerar falsos "parede sumiu".
+
+## V8 — atualização 20 (2026-11-28) · cérebro compartilhado e aprendizado diário grátis
+- **Sempre sincronizado:** o cérebro na nuvem sincroniza sozinho ao abrir o app e a cada 15 min (não há como desligar).
+- **Compartilhado entre os aparelhos:** cada aparelho traz o que os outros aprenderam: conhecimentos (manchetes, conceitos, resumos),
+  planos conferidos (entram no placar e na calibração do autoajuste) e respostas aprovadas com 👍. Precisa rodar uma vez
+  `docs/supabase/cerebro-compartilhado.sql` no Supabase (libera a leitura entre aparelhos; a escrita continua só nas próprias linhas).
+- **Aprendizado diário grátis (`JarvisExamples.kt`):** os 2 exemplos aprovados mais parecidos com a pergunta entram no prompt da IA
+  como referência de estilo e assunto (os números continuam vindo só dos dados e passam pela checagem). Sem GPU e sem custo.
+- **Painel › Cérebro na nuvem:** mostra quanto veio dos outros aparelhos e quantos exemplos aprovados estão em uso.
+
+## V8 — atualização 19 (2026-11-28) · design para tablet e aviso de plano no alvo/stop
+- **Tablet:** celular com tela de 760 dp ou mais usa menu lateral com os grupos de abas (toques de 48 dp, aba atual marcada),
+  mais respiro no conteúdo e, deitado (1100 dp ou mais), o Jarvis abre ao lado em vez de cobrir a tela.
+- **Alerta novo "Jarvis: plano no alvo ou no stop" (`PLAN_HIT`):** a cada minuto confere os planos de hoje (BTC pelo preço ao vivo,
+  ações pelo Yahoo) e avisa uma vez quando o preço bate o alvo ou o stop depois da entrada. Já vem ligado.
+
+## V8 — atualização 18 (2026-11-28) · Jarvis melhora sozinho todo dia
+- **Autoajuste diário (`JarvisTune.kt`):** uma vez a cada 20 h, no próprio aparelho e sem custo: confere os planos encerrados,
+  recalibra a chance de alvo do Time Machine pelo que aconteceu de verdade (a partir de 10 planos, com peso crescente),
+  marca ativos em que os planos vêm batendo no stop (8+ planos, 70%+ no stop) e refaz a prova de roteamento guardando a evolução.
+- **Respostas de trade** mostram a chance de alvo "ajustada pelo placar" e avisam nos ativos com muito stop.
+- **Painel do Jarvis › Inteligência:** nova seção "Autoajuste diário" com o último ajuste, a calibração, a evolução do roteamento,
+  as perguntas que ainda erra e o botão "Ajustar agora". Testes: `JarvisTuneTest`.
+- **Projeto:** `CLAUDE.md` (mapa do projeto) e builds que ignoram mudanças só de documentação.
 
 ## V8 — atualização 17 (2026-11-28) · Jarvis no PC sem AVX2, aprender sem parar e mapa do cérebro
 - **A IA roda em processador sem AVX2:** o teste no PC (Core i7 de 2ª/3ª geração) mostrou a biblioteca da IA morrendo por

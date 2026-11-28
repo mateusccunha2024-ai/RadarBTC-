@@ -108,7 +108,11 @@ fun Terminal(ctx: AppContext, initialTab: Int? = null, showSettings: Boolean = f
         // Abaixo de 760 dp (celular em pé, já contando o zoom) o layout vira coluna única; com fonte maior
         // o limite sobe junto, para o texto maior não ser espremido em colunas.
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalCompact provides (maxWidth < 760.dp * UiScale.font)) { TerminalBody(ctx, initialTab, showSettings, showTabs, showJarvis) }
+            val narrow = maxWidth < 760.dp * UiScale.font
+            CompositionLocalProvider(LocalCompact provides narrow, LocalTablet provides (Platform.isMobile && !narrow),
+                LocalTabletWide provides (Platform.isMobile && maxWidth >= 1100.dp * UiScale.font)) {
+                TerminalBody(ctx, initialTab, showSettings, showTabs, showJarvis)
+            }
         }
     }
 }
@@ -126,12 +130,15 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
     val tabs = TabPrefs.visible
     val current = if (tabName in tabs) tabName else tabs.first()
     Box(Modifier.fillMaxSize().background(Q.Bg)) {
+        val sideJarvis = !compact && (!tablet || LocalTabletWide.current)
         Row(Modifier.fillMaxSize()) {
+        if (tablet) TabletRail(current, tabs) { pick(it) }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             if (compact) CompactTopBar(s, onSettings = { settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
             else TopBar(s, onSettings = { settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
             UpdateBar() // "Nova versão disponível · Atualizar agora" (só aparece quando há versão nova)
             if (compact) TabPickerBar(current, orderedTabs(tabs)) { tabsOpen = true }
+            else if (tablet) Unit // tablet: as abas ficam no menu lateral
             // PC: as abas quebram linha quando não cabem (nenhuma fica escondida fora da tela); cada grupo fica junto.
             else FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
                 TAB_GROUPS.forEachIndexed { gi, (group, ids) ->
@@ -155,7 +162,7 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Q.Line))
             val scroll = rememberScrollState()
-            Box(Modifier.weight(1f).fillMaxWidth().then(if (compact) Modifier.verticalScroll(scroll) else Modifier).padding(if (Look.compact) 4.dp else 8.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (compact) Modifier.verticalScroll(scroll) else Modifier).padding(if (tablet) 12.dp else if (Look.compact) 4.dp else 8.dp)) {
                 // As abas só leem o hub: trocar de aba não reinicia nenhuma conexão.
                 when (current) {
                     "ORDERFLOW" -> OrderflowTab(ctx, s)
@@ -174,14 +181,14 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                 }
             }
         }
-        if (jarvisOpen && !compact) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.width(420.dp.f).fillMaxHeight())
+        if (jarvisOpen && sideJarvis) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.width((if (tablet) 380.dp else 420.dp).f).fillMaxHeight())
         }
         if (tabsOpen && compact) {
             Box(Modifier.fillMaxSize().background(Q.Bg.copy(alpha = 0.55f))
                 .clickable(remember { MutableInteractionSource() }, null) { tabsOpen = false })
             TabSheet(current, orderedTabs(tabs), onPick = { pick(it) }, onClose = { tabsOpen = false })
         }
-        if (jarvisOpen && compact) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.fillMaxSize())
+        if (jarvisOpen && !sideJarvis) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.fillMaxSize())
         if (settingsOpen) {
             // Véu: clicar fora fecha o menu.
             Box(Modifier.fillMaxSize().background(Q.Bg.copy(alpha = 0.35f))
@@ -191,6 +198,34 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
             }
         }
     }
+}
+
+/** Menu lateral do tablet: grupos de abas com áreas de toque de 48 dp e a aba atual marcada. */
+@Composable
+private fun TabletRail(current: String, tabs: List<String>, onPick: (String) -> Unit) {
+    val wide = LocalTabletWide.current
+    Column(Modifier.width(if (wide) 196.dp else 164.dp).fillMaxHeight().background(Q.Panel).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        TAB_GROUPS.forEach { (group, ids) ->
+            val shown = ids.filter { it in tabs }
+            if (shown.isEmpty()) return@forEach
+            T(L(group).uppercase(BR), Q.Muted, 11, bold = true, tr = false, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+            shown.forEach { t ->
+                val on = t == current
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(if (on) Q.Panel2 else Q.Panel)
+                    .drawBehind { if (on) drawRect(Q.Accent, Offset.Zero, Size(3.dp.toPx(), size.height)) }
+                    .clickable { onPick(t) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(L(tabLabel(t)), color = if (on) Q.Text else Q.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
+        }
+        tabs.filter { t -> TAB_GROUPS.none { t in it.second } }.forEach { t ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onPick(t) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(L(tabLabel(t)), color = if (t == current) Q.Text else Q.Muted, fontSize = 14.sp)
+            }
+        }
+    }
+    Box(Modifier.width(1.dp).fillMaxHeight().background(Q.Line))
 }
 
 @Composable
@@ -404,6 +439,11 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
         }
         SettingGroup("Textos explicativos") {
             Toggle("Mostrar notas de rodapé", Look.footnotes) { Look.useFootnotes(it) }
+            if (Platform.isMobile) {
+                var eco by remember { mutableStateOf(SettingsStore.b("eco.auto", true)) }
+                Toggle("Economia de bateria automática", eco) { eco = it; SettingsStore.put("eco.auto", it) }
+                Footnote("Em segundo plano, com bateria em 20% ou menos ou com a economia de energia do Android ligada: pausa Hyperliquid, Coinbase e o livro da Bitget e atualiza a tela a cada 5 s. Binance, Bybit, OKX, liquidações e alertas continuam.")
+            }
             if (!compact) T("Também pelo botão Notas na barra do topo.", Q.Muted, 11, modifier = Modifier.padding(top = 4.dp))
         }
         SettingGroup("Abas visíveis") {

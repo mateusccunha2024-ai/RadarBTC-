@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Atualização 18: o Jarvis fala português e troca de idioma quando a pessoa pede. */
+/** Atualização 25: o Jarvis fala português e troca de idioma quando a pessoa pede. */
 class JarvisLanguageTest {
 
     private fun code(q: String) = JarvisLanguage.detect(q)?.code

@@ -30,6 +30,17 @@
             </intent-filter>
         </activity>
         <receiver
+            android:name=".RadarWidget"
+            android:label="Radar BTC"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_radar_info" />
+        </receiver>
+        <receiver
             android:name=".desktop.UpdateReceiver"
             android:exported="false" />
         <!-- IA local do Jarvis em processo separado: se ela cair, o app continua aberto. -->
