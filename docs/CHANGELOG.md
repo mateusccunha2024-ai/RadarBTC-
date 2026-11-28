@@ -1,5 +1,13 @@
 # Changelog
 
+## V8 — atualização 21 (2026-11-28) · mais corretoras: Hyperliquid, Coinbase e Bitget
+- **Hyperliquid (perp on-chain):** livro (20 níveis), trades, open interest, funding e mark (`HyperliquidFeed`).
+- **Coinbase (spot BTC-USD):** livro level2 com controle de sequência (quebra = nova inscrição) e trades (`CoinbaseFeed`).
+  Primeiro fluxo spot do app: mostra quando o comprador americano está puxando.
+- **Bitget:** além das liquidações, agora livro (15 níveis), trades, funding, mark e OI (`BitgetBookFeed`).
+- As três aparecem em todos os filtros de corretora, no livro consolidado, no fluxo, no CVD e no OI somado. Livros de foto curta
+  (Hyperliquid e Bitget) não entram no rastreador de paredes (`Venue.deep`), para não gerar falsos "parede sumiu".
+
 ## V8 — atualização 20 (2026-11-28) · cérebro compartilhado e aprendizado diário grátis
 - **Sempre sincronizado:** o cérebro na nuvem sincroniza sozinho ao abrir o app e a cada 15 min (não há como desligar).
 - **Compartilhado entre os aparelhos:** cada aparelho traz o que os outros aprenderam: conhecimentos (manchetes, conceitos, resumos),

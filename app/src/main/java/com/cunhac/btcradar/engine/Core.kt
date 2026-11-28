@@ -10,15 +10,19 @@ val PT_BR: java.util.Locale get() = NumLocale.current
  * core = livro, trades e open interest completos. As demais entram só com liquidações reais.
  */
 /** [liq] = tem feed de liquidações reais no app; HTX e Kraken entram só no mapa estimado (histórico de open interest). */
-enum class Venue(val label: String, val instrument: String, val core: Boolean = true, val liq: Boolean = true) {
+/** [deep] = livro incremental profundo (entra no rastreador de paredes). Livros de foto curta (Hyperliquid, Bitget 15 níveis)
+ *  entram no livro consolidado, no fluxo e no OI, mas não geram eventos de parede (seriam falsos "sumiu" a cada movimento). */
+enum class Venue(val label: String, val instrument: String, val core: Boolean = true, val liq: Boolean = true, val deep: Boolean = true) {
     BINANCE("Binance", "BTCUSDT perp (USD-M)"),
     BYBIT("Bybit", "BTCUSDT linear"),
     OKX("OKX", "BTC-USDT-SWAP"),
     GATE("Gate", "BTC_USDT perp", core = false),
-    BITGET("Bitget", "BTCUSDT perp (USDT-M)", core = false),
+    BITGET("Bitget", "BTCUSDT perp (USDT-M)", deep = false),
     DERIBIT("Deribit", "BTC-PERPETUAL (inverso, USD)", core = false),
     HTX("HTX", "BTC-USDT perp (só open interest)", core = false, liq = false),
     KRAKEN("Kraken", "PF_XBTUSD perp (só open interest)", core = false, liq = false),
+    HYPERLIQUID("Hyperliquid", "BTC perp on-chain", liq = false, deep = false),
+    COINBASE("Coinbase", "BTC-USD spot", liq = false),
 }
 
 /** Corretoras com liquidações reais (feeds ao vivo). */

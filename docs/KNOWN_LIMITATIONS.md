@@ -6,6 +6,7 @@
 4. Paredes: o livro público é agregado por preço; não identifica ordens individuais nem autores. “Sumiu” ≠ “executou”.
 5. Sinais LONG/SHORT são inferências, nunca fatos.
 6. Liquidações: feeds públicos não são completos (ver LIQUIDATION_VALIDATION).
-7. Ainda não implementado: aba MARKET FLOW CORRELATION, aba LIQUIDITY HISTORY (os dados já são gravados no SQLite), testes automatizados de clique na interface.
-8. Android: recebeu o motor e as correções de endereço, mas as telas V8 são só do Windows nesta fase.
+7. Ainda não implementado: testes automatizados de clique na interface.
 9. Windows sem assinatura de código: SmartScreen mostra aviso.
+10. Coinbase: o lado do agressor em `market_trades` foi lido como o lado do taker; conferir no PC comparando com o livro (se o CVD da Coinbase andar ao contrário do preço, inverter em `MoreParse.cbTrades`).
+11. Hyperliquid (20 níveis) e Bitget (15 níveis) têm livro raso: entram no consolidado e no fluxo, mas não no rastreador de paredes.

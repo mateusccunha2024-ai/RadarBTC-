@@ -44,7 +44,7 @@ object I18n {
     /** Título fixo do seletor (legível em qualquer idioma, para achar o caminho de volta). */
     const val LANG_TITLE = "Idioma · Language · 语言"
     private val PASS by lazy {
-        LANGS.map { it.label }.toSet() + LANG_TITLE + setOf("Binance", "Bybit", "OKX", "Gate", "Bitget", "Deribit", "HTX", "Kraken", "Coinbase",
+        LANGS.map { it.label }.toSet() + LANG_TITLE + setOf("Binance", "Bybit", "OKX", "Gate", "Bitget", "Deribit", "HTX", "Kraken", "Coinbase", "Hyperliquid",
             "Hyperliquid", "Kalshi", "CoinGecko", "DefiLlama", "Farside", "Footprint", "Yahoo Finance", "mempool.space")
     }
     /** Siglas (SOFR, TGA, CPI, BTC…) nunca vão para a tradução automática. */
