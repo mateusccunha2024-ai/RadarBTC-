@@ -1,7 +1,7 @@
 # Limitações conhecidas
 
 1. Binance REST (snapshot do livro e OI) bloqueado por geografia nos servidores do GitHub; precisa ser confirmado no Brasil.
-2. Profundidade Bybit: usamos `orderbook.1000`. O canal `orderbook.full` + REST de 10.000 níveis (linear desde 2026-08-11) exige outro protocolo de buffer; fica para a próxima fase.
+2. Profundidade Bybit: livro completo (`orderbook.full` + REST de até 10.000 níveis por lado); níveis além de 10.000 só aparecem quando recebem atualização. Sem a foto REST, volta ao `orderbook.1000`.
 3. Livro Binance: snapshot de 1.000 níveis; níveis além disso só aparecem quando recebem atualização.
 4. Paredes: o livro público é agregado por preço; não identifica ordens individuais nem autores. “Sumiu” ≠ “executou”.
 5. Sinais LONG/SHORT são inferências, nunca fatos.

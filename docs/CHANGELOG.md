@@ -1,5 +1,12 @@
 # Changelog
 
+## V8 — atualização 22 (2026-11-28) · livro completo da Bybit (até 10.000 níveis)
+- **Bybit:** troca o livro de 1.000 níveis pelo livro completo (`orderbook.full.BTCUSDT` + foto REST `/v5/market/full_orderbook`,
+  até 10.000 níveis por lado), seguindo o procedimento da Bybit: guarda os deltas, busca a foto, aplica só os posteriores e
+  confere `u` a cada mensagem (quebra = nova foto). Paredes bem longe do preço passam a aparecer no livro, no consolidado e no
+  rastreador de paredes.
+- **Seguro:** se a foto REST falhar 3 vezes (ex.: bloqueio regional), volta sozinho ao livro de 1.000 níveis e registra no log.
+
 ## V8 — atualização 21 (2026-11-28) · mais corretoras: Hyperliquid, Coinbase e Bitget
 - **Hyperliquid (perp on-chain):** livro (20 níveis), trades, open interest, funding e mark (`HyperliquidFeed`).
 - **Coinbase (spot BTC-USD):** livro level2 com controle de sequência (quebra = nova inscrição) e trades (`CoinbaseFeed`).

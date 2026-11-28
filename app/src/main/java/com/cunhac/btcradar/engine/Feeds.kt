@@ -139,12 +139,18 @@ class BybitFeed(private val sink: FeedSink, private val scope: CoroutineScope) {
     private val rpi = sink.bybitRpi
     private var ticker = DerivTicker()
     private lateinit var conn: WsConn
-    private val topics = listOf("orderbook.1000.BTCUSDT", "orderbook.rpi.BTCUSDT", "publicTrade.BTCUSDT", "tickers.BTCUSDT", "allLiquidation.BTCUSDT")
+    // Atualização 22: livro completo (orderbook.full + REST até 10.000 níveis por lado). Se o REST falhar, volta ao livro 1000.
+    @Volatile private var full = true
+    private val fullTopic = "orderbook.full.BTCUSDT"
+    private val topics get() = listOf(if (full) fullTopic else "orderbook.1000.BTCUSDT", "orderbook.rpi.BTCUSDT", "publicTrade.BTCUSDT", "tickers.BTCUSDT", "allLiquidation.BTCUSDT")
+    private val fullBuf = ArrayList<Parse.BybitBook>()
+    @Volatile private var fetching = false
+    private var fullFails = 0
 
     private fun op(op: String, args: List<String>) = """{"op":"$op","args":[${args.joinToString(",") { "\"$it\"" }}]}"""
 
     fun start() {
-        conn = WsConn("wss://stream.bybit.com/v5/public/linear", sink.status(v, "Livro 1000 + RPI + trades + tickers + liquidações"), scope,
+        conn = WsConn("wss://stream.bybit.com/v5/public/linear", sink.status(v, "Livro completo (até 10.000 níveis) + RPI + trades + tickers + liquidações"), scope,
             { l, t -> sink.log(l, v, t) }, ping = """{"op":"ping"}""", pingEveryMs = 20_000,
             onOpen = {
                 book.invalidate("aguardando snapshot"); rpi.invalidate("aguardando snapshot")
@@ -162,6 +168,7 @@ class BybitFeed(private val sink: FeedSink, private val scope: CoroutineScope) {
             topic.isEmpty() -> if (j.str("op") == "subscribe" && j.str("success") == "false")
                 sink.log(LogLevel.ERROR, v, "inscrição recusada: ${j.str("ret_msg")}")
             topic.startsWith("orderbook.1000") -> applyBook(book, Parse.bybitBook(j), topic)
+            topic == fullTopic -> onFull(Parse.bybitBook(j))
             topic.startsWith("orderbook.rpi") -> {
                 val d = j.obj("data") ?: return
                 applyBook(rpi, Parse.BybitBook(j.str("type") == "snapshot", d.lng("u"), d.lng("seq"),
@@ -170,6 +177,55 @@ class BybitFeed(private val sink: FeedSink, private val scope: CoroutineScope) {
             topic.startsWith("publicTrade") -> Parse.bybitTrades(j).forEach { sink.onTrade(it) }
             topic.startsWith("tickers") -> { ticker = Parse.bybitTicker(j, ticker); val t = ticker; sink.onTicker(v) { t } }
             topic.startsWith("allLiquidation") -> Parse.bybitLiquidations(j).forEach { sink.onLiq(it) }
+        }
+    }
+
+    /** Livro completo: guarda os deltas, busca a foto no REST e aplica os que vieram depois dela (procedimento da Bybit). */
+    private fun onFull(m: Parse.BybitBook) { synchronized(fullBuf) {
+        if (m.u == 1L) { book.invalidate("reinício da Bybit (u=1)"); fullBuf.clear() }
+        if (book.valid) {
+            if (m.u <= book.lastSeq) return
+            if (m.u == book.lastSeq + 1) { book.apply(m.bids, m.asks, m.u, m.eventMs); return }
+            book.invalidate("quebra de sequência u ${book.lastSeq} → ${m.u}")
+            sink.log(LogLevel.WARN, v, "livro completo: quebra de sequência, nova foto")
+            fullBuf.clear()
+        }
+        if (fullBuf.isNotEmpty() && m.u != fullBuf.last().u + 1) fullBuf.clear()
+        fullBuf += m
+        if (fullBuf.size > 3_000) fullBuf.subList(0, fullBuf.size - 3_000).clear()
+        if (!fetching) fetchFull()
+    } }
+
+    private fun fetchFull() {
+        fetching = true
+        scope.launch {
+            try {
+                val r = Net.getJson("https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT").o
+                val res = r.obj("result") ?: throw java.io.IOException("resposta sem result: ${r.str("retMsg")}")
+                val snapU = res.lng("u")
+                synchronized(fullBuf) {
+                    val after = fullBuf.filter { it.u > snapU }
+                    if (fullBuf.isEmpty() || fullBuf.first().u > snapU + 1) {
+                        // A foto ficou mais velha que os deltas guardados: tenta de novo em seguida.
+                        fetching = false; return@launch
+                    }
+                    book.reset(Parse.levels(res.arr("b")), Parse.levels(res.arr("a")), snapU, res.lng("ts").takeIf { it > 0 } ?: System.currentTimeMillis())
+                    after.forEach { book.apply(it.bids, it.asks, it.u, it.eventMs) }
+                    fullBuf.clear()
+                    fullFails = 0
+                }
+                sink.log(LogLevel.INFO, v, "livro completo sincronizado (${res.arr("b").size} + ${res.arr("a").size} níveis)")
+            } catch (e: Exception) {
+                fullFails++
+                sink.log(LogLevel.WARN, v, "livro completo indisponível (${e.message}); tentativa $fullFails")
+                if (fullFails >= 3) {
+                    full = false
+                    synchronized(fullBuf) { fullBuf.clear() }
+                    sink.log(LogLevel.WARN, v, "voltando ao livro de 1000 níveis")
+                    conn.send(op("unsubscribe", listOf(fullTopic)))
+                    conn.send(op("subscribe", listOf("orderbook.1000.BTCUSDT")))
+                } else kotlinx.coroutines.delay(2_000L * fullFails)
+            } finally { fetching = false }
         }
     }
 
