@@ -1,5 +1,10 @@
 # Changelog
 
+## V8 — atualização 23 (2026-11-28) · widget na tela inicial (Android)
+- **Widget "Radar BTC"** (3×2, redimensionável): preço, funding, liquidações da última hora (longs × shorts) e a leitura do fluxo.
+  Com o app aberto ou em segundo plano, atualiza a cada 30 s com os dados ao vivo; com o app fechado, o sistema atualiza a
+  cada 30 min só preço e funding (uma consulta leve à Bybit). Toque abre o app.
+
 ## V8 — atualização 22 (2026-11-28) · livro completo da Bybit (até 10.000 níveis)
 - **Bybit:** troca o livro de 1.000 níveis pelo livro completo (`orderbook.full.BTCUSDT` + foto REST `/v5/market/full_orderbook`,
   até 10.000 níveis por lado), seguindo o procedimento da Bybit: guarda os deltas, busca a foto, aplica só os posteriores e
