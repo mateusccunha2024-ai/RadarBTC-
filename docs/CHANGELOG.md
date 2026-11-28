@@ -1,5 +1,10 @@
 # Changelog
 
+## V8 — correção (2026-11-28) · corretoras novas não derrubam mais o app
+- O Footprint, o livro consolidado e as cores dos gráficos de CVD tinham espaço só para as corretoras antigas: negócios e livros
+  da Bitget, Hyperliquid e Coinbase podiam fechar o app. Corrigido e coberto pelo teste `NewVenuesTest` (verificação V8 #78:
+  todas as corretoras LIVE, todos os testes passando).
+
 ## V8 — atualização 24 (2026-11-28) · economia de bateria automática (Android)
 - **Liga sozinha** com o app em segundo plano, bateria em 20% ou menos (fora da tomada) ou economia de energia do Android ligada:
   pausa Hyperliquid, Coinbase e o livro/fluxo da Bitget e atualiza a tela a cada 5 s. Binance, Bybit, OKX, liquidações e
