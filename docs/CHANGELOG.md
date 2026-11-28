@@ -1,5 +1,11 @@
 # Changelog
 
+## V8 — atualização 24 (2026-11-28) · economia de bateria automática (Android)
+- **Liga sozinha** com o app em segundo plano, bateria em 20% ou menos (fora da tomada) ou economia de energia do Android ligada:
+  pausa Hyperliquid, Coinbase e o livro/fluxo da Bitget e atualiza a tela a cada 5 s. Binance, Bybit, OKX, liquidações e
+  alertas continuam. Volta ao normal sozinha (`Economy.kt`, `Hub.setEconomy`).
+- **Configurações › "Economia de bateria automática"** para desligar, se preferir tudo sempre ao vivo.
+
 ## V8 — atualização 23 (2026-11-28) · widget na tela inicial (Android)
 - **Widget "Radar BTC"** (3×2, redimensionável): preço, funding, liquidações da última hora (longs × shorts) e a leitura do fluxo.
   Com o app aberto ou em segundo plano, atualiza a cada 30 s com os dados ao vivo; com o app fechado, o sistema atualiza a

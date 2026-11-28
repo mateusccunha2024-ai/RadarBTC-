@@ -439,6 +439,11 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
         }
         SettingGroup("Textos explicativos") {
             Toggle("Mostrar notas de rodapé", Look.footnotes) { Look.useFootnotes(it) }
+            if (Platform.isMobile) {
+                var eco by remember { mutableStateOf(SettingsStore.b("eco.auto", true)) }
+                Toggle("Economia de bateria automática", eco) { eco = it; SettingsStore.put("eco.auto", it) }
+                Footnote("Em segundo plano, com bateria em 20% ou menos ou com a economia de energia do Android ligada: pausa Hyperliquid, Coinbase e o livro da Bitget e atualiza a tela a cada 5 s. Binance, Bybit, OKX, liquidações e alertas continuam.")
+            }
             if (!compact) T("Também pelo botão Notas na barra do topo.", Q.Muted, 11, modifier = Modifier.padding(top = 4.dp))
         }
         SettingGroup("Abas visíveis") {

@@ -160,6 +160,16 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
         scope.launch { while (isActive) { delay(refreshMs); runCatching { publish() }.onFailure { log(LogLevel.ERROR, null, "publicação: ${it.message}") } } }
     }
 
+    /** Economia de bateria: sem as corretoras extras e com publicação a cada 5 s. As principais e as liquidações seguem. */
+    @Volatile var economy = false; private set
+    fun setEconomy(on: Boolean, normalRefreshMs: Long = 1_500) {
+        if (on == economy) return
+        economy = on
+        if (on) { hyperliquid.stop(); coinbase.stop(); bitgetBook.stop(); refreshMs = 5_000 }
+        else { hyperliquid.start(); coinbase.start(); bitgetBook.start(); refreshMs = normalRefreshMs }
+        log(LogLevel.INFO, null, if (on) "Economia de bateria: corretoras extras pausadas" else "Economia de bateria desligada")
+    }
+
     fun stop() {
         binance.stop(); bybit.stop(); okx.stop()
         gate.stop(); bitget.stop(); deribit.stop()
