@@ -64,6 +64,25 @@ class NewFeaturesTest {
         assertEquals(0.0, onlyBin.sell, 1e-9)
     }
 
+    /** Regressão: Hyperliquid/Coinbase (ordinal > nº de corretoras do footprint) derrubavam o parsing dos trades. */
+    @Test fun footprint_acceptsEveryCoreVenue() {
+        val fp = FootprintStore()
+        val t = System.currentTimeMillis() / 60_000 * 60_000 + 1_000
+        CORE_VENUES.forEachIndexed { i, v -> fp.add(TradeEvent(v, 60_000.0, 1.0, Aggressor.BUY, t, t + i)) }
+        assertEquals(CORE_VENUES.size.toDouble(), fp.candles(60_000, 10.0, 1, CORE_VENUES.toSet(), t + 10).single().buy, 1e-9)
+        assertEquals(1.0, fp.candles(60_000, 10.0, 1, setOf(Venue.COINBASE), t + 10).single().buy, 1e-9)
+    }
+
+    /** Regressão: o livro consolidado com Bitget/Hyperliquid/Coinbase fechava o app (Index 4 out of bounds for length 4). */
+    @Test fun consolidate_acceptsEveryCoreVenueAndRpi() {
+        val views = CORE_VENUES.map { BookView(it, true, listOf(Level(100.0, 1.0)), listOf(Level(101.0, 1.0)), 1, 1, 0, 0, 0, 0, "") }
+        val rpi = BookView(Venue.BYBIT, true, listOf(Level(100.0, 0.5)), emptyList(), 1, 0, 0, 0, 0, 0, "")
+        val b = Consolidate.build(views, rpi, 0.0, 10, 0.0, CORE_VENUES.toSet(), true)
+        assertEquals(CORE_VENUES.size + 0.5, b.bids.single().total, 1e-9)
+        assertEquals(0.5, b.bids.single().byVenue[ConsRow.RPI], 1e-9)
+        assertEquals(1.0, b.bids.single().byVenue[Venue.COINBASE.ordinal], 1e-9)
+    }
+
     private fun view(bids: List<Level>) = BookView(Venue.BINANCE, true, bids, listOf(Level(101.0, 0.2)), bids.size, 1, 0, 0, 0, 0, "")
 
     @Test fun walls_absorptionThenIceberg() {

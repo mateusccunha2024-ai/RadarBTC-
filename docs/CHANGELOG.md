@@ -1,5 +1,15 @@
 # Changelog
 
+## V8 — atualização 25 (2026-11-28) · correção: app Windows fechava ao abrir
+- **Windows fechava sozinho ao abrir** (`Index 4 out of bounds for length 4`): o livro consolidado guardava só 4 posições,
+  mas Bitget, Hyperliquid e Coinbase entraram nele. Agora tem uma posição por corretora + RPI da Bybit (`ConsRow.RPI`).
+- **Trades da Hyperliquid e da Coinbase falhavam sempre** (`falha de parsing: Index 18 out of bounds`): o footprint
+  usava a posição da corretora no enum em vez da posição entre as corretoras principais. Corrigido (`FootprintStore.SLOT`);
+  fluxo, CVD e footprint voltam a receber essas duas corretoras.
+- **Cores das corretoras**: a lista tinha 6 cores para 10 corretoras; gráficos com Hyperliquid/Coinbase podiam fechar o app.
+- Testes novos: `footprint_acceptsEveryCoreVenue` e `consolidate_acceptsEveryCoreVenueAndRpi`; o teste que falhava no CI
+  (`footprint_aggregatesBySideAndStep`) volta a passar.
+
 ## V8 — atualização 24 (2026-11-28) · economia de bateria automática (Android)
 - **Liga sozinha** com o app em segundo plano, bateria em 20% ou menos (fora da tomada) ou economia de energia do Android ligada:
   pausa Hyperliquid, Coinbase e o livro/fluxo da Bitget e atualiza a tela a cada 5 s. Binance, Bybit, OKX, liquidações e
