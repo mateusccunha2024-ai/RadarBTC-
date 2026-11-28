@@ -57,8 +57,10 @@ import com.cunhac.btcradar.engine.WallStatus
  * verde/vermelho para compra/venda — uma cor nunca faz dois papéis.
  */
 val VENUE_COLORS: List<Color> get() = if (Look.dark)
-    listOf(Color(0xFF5AA9FF), Color(0xFFB59CFF), Color(0xFF63D2DC), Color(0xFF93A4BD), Color(0xFFE08FCB), Color(0xFFA7AEBB))
-else listOf(Color(0xFF1F63C6), Color(0xFF6A4BD6), Color(0xFF0F7A85), Color(0xFF4A5B75), Color(0xFFA23E86), Color(0xFF5D6573))
+    listOf(Color(0xFF5AA9FF), Color(0xFFB59CFF), Color(0xFF63D2DC), Color(0xFF93A4BD), Color(0xFFE08FCB), Color(0xFFA7AEBB),
+        Color(0xFF8C96A8), Color(0xFF8C96A8), Color(0xFF7FE0A8), Color(0xFFF0B45A))
+else listOf(Color(0xFF1F63C6), Color(0xFF6A4BD6), Color(0xFF0F7A85), Color(0xFF4A5B75), Color(0xFFA23E86), Color(0xFF5D6573),
+        Color(0xFF5D6573), Color(0xFF5D6573), Color(0xFF1E8A55), Color(0xFFB0741A))
 
 @Composable
 fun Th(vararg cols: Pair<String, Int>) = Row(Modifier.fillMaxWidth().padding(vertical = if (Look.compact) 1.dp else 3.dp)) {

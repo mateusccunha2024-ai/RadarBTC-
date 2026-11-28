@@ -4,7 +4,10 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToLong
 
-/** Linha do livro consolidado. byVenue: índices 0..2 = Venue.ordinal, 3 = Bybit RPI. */
+/** Índice do Bybit RPI em [ConsRow.byVenue] (depois de todas as corretoras). */
+val RPI_IDX: Int = Venue.entries.size
+
+/** Linha do livro consolidado. byVenue: índice = Venue.ordinal; [RPI_IDX] = Bybit RPI. */
 class ConsRow(val price: Double, val side: BookSide, val byVenue: DoubleArray) {
     val total: Double get() = byVenue.sum()
     var cumulative = 0.0
@@ -54,7 +57,7 @@ object Consolidate {
         fun add(map: HashMap<Double, DoubleArray>, lv: Level, idx: Int) {
             val ask = map === askMap
             val k = key(lv.price, ask)
-            map.getOrPut(k) { DoubleArray(4) }[idx] += lv.qtyBtc
+            map.getOrPut(k) { DoubleArray(RPI_IDX + 1) }[idx] += lv.qtyBtc
             if (idx == Venue.OKX.ordinal && lv.orders > 0) ordMap[ask to k] = (ordMap[ask to k] ?: 0) + lv.orders
         }
         for (v in use) {
@@ -62,8 +65,8 @@ object Consolidate {
             v.asks.forEach { add(askMap, it, v.venue.ordinal) }
         }
         if (includeRpi && rpi != null && rpi.valid && Venue.BYBIT in venues) {
-            rpi.bids.forEach { add(bidMap, it, 3) }
-            rpi.asks.forEach { add(askMap, it, 3) }
+            rpi.bids.forEach { add(bidMap, it, RPI_IDX) }
+            rpi.asks.forEach { add(askMap, it, RPI_IDX) }
         }
         val bids = bidMap.entries.sortedByDescending { it.key }.map { ConsRow(it.key, BookSide.BID, it.value).also { r -> r.okxOrders = ordMap[false to it.key] ?: 0 } }
             .filter { it.total >= minBtc }.take(levels)
