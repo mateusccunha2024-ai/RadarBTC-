@@ -272,7 +272,7 @@ private fun Message(ctx: AppContext, m: JarvisMsg, question: String = "") {
             T(L(m.engine) + (if (m.facts.isNotEmpty()) " · ${m.facts.size} " + L("dados usados") else ""), Q.Muted, 10, tr = false,
                 modifier = if (m.facts.isNotEmpty()) Modifier.clickable { showFacts = !showFacts } else Modifier)
             Spacer(Modifier.weight(1f))
-            if (Jarvis.voiceReady) T("▶ " + L("ouvir"), Q.Accent, 10, tr = false, modifier = Modifier.clickable { Jarvis.say(m.text) }.padding(horizontal = 4.dp))
+            if (Jarvis.canSpeak) T("▶ " + L("ouvir"), Q.Accent, 10, tr = false, modifier = Modifier.clickable { Jarvis.say(m.text) }.padding(horizontal = 4.dp))
             // Avaliação: 👍 vira exemplo de treino; 👎 vira pesquisa do dia seguinte.
             if (rated == null && question.isNotBlank()) {
                 T("👍", Q.Muted, 12, tr = false, modifier = Modifier.clickable { rated = true; JarvisFeedback.record(question, m.text, m.engine, true, m.facts) }.padding(horizontal = 6.dp))
@@ -556,17 +556,20 @@ private fun JarvisSettingsView(modifier: Modifier) {
         Spacer(Modifier.height(8.dp))
         Section("Voz própria") {
             Column {
+                T(L("Voz") + ": Jarvis · " + L(JarvisLanguage.label(Jarvis.replyLang)), Q.Text, 13, bold = true, tr = false)
+                T("O Jarvis tem uma voz só e fala português. Para trocar, peça na conversa: \"fale em inglês\", \"responda em espanhol\" ou \"volte para o português\".",
+                    Q.Muted, 11, wrap = true)
+                if (Jarvis.replyLang != JarvisLanguage.DEFAULT) MiniButton("Voltar ao português") { Jarvis.useReplyLang(JarvisLanguage.DEFAULT); Jarvis.prepare() }
+                Spacer(Modifier.height(6.dp))
                 ModelRow(JarvisModels.VOICE)
-                val voices = JarvisVoices.ALL.filter { it.app == I18n.lang.code || it.app == "en" }
-                Chips(null, voices.map { it.label }, voices.indexOfFirst { it.sid == JarvisSettings.voice.sid }.coerceAtLeast(0)) {
-                    JarvisSettings.useVoice(voices[it].sid); Jarvis.prepare()
-                }
+                if (!Platform.isMobile) { Spacer(Modifier.height(6.dp)); VoiceStudioBox(); Spacer(Modifier.height(6.dp)) }
                 val speeds = listOf(0.9f, 1.0f, 1.1f, 1.25f)
                 Chips("Velocidade", speeds.map { String.format(BR, "%.2fx", it) }, speeds.indexOfFirst { it == JarvisSettings.speed }.coerceAtLeast(1)) {
                     JarvisSettings.useSpeed(speeds[it])
                 }
-                if (Jarvis.voiceReady) MiniButton("▶ Testar a voz") { Jarvis.say(L("Olá. Sou o Jarvis, do Radar BTC. Pergunte o que quiser sobre o mercado.")) }
-                Footnote("Voz neural Kokoro, gerada no aparelho (licença Apache 2.0). Nenhum serviço pago ou externo é usado.")
+                if (Jarvis.canSpeak) MiniButton("▶ Testar a voz") { Jarvis.say(L("Olá. Sou o Jarvis, do Radar BTC. Pergunte o que quiser sobre o mercado.")) }
+                Footnote("Voz neural Kokoro, gerada no aparelho (licença Apache 2.0). Português, inglês, espanhol, francês, italiano, japonês e chinês; " +
+                    "alemão, russo e coreano aparecem só na tela, a não ser com o VoiceStudio aberto no PC.")
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -748,3 +751,40 @@ private suspend fun safely(block: suspend () -> Unit) {
 
 /** Contexto do app para a seção de inteligência (rodar a prova). */
 val LocalJarvisCtx = androidx.compose.runtime.staticCompositionLocalOf<AppContext?> { null }
+
+
+/** Conexão com o VoiceStudio: endereço, estado e o aviso de licença. */
+@Composable
+private fun VoiceStudioBox() {
+    var url by remember { mutableStateOf(JarvisSettings.vsUrl) }
+    val st = JarvisVoiceStudio.status
+    Column(Modifier.fillMaxWidth().background(Q.Panel2).border(1.dp, Q.Line).padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val c = when (st) { JarvisVoiceStudio.Status.ONLINE -> Q.Buy; JarvisVoiceStudio.Status.OFFLINE -> Q.Sell; else -> Q.Muted }
+            Box(Modifier.size(8.dp).background(c))
+            Spacer(Modifier.width(6.dp))
+            T(L("VoiceStudio") + ": " + L(st.label) + if (st == JarvisVoiceStudio.Status.ONLINE) " · " + L("a voz Jarvis usa ele") else " · " + L("usando a voz do aparelho"), Q.Text, 12, bold = true, tr = false)
+            if (st == JarvisVoiceStudio.Status.ONLINE && JarvisVoiceStudio.lastMs > 0)
+                T("  · " + L("última frase em") + " " + String.format(BR, "%.1f s", JarvisVoiceStudio.lastMs / 1000.0), Q.Muted, 11, tr = false)
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).background(Q.Bg).border(1.dp, Q.Line).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                BasicTextField(url, { url = it }, singleLine = true, textStyle = TextStyle(color = Q.Text, fontSize = 12.sp),
+                    cursorBrush = SolidColor(Q.Accent), modifier = Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.width(6.dp))
+            MiniButton("Conectar") {
+                val n = JarvisVoiceStudio.normalize(url)
+                if (n != null) { url = n; JarvisSettings.useVsUrl(n) }
+                Jarvis.checkStudio()
+            }
+        }
+        JarvisVoiceStudio.lastError?.takeIf { st == JarvisVoiceStudio.Status.OFFLINE }?.let { T(it, Q.Sell, 11, wrap = true, tr = false) }
+        if (!JarvisVoiceStudio.isLoopback(JarvisSettings.vsUrl))
+            T("Atenção: este endereço não é deste PC. O texto das respostas vai pela rede até ele.", Q.Warn, 11, wrap = true)
+        Footnote("Opcional. Com o VoiceStudio aberto neste PC, a mesma voz Jarvis (mordomo britânico, calmo, voz grave; não é a voz do ator) " +
+            "fala todos os idiomas e o Jarvis usa ele sozinho. Fechado, usa a voz do aparelho. Instale à parte: github.com/debpalash/voicestudio. " +
+            "O VoiceStudio é AGPL-3.0 e o modelo OmniVoice é só para uso pessoal, não comercial. Sem placa de vídeo, cada frase pode levar vários segundos.")
+    }
+}

@@ -47,6 +47,18 @@ Kokoro com vozes por idioma (português: Alex, Dora, Santa; inglês britânico: 
 voz inglesa (o Kokoro não tem esses idiomas). Nenhuma API paga ou serviço de terceiros é usado; não usamos acessos não oficiais a
 serviços comerciais de voz.
 
+**Uma voz e idioma da fala (atualização 25):** `JarvisVoices.jarvis(código)` dá a voz única do Jarvis por idioma
+(pt Alex, en George, es Alex, fr Siwis, it Nicola, ja Kumo, zh Yunxi; de/ru/ko sem voz no aparelho). `Jarvis.replyLang` começa
+em "pt" a cada abertura; `JarvisLanguage.detect` reconhece "fale/responda/speak/habla/parle… em <idioma>" (sem confundir
+"como se diz X em inglês" ou "mercado chinês") e devolve a pergunta que veio junto. A IA local recebe o idioma no prompt;
+respostas do app passam por `I18n.translateNow`; o Whisper carrega no idioma da fala.
+
+**VoiceStudio (Windows, opcional, automático):** `JarvisVoiceStudio.ready()` procura `GET /.well-known/voicestudio-speech`
+(ou `/v1/audio/voices`) no máximo a cada 60 s; aberto, o Jarvis fala com `POST /v1/audio/speech` (`model: omnivoice`,
+`voice: default`, `instruct: "male, middle-aged, low pitch, british accent"`, `seed: 3000`, `response_format: pcm` =
+24 kHz 16 bits mono, `language` = idioma da fala, `speed`), frase por frase (`JarvisNative.playPcm`). Falhou → voz do aparelho.
+AGPL-3.0, roda à parte (não é embutido); pesos OmniVoice CC-BY-NC. Só http/https sem usuário/senha; avisa endereço fora do PC.
+
 ## Inteligência que cresce (atualização 14)
 | Peça | Como funciona |
 | --- | --- |
