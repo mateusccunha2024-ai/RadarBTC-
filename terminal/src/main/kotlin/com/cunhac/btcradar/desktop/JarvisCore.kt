@@ -696,7 +696,7 @@ Always answer in ${langName()}. Speak like a calm, sharp butler-analyst: 2 to 5 
 Use ONLY the FACTS below. Never invent prices, numbers, probabilities, news, dates or sources. If the facts do not answer the question, say you don't have that data now and suggest the app tab that shows it.
 You never place orders and never promise profits; trading involves risk. Do not give financial advice; describe what the data shows.
 ${if (strict) "IMPORTANT: copy every number exactly as written in the FACTS; do not compute, round or estimate new numbers." else ""}
-Current time (UTC): $now
+Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDefault("")}
 FACTS:
 """ + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)

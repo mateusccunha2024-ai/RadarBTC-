@@ -105,3 +105,10 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
   `fit()` (mínimos quadrados de alvo 0/1 × `pTarget`, misturado com a identidade pelo peso n/(n+20), só com 10+ planos),
   `weak()` (ativos com 8+ planos disparados e 70%+ no stop) e `JarvisEval.routing()` (histórico `jv.tune.rhist`, erros `jv.tune.miss`).
 - Uso: `JarvisTune.adjust(p)` nas respostas do Time Machine e aviso de `isWeak(symbol)`. Botão "Ajustar agora" no painel.
+
+## Cérebro compartilhado e aprendizado diário (atualização 20)
+- `CloudBrain.startAuto()` (chamado na abertura): `sync()` a cada 15 min, sempre ligado. `pullShared()` traz de outros aparelhos
+  `jv_knowledge` (incremental por `seen_at`, marca em `jv.cloud.pull`), `jv_scores` com resultado (`ScoreBook.mergeShared`) e
+  `jv_feedback` com ok=true (`JarvisExamples.setShared`). SQL de leitura compartilhada: `docs/supabase/cerebro-compartilhado.sql`.
+- `JarvisExamples.promptBlock(q)`: até 2 exemplos aprovados (locais + compartilhados) com 2+ palavras em comum entram no system prompt.
+- Treino de pesos (LoRA) continua fora: não há GPU grátis automatizável sem conta extra (ex.: Kaggle).

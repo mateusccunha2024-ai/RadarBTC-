@@ -10,6 +10,7 @@ import com.cunhac.btcradar.engine.TradeMarket
 import com.cunhac.btcradar.engine.TraderData
 import com.cunhac.btcradar.engine.TraderSkill
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -301,6 +302,15 @@ object ScoreBook {
 
     fun unsynced() = all().filter { it.outcome != null && !it.synced }
     fun markSynced(ids: Set<String>) { synchronized(items) { for (i in items.indices) if (items[i].id in ids) items[i] = items[i].copy(synced = true) }; save() }
+
+    /** Planos conferidos em outros aparelhos (cérebro compartilhado): entram só se este aparelho não tem o mesmo plano. */
+    fun mergeShared(list: List<ScoreEntry>): Int {
+        load()
+        var n = 0
+        synchronized(items) { for (e in list) if (items.none { it.id == e.id }) { items += e.copy(synced = true); n++ } }
+        if (n > 0) save()
+        return n
+    }
 }
 
 // =====================================================================================
@@ -319,6 +329,7 @@ object JarvisFeedback {
                 put("facts", buildJsonArray { facts.forEach { add(JsonPrimitive(it.text + " [" + it.source + "]")) } })
             }.toString() + "\n")
         }
+        JarvisExamples.invalidate()
         if (ok) { good++; SettingsStore.put("jv.fb.good", good) } else { bad++; SettingsStore.put("jv.fb.bad", bad); JarvisResearch.enqueue(question) }
         CloudBrain.queueFeedback(question, answer, engine, ok)
     }
@@ -520,6 +531,57 @@ object CloudBrain {
         pendingFeedback += buildJsonObject { put("question", q.take(500)); put("answer", a.take(2000)); put("engine", engine); put("ok", ok) }
     }
 
+    var sharedPulled by mutableStateOf(SettingsStore.i("jv.cloud.shared", 0)); private set
+
+    private fun pullShared(t: String) {
+        val me = userId
+        val since = SettingsStore.s("jv.cloud.pull", "1970-01-01T00:00:00Z")
+        var got = 0
+        val k = Net.parse(call("GET", "/rest/v1/jv_knowledge?select=id,text,source,url,kind,topic,seen_at,user_id&seen_at=gt.$since&order=seen_at.asc&limit=1000", null, t)).jsonArray
+        var newest = since
+        for (e in k) {
+            val o = e.jsonObject
+            fun s(x: String) = o[x]?.jsonPrimitive?.contentOrNull ?: ""
+            if (s("seen_at") > newest) newest = s("seen_at")
+            if (s("user_id") == me) continue
+            if (JarvisMemory.add(Knowledge(s("id"), s("text"), s("source"), s("url"), runCatching { Instant.parse(s("seen_at")).toEpochMilli() }.getOrDefault(0L), s("topic"), setOf(s("source")), s("kind"), true))) got++
+        }
+        if (got > 0) JarvisMemory.save()
+        SettingsStore.put("jv.cloud.pull", newest)
+        runCatching {
+            val sc = Net.parse(call("GET", "/rest/v1/jv_scores?select=id,symbol,market,day,entry,stop,target,hypothetical,p_target,outcome,user_id&outcome=neq.&limit=2000", null, t)).jsonArray
+            got += ScoreBook.mergeShared(sc.mapNotNull { e ->
+                val o = e.jsonObject
+                if (o["user_id"]?.jsonPrimitive?.contentOrNull == me) return@mapNotNull null
+                fun s(x: String) = o[x]?.jsonPrimitive?.contentOrNull
+                fun d(x: String) = s(x)?.toDoubleOrNull()
+                ScoreEntry(s("id") ?: return@mapNotNull null, s("symbol") ?: "", s("market") ?: "", s("day") ?: "", d("entry") ?: 0.0, d("stop") ?: 0.0, d("target") ?: 0.0,
+                    0, s("hypothetical") == "true", d("p_target"), null, 0L, s("outcome")?.ifBlank { null }, true)
+            })
+        }
+        runCatching {
+            val fb = Net.parse(call("GET", "/rest/v1/jv_feedback?select=question,answer,ok,user_id&ok=eq.true&order=created_at.desc&limit=300", null, t)).jsonArray
+            JarvisExamples.setShared(fb.mapNotNull { e ->
+                val o = e.jsonObject
+                if (o["user_id"]?.jsonPrimitive?.contentOrNull == me) return@mapNotNull null
+                (o["question"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null) to (o["answer"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null)
+            })
+        }
+        sharedPulled += got; SettingsStore.put("jv.cloud.shared", sharedPulled)
+    }
+
+    /** Sincronização automática: sempre ligada (não há como desligar), a cada 15 min enquanto o app está aberto. */
+    private val autoScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    @Volatile private var autoOn = false
+    fun startAuto() {
+        if (autoOn) return
+        autoOn = true
+        autoScope.launch {
+            kotlinx.coroutines.delay(10_000)
+            while (true) { if (configured) runCatching { sync() }; kotlinx.coroutines.delay(15 * 60_000L) }
+        }
+    }
+
     /** Envia o que é novo e traz o catálogo de habilidades. */
     suspend fun sync(): Boolean = withContext(Dispatchers.IO) {
         if (!configured) { state = State.OFF; return@withContext false }
@@ -556,6 +618,8 @@ object CloudBrain {
                 Recipe("c-" + (o["id"]?.jsonPrimitive?.content ?: return@mapNotNull null), o["name"]?.jsonPrimitive?.content ?: "", arr("keywords").map { JarvisText.fold(it) }, arr("queries"), false, "nuvem")
             }
             JarvisSkills.mergeCloud(skills)
+            // Cérebro compartilhado: traz o que os outros aparelhos aprenderam (cada parte separada: uma falha não para as outras).
+            runCatching { pullShared(t) }.onFailure { e -> runCatching { FileLog.info("jarvis: nuvem compartilhada: ${e.message}") } }
             // Aparelho novo (memória vazia): recupera o que este aparelho já tinha aprendido.
             if (JarvisMemory.size == 0) Net.parse(call("GET", "/rest/v1/jv_knowledge?select=id,text,source,url,kind,topic,seen_at&order=seen_at.desc&limit=500", null, t)).jsonArray.forEach { e ->
                 val o = e.jsonObject

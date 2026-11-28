@@ -1,5 +1,14 @@
 # Changelog
 
+## V8 — atualização 20 (2026-11-28) · cérebro compartilhado e aprendizado diário grátis
+- **Sempre sincronizado:** o cérebro na nuvem sincroniza sozinho ao abrir o app e a cada 15 min (não há como desligar).
+- **Compartilhado entre os aparelhos:** cada aparelho traz o que os outros aprenderam: conhecimentos (manchetes, conceitos, resumos),
+  planos conferidos (entram no placar e na calibração do autoajuste) e respostas aprovadas com 👍. Precisa rodar uma vez
+  `docs/supabase/cerebro-compartilhado.sql` no Supabase (libera a leitura entre aparelhos; a escrita continua só nas próprias linhas).
+- **Aprendizado diário grátis (`JarvisExamples.kt`):** os 2 exemplos aprovados mais parecidos com a pergunta entram no prompt da IA
+  como referência de estilo e assunto (os números continuam vindo só dos dados e passam pela checagem). Sem GPU e sem custo.
+- **Painel › Cérebro na nuvem:** mostra quanto veio dos outros aparelhos e quantos exemplos aprovados estão em uso.
+
 ## V8 — atualização 19 (2026-11-28) · design para tablet e aviso de plano no alvo/stop
 - **Tablet:** celular com tela de 760 dp ou mais usa menu lateral com os grupos de abas (toques de 48 dp, aba atual marcada),
   mais respiro no conteúdo e, deitado (1100 dp ou mais), o Jarvis abre ao lado em vez de cobrir a tela.
