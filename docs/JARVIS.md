@@ -124,3 +124,12 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
   `jv_feedback` com ok=true (`JarvisExamples.setShared`). SQL de leitura compartilhada: `docs/supabase/cerebro-compartilhado.sql`.
 - `JarvisExamples.promptBlock(q)`: até 2 exemplos aprovados (locais + compartilhados) com 2+ palavras em comum entram no system prompt.
 - Treino de pesos (LoRA) continua fora: não há GPU grátis automatizável sem conta extra (ex.: Kaggle).
+
+
+## Professor local com Ollama (atualização 30)
+- **Escopo:** o professor não atende conversas nem fornece sinais de trade. Ele lê somente manchetes que o Jarvis já guardou e pode sugerir até 3 consultas complementares, que voltam para a fila normal de pesquisa. Os resultados continuam precisando de fonte, data e validação do Jarvis.
+- **Privacidade:** a chamada usa exclusivamente `http://127.0.0.1:11434/api/chat`; títulos e pedidos não são enviados a um serviço remoto pelo professor. Sem Ollama local disponível, a pesquisa normal continua funcionando sem ele.
+- **Economia e estabilidade:** envia no máximo 12 manchetes recentes; usa saída JSON restrita, `think=false`, limite de 128 tokens e temperatura baixa. O cliente exclusivo do Ollama tem leitura de até 180 s e chamada total de até 210 s; os timeouts compartilhados das corretoras permanecem em 30 s.
+- **Validação:** somente strings curtas dentro da chave JSON `searches`, sem URLs, comandos ou duplicatas, são aceitas; no máximo 3 entram na fila. Texto livre, JSON inválido ou campos inesperados geram zero sugestões.
+- **Cadência:** no modo “Aprender sem parar”, o professor é chamado a cada 6 rodadas (aproximadamente 2 h, com o intervalo atual de 20 min), além do botão “Revisar pesquisas agora”.
+- **Limite do termo “treinar”:** isto é curadoria e ampliação da fila/memória de pesquisa. Não altera automaticamente os pesos do Qwen3 nem faz fine-tuning/LoRA; o ajuste fino continua sendo uma tarefa separada.
