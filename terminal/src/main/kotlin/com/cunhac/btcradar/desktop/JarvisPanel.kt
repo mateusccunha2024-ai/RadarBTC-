@@ -565,6 +565,16 @@ private fun JarvisSettingsView(modifier: Modifier) {
                 }
                 if (!Platform.isMobile) T(L("Biblioteca da IA") + ": " + L(JarvisNative.libraryLabel()), Q.Muted, 11, tr = false)
                 ModelRow(JarvisModels.LLM_LIGHT); ModelRow(JarvisModels.LLM_STD); if (!Platform.isMobile) ModelRow(JarvisModels.LLM_PRO)
+                Spacer(Modifier.height(8.dp))
+                T("DeepSeek (IA online)", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 4.dp))
+                KV("Modelo", JarvisDeepSeek.MODEL + " - Flash")
+                KV("Status", when {
+                    !JarvisDeepSeek.enabled -> "desativado"
+                    JarvisDeepSeek.apiKey != null -> "chave detectada - ativo no chat"
+                    else -> "aguardando chave do Windows"
+                })
+                Toggle("Usar DeepSeek quando houver chave", JarvisDeepSeek.enabled) { JarvisDeepSeek.useEnabled(it) }
+                Footnote("Opcional. Configure DEEPSEEK_API_KEY nas variaveis de ambiente do Windows e reinicie o RadarBTC. Com a chave, o DeepSeek atende o chat e planeja consultas; sem ela, o Jarvis usa a IA local. Perguntas, historico curto e fatos selecionados pelo app sao enviados a API DeepSeek. A chave nao e salva no app nem no codigo.")
                 Footnote("A IA recebe só os dados que o app já mostra e é instruída a não inventar números. Sem a IA, o assistente responde com os próprios dados do app.")
             }
         }
@@ -589,44 +599,6 @@ private fun JarvisSettingsView(modifier: Modifier) {
                     "alemão, russo e coreano aparecem só na tela, a não ser com o VoiceStudio aberto no PC.")
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Section("Microfone") {
-            Column {
-                val opts = listOf(JarvisModels.MIC_TINY.id, JarvisModels.MIC_BASE.id)
-                Chips(null, listOf("Leve (tiny)", "Melhor (base)"), opts.indexOf(JarvisSettings.mic).coerceAtLeast(0)) { JarvisSettings.useMic(opts[it]); Jarvis.prepare() }
-                ModelRow(JarvisSettings.micItem)
-                Footnote("Toque no microfone, fale e toque de novo para enviar. O áudio é transcrito no aparelho (Whisper) e não é gravado.")
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Section("Regras de risco (paper trading)") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val r = JarvisSettings.rules
-                NumField("Conta (US$)", r.budget, 110.dp) { v -> v?.takeIf { it > 0 }?.let { JarvisSettings.setRule("budget", it) } }
-                NumField("Perda máxima por trade (US$)", r.maxLossPerTrade, 90.dp) { v -> v?.takeIf { it > 0 }?.let { JarvisSettings.setRule("maxloss", it) } }
-                NumField("Perda máxima no dia (US$)", r.maxDailyLoss, 90.dp) { v -> v?.takeIf { it > 0 }?.let { JarvisSettings.setRule("daily", it) } }
-                NumField("Trades por dia", r.maxTradesPerDay.toDouble(), 60.dp) { v -> v?.takeIf { it >= 1 }?.let { JarvisSettings.setRule("trades", it) } }
-                NumField("Retorno/risco mínimo", r.minRewardRisk, 60.dp) { v -> v?.takeIf { it > 0 }?.let { JarvisSettings.setRule("minrr", it) } }
-                NumField("Reserva de caixa (%)", r.cashBufferPct, 60.dp) { v -> v?.takeIf { it in 0.0..90.0 }?.let { JarvisSettings.setRule("buffer", it) } }
-                NumField("Teto da posição (%)", r.maxPositionPct, 60.dp) { v -> v?.takeIf { it in 1.0..100.0 }?.let { JarvisSettings.setRule("maxpos", it) } }
-                NumField("Ordem máxima (US$)", r.maxOrderUsd, 90.dp) { v -> v?.takeIf { it > 0 }?.let { JarvisSettings.setRule("maxorder", it) } }
-                Footnote("O assistente nunca envia ordens. A boleta é só para leitura e o registro de paper trade serve para os limites diários.")
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Section("Lista do scanner (ações dos EUA)") {
-            Column {
-                var w by remember { mutableStateOf(JarvisSettings.watchlist) }
-                BasicTextField(w, { w = it.uppercase(); JarvisSettings.useWatchlist(w) }, textStyle = TextStyle(color = Q.Text, fontSize = 12.sp, fontFamily = mono.fontFamily),
-                    cursorBrush = SolidColor(Q.Accent), modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).background(Q.Panel2).border(1.dp, Q.Line).padding(6.dp))
-                T(L("Separe os tickers por vírgula. Até 25.") + " (${JarvisSettings.symbols().size})", Q.Muted, 11, tr = false)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlineButton("Limpar conversa", color = Q.Muted) { Jarvis.clear() }
-        Spacer(Modifier.height(8.dp))
-        T(L("Créditos: fluxo de trade inspirado no day-trader-skill (MIT, Jake Schincariol). IA: Qwen2.5 (Apache 2.0) via llama.cpp. Voz: Kokoro-82M (Apache 2.0) e Whisper (MIT) via sherpa-onnx."),
-            Q.Muted, 10, wrap = true, tr = false)
     }
 }
 
@@ -664,20 +636,7 @@ private fun IntelligenceSection() {
     val ctx = LocalJarvisCtx.current
     Section("Inteligência (aprende sozinho)") {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // Prova
-            T("Prova", Q.Accent, 12, bold = true)
-            val last = JarvisEval.last
-            val hist = JarvisEval.history
-            if (last != null) {
-                KV("Nota (0–100)", "${last.score}")
-                KV("Roteamento certo", "${last.routing} / ${last.total}")
-                KV("Perguntas com dados", "${last.answered} / ${last.total}")
-                if (last.llmAnswers > 0) KV("Respostas da IA com números conferidos", "${last.grounded} / ${last.llmAnswers}")
-                KV("Tempo médio por resposta", String.format(BR, "%.1f s", last.avgMs / 1000.0))
-            } else if (hist.isNotEmpty()) KV("Última nota", "${hist.last()}")
-            if (hist.size >= 2) T(L("Evolução das notas") + ": " + hist.takeLast(10).joinToString(" → "), Q.Muted, 11, wrap = true, tr = false)
-            if (ctx != null) OutlineButton(if (JarvisEval.running) "Rodando a prova…" else "Rodar a prova", enabled = !JarvisEval.running) { scope.launch { safely { JarvisEval.run(ctx) } } }
-            Footnote("Perguntas fixas que medem se o Jarvis entende o pedido, acha os dados e não inventa números. Toda mudança tem de manter ou subir a nota.")
+
 
             // Memória e pesquisa diária
             T("Memória e pesquisa diária", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
@@ -819,3 +778,5 @@ private fun VoiceStudioBox() {
             "O VoiceStudio é AGPL-3.0 e o modelo OmniVoice é só para uso pessoal, não comercial. Sem placa de vídeo, cada frase pode levar vários segundos.")
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

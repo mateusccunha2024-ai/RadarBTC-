@@ -566,7 +566,7 @@ object Jarvis {
      * (a IA local já responde direto no idioma pedido). Sem internet, fica no original com um aviso.
      */
     private fun inReplyLang(m: JarvisMsg): JarvisMsg {
-        if (replyLang == I18n.lang.code || m.engine == "IA local" || m.engine == "idioma") return m
+        if (replyLang == I18n.lang.code || m.engine == "IA local" || m.engine == "DeepSeek" || m.engine == "idioma") return m
         val t = runCatching { I18n.translateNow(m.text, replyLang) }.getOrNull()
         if (t.isNullOrBlank()) { notice = L("Sem internet para traduzir a resposta para o") + " " + L(JarvisLanguage.label(replyLang)) + "."; return m }
         return m.copy(text = t)
@@ -700,10 +700,21 @@ object Jarvis {
         facts += runCatching { JarvisSkills.run(q) }.getOrDefault(emptyList())
         JarvisFacts.symbol(q)?.let { s -> ScoreBook.fact(s)?.let { facts += it } }
         var card: TradeCard? = null
-        var ai = ensureBrain()
+        val useDeepSeek = JarvisDeepSeek.configured
+        var ai = useDeepSeek || ensureBrain()
         if (ai) {
-            val calls = runCatching { JarvisTools.parse(JarvisNative.complete(plannerPrompt(q), 60, 0.1f, listOf("<|im_end|>", "<|im_start|>"))) }.getOrDefault(emptyList())
-            if (noteLlmCrash()) ai = false
+            val calls = runCatching {
+                val raw = if (useDeepSeek) JarvisDeepSeek.complete(
+                    system = "You plan which tools to call before answering a question in a trading app. Tools:\n" + JarvisTools.HELP +
+                        "\nReply ONLY with up to 3 lines, each exactly 'tool arguments', or the single word NONE.",
+                    messages = listOf("user" to q.take(400)), maxTokens = 80, temperature = 0.1
+                ) else JarvisNative.complete(plannerPrompt(q), 60, 0.1f, listOf("<|im_end|>", "<|im_start|>"))
+                JarvisTools.parse(raw)
+            }.getOrElse { error ->
+                if (useDeepSeek) notice = "DeepSeek could not plan the tool calls: ${error.message?.take(120) ?: "erro de rede"}"
+                emptyList()
+            }
+            if (!useDeepSeek && noteLlmCrash()) ai = false
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
                 facts += f.filter { n -> facts.none { it.text == n.text } }
@@ -716,10 +727,14 @@ object Jarvis {
         val used = ordered.take(56)
         if (ai && used.isNotEmpty()) {
             for (strict in listOf(false, true)) {
-                val text = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: break
-                if (text.isNotBlank() && Grounding.ungrounded(text, used.map { it.text }).isEmpty()) return FactsAnswer(text, used, "IA local", card)
+                val text = runCatching { llmAnswer(q, used, strict, useDeepSeek) }.getOrElse { error ->
+                    if (useDeepSeek) notice = "DeepSeek unavailable: ${error.message?.take(140) ?: "erro de rede"}"
+                    null
+                } ?: break
+                if (text.isNotBlank() && Grounding.ungrounded(text, used.map { it.text }).isEmpty())
+                    return FactsAnswer(text, used, if (useDeepSeek) "DeepSeek" else "IA local", card)
             }
-            if (noteLlmCrash()) return FactsAnswer(ruleAnswer(used, topics), used, "dados do app (a IA fechou; o app continuou aberto)", card)
+            if (!useDeepSeek && noteLlmCrash()) return FactsAnswer(ruleAnswer(used, topics), used, "dados do app (a IA fechou; o app continuou aberto)", card)
             return FactsAnswer(ruleAnswer(used, topics), used, "dados do app (a IA citou um número fora dos dados)", card)
         }
         return FactsAnswer(ruleAnswer(used, topics), used, "dados do app", card)
@@ -742,7 +757,7 @@ object Jarvis {
         "ru" -> "Russian"; "zh" -> "Simplified Chinese"; "ja" -> "Japanese"; "ko" -> "Korean"; else -> "Brazilian Portuguese"
     }
 
-    private fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false): String {
+    private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false, useDeepSeek: Boolean = false): String {
         val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
         val sys = """You are JARVIS, the voice assistant inside the "Radar BTC" app (a Bitcoin order-flow terminal that also covers US stocks).
 Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst: 2 to 5 short sentences, no markdown, no lists.
@@ -753,6 +768,10 @@ Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDef
 FACTS:
 """ + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
+        if (useDeepSeek) {
+            val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
+            return JarvisDeepSeek.complete(sys, history, 300, if (strict) 0.1 else 0.25)
+        }
         val prompt = buildString {
             append("<|im_start|>system\n").append(sys).append("<|im_end|>\n")
             hist.forEach { m -> append(if (m.user) "<|im_start|>user\n" else "<|im_start|>assistant\n").append(m.text.take(600)).append("<|im_end|>\n") }
@@ -825,3 +844,5 @@ FACTS:
         "Para o fluxo de trade, diga por exemplo: plano de trade BTC, time machine TSLA, ou scanner de ações. " +
         "Eu calculo entrada, stop, alvo, 10 mil simulações, tamanho e risco, mas nunca envio ordens.")
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

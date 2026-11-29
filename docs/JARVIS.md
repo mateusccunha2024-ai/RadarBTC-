@@ -133,3 +133,18 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
 - **Validação:** somente strings curtas dentro da chave JSON `searches`, sem URLs, comandos ou duplicatas, são aceitas; no máximo 3 entram na fila. Texto livre, JSON inválido ou campos inesperados geram zero sugestões.
 - **Cadência:** no modo “Aprender sem parar”, o professor é chamado a cada 6 rodadas (aproximadamente 2 h, com o intervalo atual de 20 min), além do botão “Revisar pesquisas agora”.
 - **Limite do termo “treinar”:** isto é curadoria e ampliação da fila/memória de pesquisa. Não altera automaticamente os pesos do Qwen3 nem faz fine-tuning/LoRA; o ajuste fino continua sendo uma tarefa separada.
+## Provedor DeepSeek opcional
+
+- O chat pode usar `deepseek-flash` pela API oficial OpenAI-compatible (`https://api.deepseek.com/chat/completions`). O modo thinking fica desativado por padrao para reduzir latencia e custo.
+- A chave e lida exclusivamente da variavel de ambiente `DEEPSEEK_API_KEY`. Nao e armazenada em Preferences, logs, arquivos do repositorio ou no Git.
+- No painel de configuracoes, `Usar DeepSeek quando houver chave` habilita o provedor remoto. Sem chave detectada, o Jarvis continua usando o modelo local; desligar o controle tambem forca o modo local.
+- Para responder, a API recebe a pergunta, ate quatro mensagens recentes e os fatos ja selecionados pelo RadarBTC. O app continua responsavel pela coleta dos dados, ferramentas, calculos e validacao numerica. Respostas com numeros nao sustentados pelos fatos sao descartadas e o app responde com os dados disponiveis.
+- O planejador de ferramentas tambem pode usar DeepSeek. A pesquisa autonoma e o professor Ollama permanecem locais.
+- O uso da API e cobrado por token e exige saldo na conta DeepSeek. Nao ha chamadas remotas enquanto a chave nao estiver configurada ou o controle estiver desligado.
+- Nao inclua a chave em commits, prints, arquivos `.env` versionados ou logs. Configure-a como variavel de ambiente do usuario no Windows e reinicie o RadarBTC para que o processo herde a variavel.
+
+## Limpeza das configuracoes do Jarvis
+
+A tela de configuracoes nao exibe mais o painel de prova, seletor de modelo do microfone, formulario de regras de risco, lista editavel do scanner, botao de limpar conversa nem creditos do rodape. O microfone da barra de conversa, os modelos de voz, as regras internas de risco e o scanner em si nao sao removidos do codigo funcional.
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
