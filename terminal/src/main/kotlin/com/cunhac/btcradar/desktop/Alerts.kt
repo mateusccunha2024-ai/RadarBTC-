@@ -1,5 +1,7 @@
 package com.cunhac.btcradar.desktop
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.cunhac.btcradar.data.net.Net
 import com.cunhac.btcradar.engine.AlertKind
 import com.cunhac.btcradar.engine.CORE_VENUES
@@ -124,7 +126,14 @@ class AlertEngine(private val hub: Hub, private val heat: HeatLoader) {
         }
     }
 
+    /** Pausa (ms desde 1970): até lá nenhum aviso sai (botão "Pausar 1 h" ou pedido ao Jarvis). */
+    var pausedUntil by androidx.compose.runtime.mutableLongStateOf(0L)
+    fun pause(minutes: Int) { pausedUntil = System.currentTimeMillis() + minutes * 60_000L }
+    fun resume() { pausedUntil = 0L }
+    val paused: Boolean get() = System.currentTimeMillis() < pausedUntil
+
     private fun onAlert(a: MarketAlert) {
+        if (paused) return
         val c = config.value
         if (a.kind !in c.kinds || (!c.telegramOn && !c.mailOn && !c.deviceOn)) return
         val now = System.currentTimeMillis()

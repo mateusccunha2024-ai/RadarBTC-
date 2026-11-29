@@ -1,6 +1,21 @@
 # Changelog
 
-## V8 — atualização 26 (2026-11-28) · novo visual "terminal noturno âmbar"
+## V8 — atualização 28 (2026-11-28) · Jarvis mexe no app + HUD holográfico
+- **Jarvis controla a tela** por texto ou voz, mesmo sem a IA local: "abre o livro da Binance agrupado em 100", "vai para ETFs",
+  "tema claro", "aumenta o zoom", "fonte maior", "liga as notas", "grandes negócios acima de 5 BTC", "testa o alerta",
+  "pausa os alertas por 1 hora" — vários pedidos na mesma frase com "e depois". Confirma o que fez e uma varredura holográfica
+  passa pela tela. A IA local também pode pedir a ferramenta `tela`. Nunca envia ordens (`JarvisActions.kt`).
+- **HUD holográfico do Jarvis** (ciano, só nele): núcleo animado que gira mais rápido quando pensa/ouve/fala, grade e cantos de
+  mira no painel, painel que desliza ao abrir; nos painéis do app, cantos de mira dourados discretos; preço pisca verde/vermelho
+  ao mudar; troca de aba com esmaecer curto. ⚙ › "Animações do HUD" › Movimento reduzido deixa tudo parado.
+- **Atalhos**: Ctrl+1…9 abre as abas, Ctrl+Tab / Ctrl+Shift+Tab passam de aba, Ctrl+J abre/fecha o Jarvis.
+- **Livro de ofertas**: opção "Colunas de todas as corretoras" (Bitget, Hyperliquid e Coinbase com coluna própria) e o spread
+  real ao lado do spread agrupado.
+- **Alertas**: botão "Testar alerta agora" e "Pausar 1 h" / "Retomar".
+- **Voz**: junta a voz Jarvis pelo VoiceStudio da branch v8 (mordomo britânico calmo, voz grave; desenhada, não clonada).
+- Testes novos: `JarvisActionsTest`, `VenueArraysTest` (toda lista por corretora tem posição para todas).
+
+## V8 — atualização 27 (2026-11-28) · novo visual "terminal noturno âmbar"
 - **Paleta nova** (PC e celular): grafite quente no tema escuro e papel no claro, em vez de preto puro e cinza frio.
   Acento **dourado suave** e raro (marca, aba atual, título de painel, Jarvis); avisos em laranja; compra/venda verde/vermelho.
 - **Fontes próprias embutidas**: Inter (textos) e JetBrains Mono (preços e tabelas), licença OFL (`resources/fonts`).
@@ -13,7 +28,7 @@
 - **Correções**: "Resumo do livro exibido" com faixa manual mostrava "Maior BID 0,0" (contava o livro inteiro, até
   ordens-isca perto de US$ 0); agora vale só para a faixa exibida. Juros do Fed mostravam "(-0 bp)".
 
-## V8 — atualização 25 (2026-11-28) · correção: app Windows fechava ao abrir
+## V8 — atualização 26 (2026-11-28) · correção: app Windows fechava ao abrir, contagem de livros e tela Status
 - **Windows fechava sozinho ao abrir** (`Index 4 out of bounds for length 4`): o livro consolidado guardava só 4 posições,
   mas Bitget, Hyperliquid e Coinbase entraram nele. Agora tem uma posição por corretora + RPI da Bybit (`ConsRow.RPI`).
 - **Trades da Hyperliquid e da Coinbase falhavam sempre** (`falha de parsing: Index 18 out of bounds`): o footprint

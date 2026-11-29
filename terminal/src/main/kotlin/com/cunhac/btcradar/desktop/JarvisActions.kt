@@ -52,7 +52,7 @@ object JarvisActions {
         "abre", "abra", "abrir", "abri", "mostra", "mostre", "mostrar", "exibe", "exiba", "vai para", "va para", "ir para", "vamos para", "leva", "leve",
         "muda", "mude", "mudar", "troca", "troque", "trocar", "coloca", "coloque", "poe", "ponha", "liga", "ligue", "ligar", "desliga", "desligue",
         "ativa", "ative", "desativa", "desative", "aumenta", "aumente", "diminui", "diminua", "reduz", "reduza", "amplia", "amplie",
-        "agrupa", "agrupe", "agrupar", "filtra", "filtre", "testa", "teste", "testar", "seleciona", "selecione", "usa", "use", "volta", "volte",
+        "agrupa", "agrupe", "agrupar", "filtra", "filtre", "testa", "teste", "testar", "pausa", "pausar", "silencia", "retoma", "retomar", "seleciona", "selecione", "usa", "use", "volta", "volte",
         "open", "show", "go to", "switch", "set", "turn", "enable", "disable", "zoom", "increase", "decrease", "test", "select", "use", "group",
     )
 
@@ -129,8 +129,17 @@ object JarvisActions {
 
         // Alerta de teste
         if (Regex(" (testa|teste|testar|test) (o |a |um |uma )?(alerta|aviso|notificacao|alert|notification) ").containsMatchIn(f)) {
-            val ok = runCatching { Platform.notify("Radar BTC · " + L("Teste"), L("Os alertas estão chegando neste aparelho.")) }.getOrDefault(false)
-            AppControl.acted(); out += if (ok) L("Alerta de teste enviado") else L("Este aparelho não permite notificações (veja ⚙ › Alertas)")
+            if (ctx != null) ctx.alerts.test() else runCatching { Platform.notify("Radar BTC · " + L("Teste"), L("Os alertas estão chegando neste aparelho.")) }
+            AppControl.acted(); out += L("Alerta de teste enviado (resultado em Alertas › Avisos enviados)")
+        }
+
+        // Pausar / retomar alertas
+        if (ctx != null && Regex(" (pausa|pause|pausar|silencia|silencie|silenciar|mute) (os |as )?(alertas|avisos|alerts) ").containsMatchIn(f)) {
+            val h = num(f, Regex(" (\\d+) ?h(?:ora|oras)? ")) ?: 1.0
+            ctx.alerts.pause((h * 60).toInt()); AppControl.acted(); out += L("Alertas pausados por") + " ${h.toInt()} h"
+        }
+        if (ctx != null && Regex(" (retoma|retome|retomar|reativa|reative|volta|volte|unmute|resume) (os |as )?(alertas|avisos|alerts) ").containsMatchIn(f)) {
+            ctx.alerts.resume(); AppControl.acted(); out += L("Alertas retomados")
         }
 
         // Aba pedida
@@ -170,5 +179,5 @@ object JarvisActions {
 
     /** Lista curta para a ajuda e para a IA. */
     val EXAMPLES = listOf("abre o livro da Binance agrupado em 100", "vai para ETFs", "tema claro", "aumenta o zoom",
-        "grandes negócios acima de 5 BTC", "liga as notas", "testa o alerta")
+        "grandes negócios acima de 5 BTC", "liga as notas", "testa o alerta", "pausa os alertas por 1 hora")
 }

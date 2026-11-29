@@ -357,6 +357,12 @@ fun AlertsTab(ctx: AppContext, s: TerminalState) {
                         Footnote("Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.")
                     }
                     if (Platform.isMobile && !Platform.notifySupported) Footnote("Permita notificações do Radar BTC nas configurações do Android.")
+                    // Testar o canal na hora e pausar tudo por 1 hora (momentos de muita volatilidade).
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlineButton("Testar alerta agora") { ctx.alerts.test() }
+                        if (ctx.alerts.paused) OutlineButton("Retomar alertas (pausados até ${hhmmss(ctx.alerts.pausedUntil)})", Q.Warn) { ctx.alerts.resume() }
+                        else OutlineButton("Pausar 1 h", Q.Muted, Q.Line) { ctx.alerts.pause(60) }
+                    }
                 }
             }
             Section("O que avisar", Modifier.fillMaxWidth()) {
