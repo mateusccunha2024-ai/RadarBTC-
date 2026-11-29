@@ -844,5 +844,3 @@ FACTS:
         "Para o fluxo de trade, diga por exemplo: plano de trade BTC, time machine TSLA, ou scanner de ações. " +
         "Eu calculo entrada, stop, alvo, 10 mil simulações, tamanho e risco, mas nunca envio ordens.")
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
