@@ -433,13 +433,10 @@ object Jarvis {
         if (JarvisCrash.safeMode) return@launch
         // Uma vez: tira da memória conceitos aprendidos antes do filtro de relevância (músicas, filmes…).
         if (!SettingsStore.b("jv.cur.purge17", false)) { runCatching { JarvisCuriosity.purgeIrrelevant() }; SettingsStore.put("jv.cur.purge17", true) }
-        // Aprende sozinho: sincronização com o cérebro na nuvem e pesquisa do dia (Wi-Fi, 1 vez a cada 20 h).
-        // Espera o painel terminar de abrir antes de usar a rede.
+        // Pesquisa de conhecimento local: não sincroniza dados com a nuvem.
         delay(4_000)
-        if (!synced) { synced = true; runCatching { CloudBrain.sync() } }
         if (runCatching { JarvisResearch.due() }.getOrDefault(false)) runCatching { JarvisResearch.run() }
     }
-    private var synced = false
 
     // ---------------------------------------------------------------- carga protegida dos modelos nativos
     /** Modelos que fecharam o app ao carregar (o app pula esses até o usuário tocar em "Tentar de novo"). */
