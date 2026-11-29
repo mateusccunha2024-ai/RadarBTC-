@@ -687,6 +687,17 @@ private fun IntelligenceSection() {
             OutlineButton(if (JarvisResearch.running) "Pesquisando…" else "Pesquisar agora", enabled = !JarvisResearch.running) { scope.launch { safely { JarvisResearch.run(force = true) } } }
             Footnote("Busca manchetes recentes (Google News) sobre o BTC, sua lista, as perguntas que ele não soube e as habilidades ligadas. Guarda com fonte e data; algo só conta como confirmado com 2 fontes. Nada do que vem da internet vira instrução para o Jarvis.")
 
+            // Professor local: modelo auxiliar apenas para sugerir pesquisas; nunca responde no chat.
+            T("Professor local (Ollama)", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
+            KV("Situação", JarvisLocalTeacher.label())
+            KV("Modelo", JarvisLocalTeacher.model)
+            if (JarvisLocalTeacher.lastMs > 0) KV("Última revisão", java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(JarvisLocalTeacher.lastMs)) + " · +" + JarvisLocalTeacher.lastAdded + " buscas")
+            Toggle("Usar somente para treinar pesquisas", JarvisLocalTeacher.enabled) { JarvisLocalTeacher.useEnabled(it) }
+            OutlineButton(if (JarvisLocalTeacher.state == JarvisLocalTeacher.State.WORKING) "Revisando…" else "Revisar pesquisas agora",
+                enabled = JarvisLocalTeacher.state != JarvisLocalTeacher.State.WORKING) { scope.launch { safely { JarvisLocalTeacher.planResearch() } } }
+            JarvisLocalTeacher.lastError?.let { T(it, Q.Sell, 10, wrap = true, tr = false) }
+            Footnote("Usa somente o Ollama deste PC em 127.0.0.1 e títulos que o Jarvis já pesquisou. Nunca responde ao usuário, não envia texto pela internet e só coloca até 3 buscas filtradas na fila normal de pesquisa.")
+
             // Curiosidade: aprender sem parar (liga e desliga; continua ligado depois de reabrir o app)
             T("Aprende coisas novas", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
             LearnSwitch()
