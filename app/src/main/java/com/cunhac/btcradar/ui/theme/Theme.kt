@@ -9,13 +9,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
 object C {
-    val Bg = Color(0xFF0B0E11)
-    val Surface = Color(0xFF14181F)
-    val Line = Color(0xFF222833)
-    val Text = Color(0xFFE6E8EA)
-    val Muted = Color(0xFF7A8291)
-    val Up = Color(0xFF16C784)      // compra / short liquidado / entrada no ETF
-    val Down = Color(0xFFEA3943)    // venda / long liquidado / saída do ETF
+    // Mesma paleta "terminal noturno âmbar" do terminal (desktop/Ui.kt, objeto Q, tema escuro).
+    val Bg = Color(0xFF0E0D0C)
+    val Surface = Color(0xFF161513)
+    val Line = Color(0xFF2B2825)
+    val Text = Color(0xFFEEEAE4)
+    val Muted = Color(0xFF9C958C)
+    val Up = Color(0xFF22C38E)      // compra / short liquidado / entrada no ETF
+    val Down = Color(0xFFF0525C)    // venda / long liquidado / saída do ETF
     val Accent = Color(0xFFF7931A)  // laranja Bitcoin, só para destaque
 }
 

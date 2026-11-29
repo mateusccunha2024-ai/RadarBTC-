@@ -66,7 +66,12 @@ fun OrderflowTab(ctx: AppContext, s: TerminalState) {
         val raw = Consolidate.build(s.books.values, s.rpi, GRANS[granIdx], if (ranged) 100_000 else levels, MINS[minIdx], venues, rpi)
         if (!ranged) raw else {
             fun ok(r: ConsRow) = (rMin == null || r.price >= rMin!!) && (rMax == null || r.price <= rMax!!)
-            raw.copy(asks = raw.asks.filter(::ok).take(levels), bids = raw.bids.filter(::ok).take(levels))
+            // O resumo (maior nível, profundidade) vale para a faixa exibida, não para o livro inteiro:
+            // sem isso, ordens-isca perto de US$ 0 viravam o "Maior BID 0,0".
+            val a = raw.asks.filter(::ok).take(levels); val b = raw.bids.filter(::ok).take(levels)
+            raw.copy(asks = a, bids = b, maxRow = (a + b).maxOfOrNull { it.total } ?: 0.0,
+                bidSum = b.sumOf { it.total }, askSum = a.sumOf { it.total },
+                biggestBid = b.maxByOrNull { it.total }, biggestAsk = a.maxByOrNull { it.total })
         }
     }
 

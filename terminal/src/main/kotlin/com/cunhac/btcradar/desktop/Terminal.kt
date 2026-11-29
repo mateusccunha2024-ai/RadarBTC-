@@ -7,6 +7,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -230,9 +233,10 @@ private fun TabletRail(current: String, tabs: List<String>, onPick: (String) -> 
 
 @Composable
 private fun SmallButton(label: String, on: Boolean = false, onClick: () -> Unit) = Tap(onClick) {
-    Text(L(label), color = if (on) Q.Accent else Q.Text, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
-        modifier = Modifier.background(if (on) Q.Panel2 else Q.Bg).border(1.dp, if (on) Q.Accent else Q.Line)
-            .padding(horizontal = if (compact) 12.dp else 9.dp, vertical = if (compact) 8.dp else 3.dp))
+    Text(L(label), color = if (on) Q.Text else Q.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
+        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier.background(if (on) Q.Raised else Q.Panel, Shapes.control).border(1.dp, if (on) Q.LineStrong else Q.Line, Shapes.control)
+            .padding(horizontal = if (compact) 12.dp else 10.dp, vertical = if (compact) 8.dp else 4.dp))
 }
 
 /** Abas visíveis na ordem dos grupos. */
@@ -305,9 +309,12 @@ private fun TopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: Boolean
     FlowRow(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-        T("Radar BTC", Q.Text, 14, bold = true)
+        // Marca: um losango no laranja do Bitcoin — um dos poucos lugares onde o acento aparece.
+        Box(Modifier.size(10.dp).rotate(45f).background(Q.Accent, RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(10.dp))
+        T("Radar BTC", Q.Text, 15, bold = true)
         T("  Orderflow V8", Q.Muted, 11)
-        Spacer(Modifier.width(20.dp))
+        Spacer(Modifier.width(22.dp))
         // O preço é o dado mais importante do app: maior que qualquer título.
         T(px(s.price), Q.Text, 24, bold = true, monoFont = true)
         }

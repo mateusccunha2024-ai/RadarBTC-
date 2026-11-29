@@ -1,5 +1,14 @@
 # Changelog
 
+## V8 — atualização 26 (2026-11-28) · novo visual "terminal noturno âmbar"
+- **Paleta nova** (PC e celular): grafite quente no tema escuro e papel no claro, em vez de preto puro e cinza frio.
+  O laranja do Bitcoin vira acento raro (marca, aba atual, título de painel, Jarvis); compra/venda continuam verde/vermelho.
+- **Componentes**: painéis, filtros, botões, campos e etiquetas com cantos arredondados; opção escolhida agora é
+  preenchida e em tinta forte (antes: contorno laranja em todo filtro ligado). Títulos de painel com traço do acento
+  e espaçamento de letra; números com dígitos de largura fixa em todo o app.
+- **Correções**: "Resumo do livro exibido" com faixa manual mostrava "Maior BID 0,0" (contava o livro inteiro, até
+  ordens-isca perto de US$ 0); agora vale só para a faixa exibida. Juros do Fed mostravam "(-0 bp)".
+
 ## V8 — atualização 25 (2026-11-28) · correção: app Windows fechava ao abrir
 - **Windows fechava sozinho ao abrir** (`Index 4 out of bounds for length 4`): o livro consolidado guardava só 4 posições,
   mas Bitget, Hyperliquid e Coinbase entraram nele. Agora tem uma posição por corretora + RPI da Bybit (`ConsRow.RPI`).
