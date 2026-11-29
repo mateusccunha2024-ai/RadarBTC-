@@ -1,5 +1,16 @@
 # Changelog
 
+## V8 — atualização 30 (2026-11-29) · Professor local do J.A.R.V.I.S. via Ollama
+- **J.A.R.V.I.S. continua sendo a única voz do usuário:** o Ollama não aparece no chat, não recebe perguntas nem devolve respostas.
+  Ele atua somente como professor local de pesquisa: lê títulos já coletados pelo Jarvis e sugere, no máximo, três buscas futuras.
+- **Privado e sem cobrança por token:** a integração usa exclusivamente `http://127.0.0.1:11434` do próprio PC. Sem Ollama rodando,
+  o Jarvis segue normalmente; não há envio de texto a serviços externos nem chave/API embutida.
+- **Barreira contra conteúdo malicioso:** manchetes são tratadas como dados não confiáveis, a saída do professor aceita apenas consultas
+  curtas filtradas e essas consultas voltam à pesquisa normal, que mantém fonte, data e confirmação. Nada gerado pelo modelo vira fato
+  ou resposta diretamente.
+- **Controles em ⚙ › Inteligência:** liga/desliga, situação, modelo, última revisão e botão para testar a revisão. No aprendizado
+  contínuo, a curadoria ocorre a cada seis rodadas para não pesar no PC.
+
 ## V8 — atualização 29 (2026-11-28) · Jarvis sem voz por enquanto + correções
 - **Voz do Jarvis desligada por enquanto** (`VOICE_ENABLED = false` em `JarvisCore.kt`): a voz de mordomo levava ~1 min por frase
   num PC sem placa de vídeo e não roda no celular. Respostas só em texto; o microfone (fala → texto) continua. Botões de voz
