@@ -73,30 +73,30 @@ object Look {
 }
 
 /**
- * Paleta "terminal noturno âmbar": grafite quente (escuro) ou papel (claro), com papéis fixos —
+ * Paleta HUD holográfica: azul profundo, ciano de alta legibilidade e superfícies translúcidas —
  * fundo, superfície, superfície 2, elevado (opção escolhida), linha, linha forte, tinta, tinta suave
- * e UM acento (laranja do Bitcoin), usado pouco: aba atual, marca, ação principal.
+ * e um acento ciano, usado para foco, navegação e ações principais.
  * Os neutros puxam levemente para o acento (decisão, não cinza herdado).
  * Compra/venda têm variante para daltonismo (azul/laranja). Contraste de texto ≥ 4,5:1 nos dois temas.
  */
 object Q {
     private fun c(dark: Long, light: Long) = Color(if (Look.dark) dark else light)
-    val Bg get() = c(0xFF0E0D0C, 0xFFF5F2ED)
-    val Panel get() = c(0xFF161513, 0xFFFFFDFA)
-    val Panel2 get() = c(0xFF1E1C1A, 0xFFF0ECE5)
+    val Bg get() = c(0xFF030A0F, 0xFFF0FAFC)
+    val Panel get() = c(0xFF07151D, 0xFFFAFEFF)
+    val Panel2 get() = c(0xFF0B202A, 0xFFE8F6F9)
     /** Opção escolhida (filtros, páginas, botões ligados): destaque calmo, sem gastar o acento. */
-    val Raised get() = c(0xFF2C2925, 0xFFE4DDD2)
-    val Line get() = c(0xFF2B2825, 0xFFE0D9CE)
-    val LineStrong get() = c(0xFF46413B, 0xFFC4BAAB)
-    val Text get() = c(0xFFEEEAE4, 0xFF1B1916)
-    val Muted get() = c(0xFF9C958C, 0xFF5F5850)
+    val Raised get() = c(0xFF10313D, 0xFFD4ECF2)
+    val Line get() = c(0xFF174552, 0xFFC6E1E8)
+    val LineStrong get() = c(0xFF2A7587, 0xFF80BCCA)
+    val Text get() = c(0xFFE2F9FF, 0xFF10242C)
+    val Muted get() = c(0xFF84A7B1, 0xFF4F7079)
     val Buy get() = if (Look.colorblind) c(0xFF3A9BFF, 0xFF1A64C8) else c(0xFF22C38E, 0xFF07875A)
     val Sell get() = if (Look.colorblind) c(0xFFFF9F1C, 0xFFB35E00) else c(0xFFF0525C, 0xFFC4202B)
     /** LONG e SHORT usam as cores de compra e venda em TODO o app (inclui a opção para daltonismo). */
     val LiqLong get() = Buy
     val LiqShort get() = Sell
-    val Accent get() = c(0xFFD8A84E, 0xFF8F6514)
-    val Warn get() = c(0xFFF0883E, 0xFFAE4F0A)
+    val Accent get() = c(0xFF4FD8EB, 0xFF087D95)
+    val Warn get() = c(0xFFF5B84A, 0xFF9B6800)
     /** Escala de calor (Magnet Zones): do vermelho apagado ao vermelho vivo. */
     val HeatLow get() = c(0xFF3A1014, 0xFFFBE1E4)
     val HeatHigh get() = c(0xFFFF4552, 0xFFC4202B)
@@ -327,7 +327,7 @@ fun ColumnScope.grow(weight: Float = 1f, mobile: Dp? = null): Modifier =
  */
 @Composable
 fun Section(title: String, modifier: Modifier = Modifier, minWidth: Dp? = null, content: @Composable () -> Unit) {
-    // No tema escuro, cantos de mira (HUD) discretos no dourado do acento.
+    // No tema escuro, cantos de mira (HUD) discretos no ciano holográfico.
     Column(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel)
         .then(if (Look.dark) Modifier.hudCorners(Q.Accent.copy(alpha = 0.45f), 9.dp, 1.dp) else Modifier).padding(if (Look.compact) 6.dp else 9.dp)) {
         // Título de painel = único texto em caixa alta; o resto da tela usa caixa normal.
