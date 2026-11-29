@@ -48,10 +48,10 @@ private val INTS = listOf(0.5f, 1f, 2f, 4f)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OrderflowTab(ctx: AppContext, s: TerminalState) {
-    var venueIdx by remember { mutableIntStateOf(SettingsStore.i("of.venue", 0)) }
-    var granIdx by remember { mutableIntStateOf(SettingsStore.i("of.gran", 0)) }
-    var levIdx by remember { mutableIntStateOf(SettingsStore.i("of.lev", 1)) }
-    var minIdx by remember { mutableIntStateOf(SettingsStore.i("of.min", 0)) }
+    var venueIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.venue", 0)) }
+    var granIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.gran", 0)) }
+    var levIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.lev", 1)) }
+    var minIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.min", 0)) }
     var intIdx by remember { mutableIntStateOf(SettingsStore.i("of.int", 1)) }
     var exIdx by remember { mutableIntStateOf(SettingsStore.i("of.ex", 0)) }
     var rpi by remember { mutableStateOf(SettingsStore.b("of.rpi", false)) }

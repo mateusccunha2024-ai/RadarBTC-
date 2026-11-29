@@ -647,9 +647,10 @@ object JarvisTools {
 memoria <pergunta curta>
 comparar <ATIVO> <ATIVO>   (ex.: comparar BTC QQQ)
 noticias <ATIVO>
-plano <ATIVO> [stop%] [alvoR]   (ex.: plano TSLA 1 3)"""
+plano <ATIVO> [stop%] [alvoR]   (ex.: plano TSLA 1 3)
+tela <comando>   (muda o app; ex.: tela abre o livro da binance · tela vai para etfs · tela tema claro)"""
 
-    private val NAMES = setOf("dados", "memoria", "comparar", "noticias", "plano")
+    private val NAMES = setOf("dados", "memoria", "comparar", "noticias", "plano", "tela")
 
     /** Lê as linhas "ferramenta argumentos" que a IA escreveu (no máximo 3; ignora o resto). */
     fun parse(text: String): List<Call> = text.lines().mapNotNull { l ->
@@ -677,6 +678,11 @@ plano <ATIVO> [stop%] [alvoR]   (ex.: plano TSLA 1 3)"""
             val s = c.args.firstOrNull()?.uppercase() ?: "BTC"
             val card = JarvisTrade.run(ctx, s, c.args.getOrNull(1)?.replace(',', '.')?.toDoubleOrNull(), c.args.getOrNull(2)?.replace(',', '.')?.trimEnd('r', 'R')?.toDoubleOrNull())
             listOf(Fact(Jarvis.cardSummary(card), "Fluxo de trade do app")) to card
+        }
+        "tela" -> {
+            // A IA pediu para mexer na tela: o comando passa pelo mesmo tradutor dos pedidos da pessoa.
+            val r = JarvisActions.handle(ctx, "abre " + c.args.joinToString(" "))
+            listOf(Fact("Ação feita na tela: " + (r?.text ?: "nenhuma"), "Controle do app")) to null
         }
         else -> emptyList<Fact>() to null
     }

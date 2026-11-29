@@ -593,6 +593,8 @@ object Jarvis {
     private suspend fun answer(ctx: AppContext, q: String): JarvisMsg {
         // Conversa e conceitos funcionam sem a IA: cumprimento responde cumprimento; "o que é X" explica X com o valor ao vivo.
         JarvisChat.smallTalk(q)?.let { return JarvisMsg(false, it, engine = "conversa") }
+        // Comandos de tela ("abre o livro da Binance", "tema claro"…): o Jarvis mexe no app e confirma o que fez.
+        JarvisActions.handle(ctx, q)?.let { r -> return JarvisMsg(false, r.text, engine = "controle do app") }
         JarvisChat.concept(q)?.let { c ->
             val live = c.topic?.let { tp -> runCatching { JarvisFacts.collect(ctx, setOf(tp)) }.getOrDefault(emptyList()) }.orEmpty()
             val (text, used) = JarvisChat.conceptAnswer(c, live)

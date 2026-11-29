@@ -66,6 +66,9 @@ object Look {
     fun useColorblind(v: Boolean) { colorblind = v; SettingsStore.put("ui.cb", v) }
     fun useFootnotes(v: Boolean) { footnotes = v; SettingsStore.put("ui.notes", v) }
     fun useCompact(v: Boolean) { compact = v; SettingsStore.put("ui.compact", v) }
+    /** Movimento reduzido: desliga as animações do HUD (núcleo do Jarvis, varredura, piscar do preço). */
+    var reducedMotion by mutableStateOf(SettingsStore.b("ui.still", false)); private set
+    fun useReducedMotion(v: Boolean) { reducedMotion = v; SettingsStore.put("ui.still", v) }
 }
 
 /**
@@ -320,7 +323,9 @@ fun ColumnScope.grow(weight: Float = 1f, mobile: Dp? = null): Modifier =
  */
 @Composable
 fun Section(title: String, modifier: Modifier = Modifier, minWidth: Dp? = null, content: @Composable () -> Unit) {
-    Column(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(if (Look.compact) 6.dp else 9.dp)) {
+    // No tema escuro, cantos de mira (HUD) discretos no dourado do acento.
+    Column(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel)
+        .then(if (Look.dark) Modifier.hudCorners(Q.Accent.copy(alpha = 0.45f), 9.dp, 1.dp) else Modifier).padding(if (Look.compact) 6.dp else 9.dp)) {
         // Título de painel = único texto em caixa alta; o resto da tela usa caixa normal.
         // Pequeno, espaçado (0,08 em) e com um traço do acento: marca o painel sem competir com os dados.
         Row(verticalAlignment = Alignment.CenterVertically) {

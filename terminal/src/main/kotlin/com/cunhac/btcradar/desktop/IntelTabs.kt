@@ -563,7 +563,7 @@ fun LargeTradesTab(ctx: AppContext, s: TerminalState) {
     val sells = remember(s.tick, pIdx, venueIdx, ver) { ctx.hub.large.top(period, Aggressor.SELL, venue, 40) }
     val recent = remember(s.tick, ver) { ctx.hub.large.recent(150) }
     val clusters = remember(s.tick, pIdx) { ctx.hub.large.clusters(period) }
-    val minBtc = ctx.hub.large.minBtc
+    val minBtc = AppControl.nonce.let { ctx.hub.large.minBtc }
     val pl = LT_PERIODS[pIdx].first
     Column(Modifier.fillMaxSize()) {
         Controls {

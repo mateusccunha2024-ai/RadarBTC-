@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -132,6 +133,9 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
     // Assistente (Jarvis): painel ao lado no PC, tela cheia no celular.
     var jarvisOpen by remember { mutableStateOf(showJarvis) }
     fun pick(t: String) { tabName = t; SettingsStore.put("tab.name", t); tabsOpen = false }
+    // Pedidos de fora (Jarvis, atalhos): troca de aba e abre o menu de visualização.
+    LaunchedEffect(AppControl.tab) { AppControl.tab?.let { pick(it); AppControl.tab = null } }
+    LaunchedEffect(AppControl.settingsRequest) { if (AppControl.settingsRequest > 0) settingsOpen = true }
     val tabs = TabPrefs.visible
     val current = if (tabName in tabs) tabName else tabs.first()
     Box(Modifier.fillMaxSize().background(Q.Bg)) {
@@ -168,8 +172,9 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
             Box(Modifier.fillMaxWidth().height(1.dp).background(Q.Line))
             val scroll = rememberScrollState()
             Box(Modifier.weight(1f).fillMaxWidth().then(if (compact) Modifier.verticalScroll(scroll) else Modifier).padding(if (tablet) 12.dp else if (Look.compact) 4.dp else 8.dp)) {
-                // As abas só leem o hub: trocar de aba não reinicia nenhuma conexão.
-                when (current) {
+                // As abas só leem o hub: trocar de aba não reinicia nenhuma conexão. Troca com esmaecer curto (HUD).
+                androidx.compose.animation.Crossfade(current, animationSpec = androidx.compose.animation.core.tween(if (Look.reducedMotion) 0 else 200), label = "tab") { cur ->
+                when (cur) {
                     "ORDERFLOW" -> OrderflowTab(ctx, s)
                     "FOOTPRINT" -> FootprintTab(ctx, s)
                     "LIQUIDITY WALLS" -> WallsTab(ctx, s)
@@ -184,9 +189,15 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                     "ALERTAS" -> AlertsTab(ctx, s)
                     else -> StatusTab(ctx, s)
                 }
+                }
             }
         }
-        if (jarvisOpen && sideJarvis) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.width((if (tablet) 380.dp else 420.dp).f).fillMaxHeight())
+        // Painel do Jarvis desliza da direita ao abrir.
+        androidx.compose.animation.AnimatedVisibility(jarvisOpen && sideJarvis,
+            enter = androidx.compose.animation.slideInHorizontally { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutHorizontally { it } + androidx.compose.animation.fadeOut()) {
+            JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.width((if (tablet) 380.dp else 420.dp).f).fillMaxHeight())
+        }
         }
         if (tabsOpen && compact) {
             Box(Modifier.fillMaxSize().background(Q.Bg.copy(alpha = 0.55f))
@@ -202,6 +213,8 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                 ViewSettingsPanel(ctx) { settingsOpen = false }
             }
         }
+        // Varredura holográfica quando o Jarvis mexe na tela (não bloqueia cliques).
+        ActionSweep()
     }
 }
 
@@ -317,7 +330,7 @@ private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, 
         T("Radar BTC", Q.Text, 15, bold = true)
         Spacer(Modifier.width(22.dp))
         // O preço é o dado mais importante do app: o maior texto da tela, com a variação de 24 h ao lado.
-        T(px(s.price), Q.Text, 28, bold = true, monoFont = true)
+        T(px(s.price), flashColor(s.price, Q.Text, Q.Buy, Q.Sell), 28, bold = true, monoFont = true)
         if (change24 != null) {
             val up = change24 >= 0
             Text(pct(change24), color = if (up) Q.Buy else Q.Sell, fontSize = 13.sp, lineHeight = 17.sp, fontFamily = Fonts.mono,
@@ -418,6 +431,10 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
         }
         SettingGroup("Tema") {
             Chips(null, listOf("Escuro", "Claro"), if (Look.dark) 0 else 1) { Look.useDark(it == 0) }
+        }
+        SettingGroup("Animações do HUD") {
+            Chips(null, listOf("Ligadas", "Movimento reduzido"), if (Look.reducedMotion) 1 else 0) { Look.useReducedMotion(it == 1) }
+            Footnote("Movimento reduzido deixa parados o núcleo do Jarvis, a varredura de ação e o piscar do preço.")
         }
         SettingGroup("Cores de compra e venda") {
             Chips(null, listOf("Verde / vermelho", "Azul / laranja"), if (Look.colorblind) 1 else 0) { Look.useColorblind(it == 1) }
