@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * o aparelho nem as fontes. No celular, só roda no Wi-Fi.
  */
 object JarvisLearner {
-    enum class Phase { OFF, RESEARCH, CURIOSITY, WAITING, WAITING_WIFI }
+    enum class Phase { OFF, RESEARCH, TEACHER, CURIOSITY, WAITING, WAITING_WIFI }
 
     var on by mutableStateOf(SettingsStore.b("jv.learn.on", false)); private set
     var phase by mutableStateOf(Phase.OFF); private set
@@ -72,11 +72,15 @@ object JarvisLearner {
                     // Resumos pela IA só de vez em quando (a cada 6 rodadas, ~2 h): a IA pesa no processador.
                     while (JarvisResearch.running || JarvisCuriosity.running) delay(2_000)
                     added += runCatching { JarvisResearch.run(force = true, withSummaries = cycles % 6 == 0) }.getOrDefault(0)
+                    // A cada seis rodadas o professor Ollama local só sugere pesquisas futuras. Nunca atende a conversa.
+                    phase = Phase.TEACHER
+                    val suggested = if (cycles % 6 == 0) runCatching { JarvisLocalTeacher.planResearch() }.getOrDefault(0) else 0
                     phase = Phase.CURIOSITY
                     val learned = runCatching { JarvisCuriosity.learn(max = 4) }.getOrDefault(emptyList())
                     added += learned.size
                     cycles++; learnedTotal += added
-                    lastResult = (if (learned.isEmpty()) "" else "aprendeu " + learned.joinToString(", ") + "; ") + "+$added itens"
+                    lastResult = (if (learned.isEmpty()) "" else "aprendeu " + learned.joinToString(", ") + "; ") +
+                        (if (suggested > 0) "professor local sugeriu $suggested buscas; " else "") + "+$added itens"
                     SettingsStore.put("jv.learn.cycles", cycles); SettingsStore.put("jv.learn.total", learnedTotal); SettingsStore.put("jv.learn.lastres", lastResult)
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
                     lastResult = "erro na rodada: ${e.message ?: e.javaClass.simpleName}"
@@ -93,6 +97,7 @@ object JarvisLearner {
     fun phaseText(): String = when (phase) {
         Phase.OFF -> if (on) "ligando…" else "desligado"
         Phase.RESEARCH -> "pesquisando manchetes…"
+        Phase.TEACHER -> "professor local revisando pesquisas…"
         Phase.CURIOSITY -> "aprendendo termos novos…"
         Phase.WAITING -> "próxima rodada em " + ((nextAtMs - System.currentTimeMillis()).coerceAtLeast(0) / 60_000 + 1) + " min"
         Phase.WAITING_WIFI -> "esperando Wi-Fi"
