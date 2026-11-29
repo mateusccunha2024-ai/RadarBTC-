@@ -76,7 +76,7 @@ import kotlin.math.sqrt
  * Escala do mapa na família de cor do app (laranja do Bitcoin): quase preto = pouco, laranja claro = muito.
  * O fundo fica escuro nos dois temas para a linha de preço (branca) e os pontos aparecerem.
  */
-internal val HEAT = listOf(Color(0xFF0E1014), Color(0xFF3B1D07), Color(0xFF8C450A), Color(0xFFE07F14), Color(0xFFFFC46B))
+internal val HEAT = listOf(Color(0xFF061018), Color(0xFF0A2C3A), Color(0xFF0A6077), Color(0xFF1BA7C7), Color(0xFFA8F5FF))
 
 fun heatScale(t: Float): Color {
     val x = t.coerceIn(0f, 1f) * (HEAT.size - 1)
@@ -242,6 +242,22 @@ fun LiqHeatmapPanel(ctx: AppContext, s: TerminalState, modifier: Modifier, expan
                         T("● Abaixo · liquidações de LONG", Q.Buy, 11)
                         sm.below.forEach { KeyRow(it, mx, Q.Buy) }
                     }
+                }
+            }
+            Section("Inteligência de cluster", Modifier.fillMaxWidth()) {
+                Column {
+                    summary?.let { sm ->
+                        val total = sm.longsBelowBtc + sm.shortsAboveBtc
+                        val nearestShort = sm.above.minByOrNull { kotlin.math.abs(it.distancePct) }
+                        val nearestLong = sm.below.minByOrNull { kotlin.math.abs(it.distancePct) }
+                        T("Sinais derivados do mapa aberto", Q.Muted, 11)
+                        KV("Faixas rastreadas", "${sm.above.size + sm.below.size} níveis", Q.Accent)
+                        nearestShort?.let { KV("Gatilho short mais próximo", "${px(it.price)} · ${pct(it.distancePct)}", Q.LiqShort) }
+                        nearestLong?.let { KV("Gatilho long mais próximo", "${px(it.price)} · ${pct(it.distancePct)}", Q.LiqLong) }
+                        val bias = if (total > 0) (sm.shortsAboveBtc - sm.longsBelowBtc) / total * 100.0 else 0.0
+                        KV("Assimetria do radar", String.format(BR, "%+.0f%%", bias), if (bias >= 0) Q.LiqShort else Q.LiqLong)
+                        price?.let { p -> KV("Exposição estimada", usdM(total * p), Q.Accent) }
+                    } ?: Empty("Aguardando dados do mapa")
                 }
             }
             Section("Visão geral", Modifier.fillMaxWidth()) {
