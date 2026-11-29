@@ -30,6 +30,20 @@
 - O Footprint, o livro consolidado e as cores dos gráficos de CVD tinham espaço só para as corretoras antigas: negócios e livros
   da Bitget, Hyperliquid e Coinbase podiam fechar o app. Corrigido e coberto pelo teste `NewVenuesTest` (verificação V8 #78:
   todas as corretoras LIVE, todos os testes passando).
+## V8 — atualização 25 (2026-11-28) · Uma voz só, português por padrão e troca de idioma por pedido
+- **Uma voz só:** saiu a lista de vozes e o seletor de motor. O Jarvis tem uma voz masculina e calma; em ⚙ › Voz aparece
+  "Voz: Jarvis · português", a velocidade e o teste.
+- **Português por padrão:** o Jarvis sempre começa falando e respondendo em português, mesmo com o app em outro idioma.
+- **Outros idiomas quando pedir:** "fale em inglês", "responda em espanhol", "speak English", "parle français"… trocam o
+  idioma das respostas, da voz e do microfone (Whisper) até pedir outro ou "volte para o português" (ou o botão
+  "Voltar ao português"). Dá para perguntar junto: "fale em inglês: como está o funding?". Inglês, espanhol, francês,
+  italiano, japonês e chinês têm voz no aparelho; alemão, russo e coreano ficam só na tela sem o VoiceStudio.
+  A IA local responde direto no idioma pedido; respostas montadas pelo app são traduzidas na hora (precisa de internet).
+- **VoiceStudio automático (Windows, opcional):** com o VoiceStudio (github.com/debpalash/voicestudio) aberto no mesmo PC,
+  o Jarvis usa ele sozinho, com a mesma voz em todos os idiomas: mordomo britânico, calmo, de voz grave (etiquetas
+  "male, middle-aged, low pitch, british accent" e semente fixa; não é cópia da voz do ator). Fechado, usa a voz do
+  aparelho. Gera a próxima frase enquanto a atual toca. O VoiceStudio é instalado à parte (AGPL-3.0; modelo OmniVoice
+  só para uso não comercial).
 
 ## V8 — atualização 24 (2026-11-28) · economia de bateria automática (Android)
 - **Liga sozinha** com o app em segundo plano, bateria em 20% ou menos (fora da tomada) ou economia de energia do Android ligada:

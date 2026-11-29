@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cunhac.btcradar.engine.BookSide
+import com.cunhac.btcradar.engine.RPI_IDX
 import com.cunhac.btcradar.engine.BookView
 import com.cunhac.btcradar.engine.ConnState
 import com.cunhac.btcradar.engine.ConsRow

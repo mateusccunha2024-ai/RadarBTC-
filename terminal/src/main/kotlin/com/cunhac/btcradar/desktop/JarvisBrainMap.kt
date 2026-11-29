@@ -136,10 +136,22 @@ object JarvisBrainModel {
                 listOfNotNull("Perda máxima por trade" to "US$ " + num(JarvisSettings.rules.maxLossPerTrade),
                     sb?.takeIf { it.triggered > 0 }?.let { "Alvo · stop · nenhum" to "${it.target} · ${it.stop} · ${it.close}" })),
             BrainRegion("fala", "Fala", "voz", 0.24f, 0.70f,
-                when { !voiceInstalled -> SkillState.MISSING; !JarvisSettings.voiceOn -> SkillState.OFF; Jarvis.speaking -> SkillState.WORKING; else -> SkillState.ACTIVE },
-                when { !voiceInstalled -> "voz não baixada (⚙ › Voz)"; !JarvisSettings.voiceOn -> "voz desligada"; else -> JarvisSettings.voice.label },
-                "Lê as respostas em voz alta com uma voz que roda no aparelho. Fala só o começo da resposta; os detalhes ficam na tela.",
-                listOf("Voz" to JarvisSettings.voice.label)),
+                when {
+                    !JarvisSettings.voiceOn -> SkillState.OFF; Jarvis.speaking -> SkillState.WORKING
+                    JarvisSettings.studio -> SkillState.ACTIVE
+                    !voiceInstalled -> SkillState.MISSING
+                    JarvisSettings.voice == null -> SkillState.ERROR
+                    else -> SkillState.ACTIVE
+                },
+                when {
+                    !JarvisSettings.voiceOn -> "voz desligada"
+                    JarvisSettings.studio -> "voz Jarvis pelo VoiceStudio · " + JarvisLanguage.label(Jarvis.replyLang)
+                    !voiceInstalled -> "voz não baixada (⚙ › Voz)"
+                    JarvisSettings.voice == null -> "a voz do aparelho não fala " + JarvisLanguage.label(Jarvis.replyLang)
+                    else -> "voz Jarvis · " + JarvisLanguage.label(Jarvis.replyLang)
+                },
+                "Lê as respostas em voz alta com uma voz só, a do Jarvis. Fala português; peça \"fale em inglês\" (ou outro idioma) e ele troca a fala e as respostas. Com o VoiceStudio aberto no PC, usa ele. Fala só o começo da resposta; os detalhes ficam na tela.",
+                listOf("Idioma" to JarvisLanguage.label(Jarvis.replyLang), "Motor" to if (JarvisSettings.studio) "VoiceStudio" else "Kokoro (no aparelho)")),
             BrainRegion("audicao", "Audição", "microfone", 0.42f, 0.80f,
                 when { !micInstalled -> SkillState.MISSING; Jarvis.listening -> SkillState.WORKING; Jarvis.micReady -> SkillState.ACTIVE; else -> SkillState.OFF },
                 when { !micInstalled -> "microfone não baixado (⚙ › Microfone)"; Jarvis.listening -> "ouvindo…"; else -> "pronto" },
