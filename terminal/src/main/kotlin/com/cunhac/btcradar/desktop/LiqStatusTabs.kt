@@ -141,7 +141,8 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
                     Th("LIVRO" to 90, "VÁLIDO" to 70, "NÍVEIS BID/ASK" to 120, "LATÊNCIA" to 80, "RECONSTRUÇÕES" to 110, "NOTA" to 0)
                     (s.books.values.map { it.venue.label to it } + listOfNotNull(s.rpi?.let { "Bybit RPI" to it })).forEach { (label, b) ->
                         Td(Triple(label, 90, Q.Text), Triple(if (b.valid) "SIM" else "NÃO", 70, if (b.valid) Q.Buy else Q.Sell),
-                            Triple("${b.bidLevels} / ${b.askLevels}", 120, Q.Text), Triple("${b.latencyMs} ms", 80, Q.Text), Triple(b.resyncs.toString(), 110, Q.Text), Triple(b.note, 0, Q.Muted))
+                            Triple("${b.bidLevels} / ${b.askLevels}", 120, Q.Text), Triple("${b.latencyMs} ms", 80, Q.Text), Triple(b.resyncs.toString(), 110, Q.Text),
+                            Triple(if (b === s.rpi && b.valid && b.bidLevels + b.askLevels == 0) "sem ordens RPI agora" else b.note, 0, Q.Muted))
                     }
                 }
             }
@@ -165,6 +166,14 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
                     stats.forEach { (k, v) -> KV(k, v) }
                     KV("Tempo de execução", ago(System.currentTimeMillis() - ctx.hub.startedAt))
                     KV("Atualização da tela", "${ctx.hub.refreshMs} ms")
+                    // Relógio errado distorce latência e horários; o app corrige a latência, mas vale acertar o relógio.
+                    val sk = com.cunhac.btcradar.engine.ExchangeClock.skewMs
+                    KV("Relógio do aparelho", when {
+                        com.cunhac.btcradar.engine.ExchangeClock.measuredAt == 0L -> "medindo…"
+                        !com.cunhac.btcradar.engine.ExchangeClock.off -> "certo"
+                        else -> "${kotlin.math.abs(sk) / 1000} s " + (if (sk > 0) "atrasado" else "adiantado")
+                    }, if (com.cunhac.btcradar.engine.ExchangeClock.off) Q.Warn else Q.Buy)
+                    if (com.cunhac.btcradar.engine.ExchangeClock.off) T(if (Platform.isMobile) "Acerte em Configurações › Data e hora › automática." else "Acerte em Configurações do Windows › Hora e idioma › Data e hora › Sincronizar agora.", Q.Warn, 11, wrap = true)
                 }
             }
             Section("Histórico (SQLite)", Modifier.fillMaxWidth()) {

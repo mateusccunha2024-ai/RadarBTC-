@@ -11,6 +11,9 @@ class JarvisActionsTest {
         assertFalse(JarvisActions.isCommand("como está o livro?"))
         assertFalse(JarvisActions.isCommand("o que é funding?"))
         assertNull(JarvisActions.handle(null, "qual o preço do BTC?"))
+        // "open interest" não é o verbo "open"; "mostra o funding" não muda a tela → vai para os dados.
+        assertFalse(JarvisActions.isCommand("qual o open interest agora?"))
+        assertNull(JarvisActions.handle(null, "mostra o funding"))
     }
 
     @Test fun commandsAreRecognized() {
@@ -18,6 +21,7 @@ class JarvisActionsTest {
         assertTrue(JarvisActions.isCommand("vai para ETFs"))
         assertTrue(JarvisActions.isCommand("tema claro"))
         assertTrue(JarvisActions.isCommand("open the order book"))
+        assertTrue(JarvisActions.isCommand("go to ETFs"))
     }
 
     @Test fun openTabRequestsNavigation() {

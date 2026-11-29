@@ -209,7 +209,7 @@ class BybitFeed(private val sink: FeedSink, private val scope: CoroutineScope) {
                         // A foto ficou mais velha que os deltas guardados: tenta de novo em seguida.
                         fetching = false; return@launch
                     }
-                    book.reset(Parse.levels(res.arr("b")), Parse.levels(res.arr("a")), snapU, res.lng("ts").takeIf { it > 0 } ?: System.currentTimeMillis())
+                    book.reset(Parse.levels(res.arr("b")), Parse.levels(res.arr("a")), snapU, res.lng("ts").takeIf { it > 0 } ?: ExchangeClock.now())
                     after.forEach { book.apply(it.bids, it.asks, it.u, it.eventMs) }
                     fullBuf.clear()
                     fullFails = 0

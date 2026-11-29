@@ -40,7 +40,8 @@ object AppControl {
     /** Próxima (+1) ou anterior (−1) aba visível, em volta. */
     fun step(d: Int) {
         val l = orderedVisibleTabs(); if (l.isEmpty()) return
-        val i = l.indexOf(currentTab).coerceAtLeast(0)
+        // Toques rápidos: parte da aba já pedida (a tela ainda não trocou), senão pulava abas.
+        val i = l.indexOf(tab ?: currentTab).coerceAtLeast(0)
         open(l[(i + d + l.size) % l.size])
     }
     fun toggleJarvis() { jarvisToggle++ }
@@ -64,7 +65,9 @@ object JarvisActions {
         "muda", "mude", "mudar", "troca", "troque", "trocar", "coloca", "coloque", "poe", "ponha", "liga", "ligue", "ligar", "desliga", "desligue",
         "ativa", "ative", "desativa", "desative", "aumenta", "aumente", "diminui", "diminua", "reduz", "reduza", "amplia", "amplie",
         "agrupa", "agrupe", "agrupar", "filtra", "filtre", "testa", "teste", "testar", "pausa", "pausar", "silencia", "retoma", "retomar", "seleciona", "selecione", "usa", "use", "volta", "volte",
-        "open", "show", "go to", "switch", "set", "turn", "enable", "disable", "zoom", "increase", "decrease", "test", "select", "use", "group",
+        // Inglês só em frases completas: "open" sozinho pegava "open interest" e virava comando.
+        "open the", "show me", "show the", "go to", "switch to", "set the", "turn on", "turn off", "enable", "disable", "zoom in", "zoom out",
+        "increase the", "decrease the", "test the", "select the",
     )
 
     /** Abas e os nomes que a pessoa usa para elas (já sem acento, minúsculas). Mais específicos primeiro. */
@@ -102,7 +105,8 @@ object JarvisActions {
         // "abre o livro da binance e depois vai para etfs" → partes independentes
         val parts = norm(q).split(Regex(" (e depois|depois|e entao|entao|and then|then|;) | e (?=(abre|abra|mostra|vai|muda|troca|coloca|liga|desliga|ativa|aumenta|diminui|testa|tema|modo|agrupa|filtra) )"))
         for (p in parts) done += step(ctx, " ${p.trim()} ")
-        return if (done.isEmpty()) Result(listOf(L("Não entendi o que mudar na tela. Exemplos: \"abre o livro da Binance\", \"tema claro\", \"aumenta o zoom\", \"testa o alerta\"."))) else Result(done)
+        // Nada reconhecido: era pergunta com cara de comando ("mostra o funding") → segue para os dados.
+        return if (done.isEmpty()) null else Result(done)
     }
 
     private fun num(f: String, rx: Regex) = rx.find(f)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()

@@ -18,6 +18,12 @@
   os perpétuos (`OI_VENUES`); Jarvis abre a página pedida dentro da aba ("paredes de compra", "perfil de volume", "resumo");
   Grandes negócios ganhou "Mínimo automático (1% maiores da última hora)"; Zonas ímã sem painel "Como ler" vazio;
   textos com "3 corretoras"/"Binance, Bybit e OKX" e "contorno laranja" atualizados.
+- **Relógio do aparelho**: o app mede a diferença para a hora da Bybit (ao abrir e a cada 10 min) e corrige a latência dos livros
+  — num PC 58 s atrasado ela aparecia sempre 0 ms. Status › Desempenho mostra "Relógio do aparelho" e como acertar (`ExchangeClock`).
+- Coinbase: latência usava a hora local; agora usa o `timestamp` da Coinbase. Bybit RPI vazia mostra "sem ordens RPI agora".
+- Jarvis: "qual o open interest?" virava comando de tela ("open" em inglês) — inglês só com frase completa ("open the", "go to")
+  e, se nada for reconhecido, a pergunta segue para os dados. Ctrl+Tab rápido não pula mais abas.
+- Derivativos por corretora: só perpétuos (Coinbase é à vista).
 
 ## V8 — atualização 27 (2026-11-28) · novo visual "terminal noturno âmbar"
 - **Paleta nova** (PC e celular): grafite quente no tema escuro e papel no claro, em vez de preto puro e cinza frio.

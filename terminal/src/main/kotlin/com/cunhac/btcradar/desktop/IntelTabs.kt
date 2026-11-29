@@ -292,7 +292,8 @@ fun FlowTab(ctx: AppContext, s: TerminalState) {
             Section("Derivativos por corretora") {
                 Column {
                     Th("FONTE" to 70, "MARK" to 90, "INDEX" to 90, "FUNDING" to 80, "OI (BTC)" to 0)
-                    CORE_VENUES.forEach { v ->
+                    // Só perpétuos: a Coinbase é à vista (sem mark, funding nem OI).
+                    OI_VENUES.forEach { v ->
                         val t = s.tickers[v]
                         Td(Triple(v.label, 70, Q.Text), Triple(px(t?.markPrice), 90, Q.Text), Triple(px(t?.indexPrice), 90, Q.Muted),
                             Triple(t?.fundingRate?.let { pct(it * 100, 4) } ?: "—", 80, Q.Text), Triple(t?.oiBtc?.let { num(it, 0) } ?: "—", 0, Q.Text))

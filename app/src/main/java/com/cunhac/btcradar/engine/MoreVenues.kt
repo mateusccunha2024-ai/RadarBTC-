@@ -119,13 +119,14 @@ class CoinbaseFeed(private val sink: FeedSink, private val scope: CoroutineScope
         }
         seq = s
         if (j.str("channel") != "l2_data") return
+        // Hora do evento = "timestamp" da Coinbase (antes usava a hora local, e a latência virava a diferença de relógio do PC).
+        val eventMs = runCatching { java.time.Instant.parse(j.str("timestamp")).toEpochMilli() }.getOrDefault(ExchangeClock.now())
         for (ev in j.arr("events")) {
             val e = ev.o
             val ups = e.arr("updates")
             val bids = ups.filter { it.o.str("side") == "bid" }.map { Level(it.o.dbl("price_level"), it.o.dbl("new_quantity")) }
             val asks = ups.filter { it.o.str("side") != "bid" }.map { Level(it.o.dbl("price_level"), it.o.dbl("new_quantity")) }
-            val now = System.currentTimeMillis()
-            if (e.str("type") == "snapshot") book.reset(bids, asks, s, now) else book.apply(bids, asks, s, now)
+            if (e.str("type") == "snapshot") book.reset(bids, asks, s, eventMs) else book.apply(bids, asks, s, eventMs)
         }
     }
 }

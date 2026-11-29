@@ -157,6 +157,13 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
         gate.start(); bitget.start(); deribit.start()
         hyperliquid.start(); coinbase.start(); bitgetBook.start()
         scope.launch { while (isActive) { delay(1_000); sample() } }
+        // Relógio do aparelho × corretoras: mede ao abrir e a cada 10 min (latência e aviso na aba Status).
+        scope.launch {
+            while (isActive) {
+                ExchangeClock.measure()?.let { if (kotlin.math.abs(it) > 2_000) log(LogLevel.WARN, null, "relógio do aparelho ${if (it > 0) "atrasado" else "adiantado"} ${kotlin.math.abs(it) / 1000} s em relação às corretoras") }
+                delay(600_000)
+            }
+        }
         scope.launch { while (isActive) { delay(refreshMs); runCatching { publish() }.onFailure { log(LogLevel.ERROR, null, "publicação: ${it.message}") } } }
     }
 
