@@ -21,11 +21,25 @@ object AppControl {
     var actedAt by mutableLongStateOf(0L); private set
     var settingsRequest by mutableIntStateOf(0); private set
 
+    /** Aba na tela agora (a tela atualiza). */
+    var currentTab: String = ""
+    var jarvisToggle by mutableIntStateOf(0); private set
+
     fun open(tabId: String) { tab = tabId; acted() }
+    /** Próxima (+1) ou anterior (−1) aba visível, em volta. */
+    fun step(d: Int) {
+        val l = orderedVisibleTabs(); if (l.isEmpty()) return
+        val i = l.indexOf(currentTab).coerceAtLeast(0)
+        open(l[(i + d + l.size) % l.size])
+    }
+    fun toggleJarvis() { jarvisToggle++ }
     fun filtersChanged() { nonce++; acted() }
     fun openSettings() { settingsRequest++; acted() }
     fun acted() { actedAt = System.currentTimeMillis() }
 }
+
+/** Abas visíveis na ordem da barra (atalhos Ctrl+1…9). */
+fun orderedVisibleTabs(): List<String> = orderedTabs(TabPrefs.visible)
 
 /**
  * Jarvis controlando o app por comando (texto ou voz), sem depender da IA local:

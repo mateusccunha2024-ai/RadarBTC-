@@ -5,6 +5,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
@@ -98,6 +99,13 @@ fun main(args: Array<String>) {
                     Key.Equals, Key.Plus, Key.NumPadAdd -> { UiScale.inc(); true }
                     Key.Minus, Key.NumPadSubtract -> { UiScale.dec(); true }
                     Key.Zero, Key.NumPad0 -> { UiScale.reset(); true }
+                    // Ctrl+1…9 abre a aba na ordem da barra; Ctrl+Tab / Ctrl+Shift+Tab passam para a próxima / anterior.
+                    Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine -> {
+                        val i = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine).indexOf(e.key)
+                        orderedVisibleTabs().getOrNull(i)?.let { AppControl.open(it) }; true
+                    }
+                    Key.Tab -> { AppControl.step(if (e.isShiftPressed) -1 else 1); true }
+                    Key.J -> { AppControl.toggleJarvis(); true }
                     else -> false
                 } else false
             },

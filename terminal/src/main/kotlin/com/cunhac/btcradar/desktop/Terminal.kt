@@ -136,8 +136,10 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
     // Pedidos de fora (Jarvis, atalhos): troca de aba e abre o menu de visualização.
     LaunchedEffect(AppControl.tab) { AppControl.tab?.let { pick(it); AppControl.tab = null } }
     LaunchedEffect(AppControl.settingsRequest) { if (AppControl.settingsRequest > 0) settingsOpen = true }
+    LaunchedEffect(AppControl.jarvisToggle) { if (AppControl.jarvisToggle > 0) jarvisOpen = !jarvisOpen }
     val tabs = TabPrefs.visible
     val current = if (tabName in tabs) tabName else tabs.first()
+    AppControl.currentTab = current
     Box(Modifier.fillMaxSize().background(Q.Bg)) {
         val sideJarvis = !compact && (!tablet || LocalTabletWide.current)
         Row(Modifier.fillMaxSize()) {
@@ -255,7 +257,7 @@ private fun SmallButton(label: String, on: Boolean = false, onClick: () -> Unit)
 }
 
 /** Abas visíveis na ordem dos grupos. */
-private fun orderedTabs(tabs: List<String>) = TAB_GROUPS.flatMap { it.second }.filter { it in tabs } + tabs.filter { t -> TAB_GROUPS.none { t in it.second } }
+internal fun orderedTabs(tabs: List<String>) = TAB_GROUPS.flatMap { it.second }.filter { it in tabs } + tabs.filter { t -> TAB_GROUPS.none { t in it.second } }
 
 /** O que cada aba mostra (lista de abas do celular). */
 private val TAB_HINTS = mapOf(
@@ -448,7 +450,7 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Chips(null, SCALES.map { "${(it * 100).roundToInt()}%" }, SCALES.indexOfFirst { kotlin.math.abs(it - UiScale.scale) < 0.01f }) { UiScale.set(SCALES[it]) }
-            if (!Platform.isMobile) Footnote("Atalhos: Ctrl + e Ctrl − ajustam, Ctrl 0 volta a 100%.")
+            if (!Platform.isMobile) Footnote("Atalhos: Ctrl + e Ctrl − ajustam, Ctrl 0 volta a 100%. Ctrl 1…9 abre as abas, Ctrl Tab passa para a próxima e Ctrl J abre o Jarvis.")
         }
         SettingGroup(I18n.LANG_TITLE) {
             Chips(null, I18n.LANGS.map { it.label }, I18n.LANGS.indexOf(I18n.lang)) { I18n.use(I18n.LANGS[it].code) }
