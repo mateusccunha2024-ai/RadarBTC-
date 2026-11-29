@@ -290,10 +290,10 @@ private fun Message(ctx: AppContext, m: JarvisMsg, question: String = "") {
                 modifier = if (m.facts.isNotEmpty()) Modifier.clickable { showFacts = !showFacts } else Modifier)
             Spacer(Modifier.weight(1f))
             if (Jarvis.canSpeak) T("▶ " + L("ouvir"), Q.Accent, 10, tr = false, modifier = Modifier.clickable { Jarvis.say(m.text) }.padding(horizontal = 4.dp))
-            // Avaliação: 👍 vira exemplo de treino; 👎 vira pesquisa do dia seguinte.
+            // Avaliação minimalista: aprovar (✓) ou pedir revisão (×).
             if (rated == null && question.isNotBlank()) {
-                T("👍", Q.Muted, 12, tr = false, modifier = Modifier.clickable { rated = true; JarvisFeedback.record(question, m.text, m.engine, true, m.facts) }.padding(horizontal = 6.dp))
-                T("👎", Q.Muted, 12, tr = false, modifier = Modifier.clickable { rated = false; JarvisFeedback.record(question, m.text, m.engine, false, m.facts) }.padding(horizontal = 6.dp))
+                T("✓", Q.Buy, 13, bold = true, tr = false, modifier = Modifier.clickable { rated = true; JarvisFeedback.record(question, m.text, m.engine, true, m.facts) }.padding(horizontal = 7.dp))
+                T("×", Q.Sell, 15, bold = true, tr = false, modifier = Modifier.clickable { rated = false; JarvisFeedback.record(question, m.text, m.engine, false, m.facts) }.padding(horizontal = 7.dp))
             } else if (rated != null) T(if (rated == true) L("obrigado") else L("vou pesquisar isso"), Q.Muted, 10, tr = false, modifier = Modifier.padding(horizontal = 4.dp))
         }
         if (showFacts) Column(Modifier.padding(top = 4.dp)) {
@@ -693,7 +693,7 @@ private fun IntelligenceSection() {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         T(r.name, Q.Text, 12, bold = true, wrap = true, tr = false)
-                        T(L(if (r.origin == "nuvem") "do cérebro na nuvem" else "proposta pelo uso") + " · " + r.keywords.joinToString(", "), Q.Muted, 10, wrap = true, tr = false)
+                        T(L(if (r.origin == "nuvem") "habilidade importada" else "proposta pelo uso") + " · " + r.keywords.joinToString(", "), Q.Muted, 10, wrap = true, tr = false)
                     }
                     MiniButton(if (r.enabled) "Desligar" else "Aprovar", on = !r.enabled) { JarvisSkills.setEnabled(r.id, !r.enabled) }
                     Spacer(Modifier.width(4.dp))
@@ -702,26 +702,13 @@ private fun IntelligenceSection() {
             }
             Footnote("Habilidade é só uma receita de pesquisa (palavras e buscas), nunca um programa. Só funciona depois que você aprova.")
 
-            // Cérebro na nuvem
-            T("Cérebro na nuvem", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
-            KV("Situação", when (CloudBrain.state) {
-                CloudBrain.State.ON -> "conectado"; CloudBrain.State.CONNECTING -> "sincronizando…"
-                CloudBrain.State.ERROR -> "erro"; CloudBrain.State.OFF -> if (CloudBrain.configured) "pronto" else "não configurado"
-            })
-            CloudBrain.error?.let { T(it, Q.Sell, 10, wrap = true, tr = false) }
-            KV("Vindo dos seus outros aparelhos", "${CloudBrain.sharedPulled}")
-            KV("Exemplos aprovados em uso", "${JarvisExamples.count}")
-            if (CloudBrain.lastSyncMs > 0) KV("Última sincronização", java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(CloudBrain.lastSyncMs)))
-            if (CloudBrain.configured) OutlineButton("Sincronizar agora") { scope.launch { safely { CloudBrain.sync() } } }
-            Footnote("Guarda a memória, o placar e as avaliações deste aparelho (cada aparelho só vê os próprios dados) e traz habilidades aprovadas. Usa só a chave pública do projeto; a chave secreta nunca sai do servidor.")
-
             // Treino
             T("Treino", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
-            KV("Respostas avaliadas", "👍 ${JarvisFeedback.good} · 👎 ${JarvisFeedback.bad}")
+            KV("Respostas avaliadas", "✓ ${JarvisFeedback.good} / × ${JarvisFeedback.bad}")
             var exported by remember { mutableStateOf<String?>(null) }
             OutlineButton("Exportar exemplos de treino") { exported = JarvisFeedback.exportTraining()?.path ?: L("Falhou") }
             exported?.let { T(it, Q.Muted, 10, wrap = true, tr = false) }
-            Footnote("As respostas com 👍 viram exemplos para o ajuste fino da IA. As com 👎 viram pesquisa do dia seguinte.")
+            Footnote("As respostas aprovadas viram exemplos de referência. As que precisam de revisão orientam pesquisas futuras.")
         }
     }
 }
