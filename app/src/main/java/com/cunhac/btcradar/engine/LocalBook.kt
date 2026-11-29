@@ -80,7 +80,8 @@ class LocalBook(val venue: Venue) {
     private fun touch(eventMs: Long) {
         val now = System.currentTimeMillis()
         lastUpdateMs = now
-        if (eventMs > 0) latencyMs = (now - eventMs).coerceAtLeast(0)
+        // Desconta a diferença de relógio do aparelho (ExchangeClock), senão um PC atrasado mostra sempre 0 ms.
+        if (eventMs > 0) latencyMs = (now + ExchangeClock.skewMs - eventMs).coerceAtLeast(0)
     }
 
     @Synchronized

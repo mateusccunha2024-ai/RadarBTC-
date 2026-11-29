@@ -22,8 +22,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,34 +67,65 @@ object Look {
     fun useColorblind(v: Boolean) { colorblind = v; SettingsStore.put("ui.cb", v) }
     fun useFootnotes(v: Boolean) { footnotes = v; SettingsStore.put("ui.notes", v) }
     fun useCompact(v: Boolean) { compact = v; SettingsStore.put("ui.compact", v) }
+    /** Movimento reduzido: desliga as animações do HUD (núcleo do Jarvis, varredura, piscar do preço). */
+    var reducedMotion by mutableStateOf(SettingsStore.b("ui.still", false)); private set
+    fun useReducedMotion(v: Boolean) { reducedMotion = v; SettingsStore.put("ui.still", v) }
 }
 
 /**
- * Paleta com papéis fixos: fundo, superfície, superfície elevada, linha, tinta, tinta suave
- * e UM acento (laranja do Bitcoin). Compra/venda têm variante para daltonismo (azul/laranja).
- * Contraste de texto ≥ 4,5:1 nos dois temas.
+ * Paleta "terminal noturno âmbar": grafite quente (escuro) ou papel (claro), com papéis fixos —
+ * fundo, superfície, superfície 2, elevado (opção escolhida), linha, linha forte, tinta, tinta suave
+ * e UM acento (laranja do Bitcoin), usado pouco: aba atual, marca, ação principal.
+ * Os neutros puxam levemente para o acento (decisão, não cinza herdado).
+ * Compra/venda têm variante para daltonismo (azul/laranja). Contraste de texto ≥ 4,5:1 nos dois temas.
  */
 object Q {
     private fun c(dark: Long, light: Long) = Color(if (Look.dark) dark else light)
-    val Bg get() = c(0xFF000000, 0xFFF4F5F7)
-    val Panel get() = c(0xFF101317, 0xFFFFFFFF)
-    val Panel2 get() = c(0xFF171B21, 0xFFECEEF2)
-    val Line get() = c(0xFF262B33, 0xFFD5DAE1)
-    val Text get() = c(0xFFE6E8EA, 0xFF14171C)
-    val Muted get() = c(0xFF8A919E, 0xFF555D6B)
-    val Buy get() = if (Look.colorblind) c(0xFF3A9BFF, 0xFF1A64C8) else c(0xFF16C784, 0xFF07875A)
-    val Sell get() = if (Look.colorblind) c(0xFFFF9F1C, 0xFFB35E00) else c(0xFFEA3943, 0xFFC4202B)
+    val Bg get() = c(0xFF0E0D0C, 0xFFF5F2ED)
+    val Panel get() = c(0xFF161513, 0xFFFFFDFA)
+    val Panel2 get() = c(0xFF1E1C1A, 0xFFF0ECE5)
+    /** Opção escolhida (filtros, páginas, botões ligados): destaque calmo, sem gastar o acento. */
+    val Raised get() = c(0xFF2C2925, 0xFFE4DDD2)
+    val Line get() = c(0xFF2B2825, 0xFFE0D9CE)
+    val LineStrong get() = c(0xFF46413B, 0xFFC4BAAB)
+    val Text get() = c(0xFFEEEAE4, 0xFF1B1916)
+    val Muted get() = c(0xFF9C958C, 0xFF5F5850)
+    val Buy get() = if (Look.colorblind) c(0xFF3A9BFF, 0xFF1A64C8) else c(0xFF22C38E, 0xFF07875A)
+    val Sell get() = if (Look.colorblind) c(0xFFFF9F1C, 0xFFB35E00) else c(0xFFF0525C, 0xFFC4202B)
     /** LONG e SHORT usam as cores de compra e venda em TODO o app (inclui a opção para daltonismo). */
     val LiqLong get() = Buy
     val LiqShort get() = Sell
-    val Accent get() = c(0xFFF7931A, 0xFFB86200)
-    val Warn get() = c(0xFFE0B341, 0xFF8A6500)
+    val Accent get() = c(0xFFD8A84E, 0xFF8F6514)
+    val Warn get() = c(0xFFF0883E, 0xFFAE4F0A)
     /** Escala de calor (Magnet Zones): do vermelho apagado ao vermelho vivo. */
-    val HeatLow get() = c(0xFF3A0C12, 0xFFFBE1E4)
-    val HeatHigh get() = c(0xFFFF3B4E, 0xFFC4202B)
+    val HeatLow get() = c(0xFF3A1014, 0xFFFBE1E4)
+    val HeatHigh get() = c(0xFFFF4552, 0xFFC4202B)
     /** Fundo de dicas flutuantes (tooltip). */
-    val Tip get() = c(0xF0101317, 0xF5FFFFFF)
+    val Tip get() = c(0xF0161513, 0xF5FFFDFA)
 }
+
+/** Cantos: painel 8 dp, controle 6 dp, etiqueta 4 dp. */
+object Shapes {
+    val panel = RoundedCornerShape(8.dp)
+    val control = RoundedCornerShape(6.dp)
+    val tag = RoundedCornerShape(4.dp)
+}
+
+/**
+ * Dupla tipográfica embutida no app: Inter (texto) e JetBrains Mono (preços e números em tabela), ambas OFL
+ * (licenças em resources/fonts). Se um arquivo faltar, usa a fonte do sistema.
+ */
+object Fonts {
+    private fun family(vararg files: Pair<String, FontWeight>, fallback: FontFamily): FontFamily {
+        val fonts = files.mapNotNull { (f, w) -> loadFont(f, w) }
+        return if (fonts.size == files.size) FontFamily(fonts) else fallback
+    }
+    val ui: FontFamily by lazy { family("Inter-Regular.ttf" to FontWeight.Normal, "Inter-SemiBold.ttf" to FontWeight.SemiBold, fallback = FontFamily.Default) }
+    val mono: FontFamily by lazy { family("JetBrainsMono-Regular.ttf" to FontWeight.Normal, "JetBrainsMono-SemiBold.ttf" to FontWeight.SemiBold, fallback = FontFamily.Monospace) }
+}
+
+/** Números alinhados em coluna (dígitos de largura fixa) em todo texto do app. */
+private val TabularNums: TextStyle get() = TextStyle(fontFeatureSettings = "tnum", fontFamily = Fonts.ui)
 
 /** Tamanho da interface (Ctrl + / Ctrl - / Ctrl 0), salvo entre sessões. */
 object UiScale {
@@ -118,7 +153,10 @@ val Dp.f: Dp get() = this * UiScale.font
 
 /** Formato de números: segue o idioma do app (I18n). */
 val BR: Locale get() = com.cunhac.btcradar.engine.NumLocale.current
-val mono: TextStyle get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Q.Text)
+/** JetBrains Mono é ~9% mais larga que a mono do sistema: aperta o espaçamento para as colunas fixas das tabelas caberem. */
+val MONO_TRACK = (-0.05).em
+
+val mono: TextStyle get() = TextStyle(fontFamily = Fonts.mono, fontSize = 13.sp, letterSpacing = MONO_TRACK, color = Q.Text)
 fun btc(v: Double, d: Int = 2) = String.format(BR, "%,.${d}f BTC", v)
 fun num(v: Double, d: Int = 2) = String.format(BR, "%,.${d}f", v)
 /** Quantidade de livro: valores menores que 0,001 BTC aparecem como <0,001 em vez de 0,000. */
@@ -166,9 +204,9 @@ fun readable(size: Int, monoFont: Boolean = false) = when {
 fun T(text: String, color: Color = Q.Text, size: Int = 12, bold: Boolean = false, monoFont: Boolean = false,
       modifier: Modifier = Modifier, wrap: Boolean = false, align: TextAlign? = null, tr: Boolean = true) {
     val fs = readable(size, monoFont)
-    Text(if (tr) L(text) else text, color = color, fontSize = fs.sp, lineHeight = (fs + 4).sp,
+    Text(if (tr) L(text) else text, style = TabularNums, color = color, fontSize = fs.sp, lineHeight = (fs + 3).sp,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-        fontFamily = if (monoFont) FontFamily.Monospace else FontFamily.Default, modifier = modifier,
+        fontFamily = if (monoFont) Fonts.mono else Fonts.ui, letterSpacing = if (monoFont) MONO_TRACK else TextUnit.Unspecified, modifier = modifier,
         maxLines = if (wrap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, softWrap = wrap, textAlign = align)
 }
 
@@ -196,7 +234,7 @@ class Pane(val weight: Float, val mobileHeight: Dp? = null, val title: String = 
 /** Botões de página (mesmo visual dos filtros). A escolha fica salva em [key]. */
 @Composable
 fun PageBar(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Box(Modifier.fillMaxWidth().background(Q.Panel).border(1.dp, Q.Line).padding(horizontal = 8.dp, vertical = 4.dp)) {
+    Box(Modifier.fillMaxWidth().background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(horizontal = 8.dp, vertical = 5.dp)) {
         Chips("Página", titles, selected, onSelect)
     }
 }
@@ -220,6 +258,8 @@ fun Panes(modifier: Modifier = Modifier, vararg panes: Pane) {
             return
         }
         var sel by remember(key) { mutableIntStateOf(SettingsStore.i(key + ".m", 0).coerceIn(0, panes.size - 1)) }
+        // Pedido do Jarvis ("paredes de compra", "resumo"…) escolhe a página.
+        LaunchedEffect(AppControl.pageHintAt) { AppControl.pageFor(panes.map { it.title })?.let { sel = it; SettingsStore.put(key + ".m", it) } }
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
             PageBar(panes.map { it.title }, sel) { sel = it; SettingsStore.put(key + ".m", it) }
             val p = panes[sel]
@@ -244,6 +284,7 @@ fun Panes(modifier: Modifier = Modifier, vararg panes: Pane) {
         else {
             val sig = key + "." + pages.size
             var sel by remember(sig) { mutableIntStateOf(SettingsStore.i(sig, 0).coerceIn(0, pages.size - 1)) }
+            LaunchedEffect(AppControl.pageHintAt) { AppControl.pageFor(pages.map { pg -> pg.joinToString(" · ") { panes[it].title } })?.let { sel = it; SettingsStore.put(sig, it) } }
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                 PageBar(pages.map { pg -> pg.joinToString(" · ") { panes[it].title } }, sel) { sel = it; SettingsStore.put(sig, it) }
                 val pg = pages[sel]
@@ -286,9 +327,16 @@ fun ColumnScope.grow(weight: Float = 1f, mobile: Dp? = null): Modifier =
  */
 @Composable
 fun Section(title: String, modifier: Modifier = Modifier, minWidth: Dp? = null, content: @Composable () -> Unit) {
-    Column(modifier.background(Q.Panel).border(1.dp, Q.Line).padding(if (Look.compact) 6.dp else 10.dp)) {
-        T(L(title).uppercase(BR), Q.Muted, 11, bold = true, wrap = true, tr = false)
+    // No tema escuro, cantos de mira (HUD) discretos no dourado do acento.
+    Column(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel)
+        .then(if (Look.dark) Modifier.hudCorners(Q.Accent.copy(alpha = 0.45f), 9.dp, 1.dp) else Modifier).padding(if (Look.compact) 6.dp else 9.dp)) {
         // Título de painel = único texto em caixa alta; o resto da tela usa caixa normal.
+        // Pequeno, espaçado (0,08 em) e com um traço do acento: marca o painel sem competir com os dados.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(3.dp).height(11.dp).background(Q.Accent.copy(alpha = 0.85f), Shapes.tag))
+            Text(L(title).uppercase(BR), color = Q.Muted, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.08.em, modifier = Modifier.padding(start = 7.dp))
+        }
         if (minWidth == null) Box(Modifier.padding(top = 6.dp)) { content() }
         else BoxWithConstraints(Modifier.padding(top = 6.dp)) {
             val visible = maxWidth
@@ -321,7 +369,7 @@ fun MoreFilters(summary: String, content: @Composable () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Controls(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    FlowRow(modifier.background(Q.Panel).padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp),
+    FlowRow(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(horizontal = 9.dp, vertical = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }
 
@@ -341,7 +389,8 @@ fun Empty(title: String, hint: String? = null) {
 @Composable
 fun Badge(text: String, color: Color) =
     Text(L(text), color = color, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
-        modifier = Modifier.border(1.dp, color.copy(alpha = 0.55f)).padding(horizontal = 5.dp, vertical = 1.dp))
+        modifier = Modifier.background(color.copy(alpha = 0.10f), Shapes.tag).border(1.dp, color.copy(alpha = 0.45f), Shapes.tag)
+            .padding(horizontal = 6.dp, vertical = 1.dp))
 
 @Composable
 fun Footnote(text: String, modifier: Modifier = Modifier) { if (Look.footnotes) T(text, Q.Muted, 11, wrap = true, modifier = modifier) }
@@ -362,14 +411,17 @@ fun Tap(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () ->
 fun OutlineButton(label: String, color: Color = Q.Accent, border: Color = color, enabled: Boolean = true, size: Int = 12, onClick: () -> Unit) =
     Tap(onClick, enabled) {
         Text(L(label), color = color, fontSize = size.sp, lineHeight = (size + 4).sp, maxLines = 1,
-            modifier = Modifier.border(1.dp, border).padding(horizontal = if (compact) 14.dp else 10.dp, vertical = if (compact) 9.dp else 5.dp))
+            modifier = Modifier.border(1.dp, border, Shapes.control).padding(horizontal = if (compact) 14.dp else 11.dp, vertical = if (compact) 9.dp else 5.dp))
     }
 
 @Composable
 private fun ChipItem(s: String, on: Boolean, tr: Boolean = true, onClick: () -> Unit) = Tap(onClick) {
-    Text(if (tr) L(s) else s, color = if (on) Q.Accent else Q.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
-        modifier = Modifier.background(if (on) Q.Panel2 else Q.Panel).border(1.dp, if (on) Q.Accent else Q.Line)
-            .padding(horizontal = if (compact) 11.dp else 8.dp, vertical = if (compact) 8.dp else 4.dp))
+    // Escolhida = preenchida e em tinta forte; demais = só contorno suave. O acento fica livre para o que importa.
+    Text(if (tr) L(s) else s, style = TabularNums, color = if (on) Q.Text else Q.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
+        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier.background(if (on) Q.Raised else Color.Transparent, Shapes.control)
+            .border(1.dp, if (on) Q.LineStrong else Q.Line, Shapes.control)
+            .padding(horizontal = if (compact) 11.dp else 7.dp, vertical = if (compact) 8.dp else 3.dp))
 }
 
 /** Grupo de opções; quebra linha sozinho quando não cabe (celular). */
@@ -377,7 +429,7 @@ private fun ChipItem(s: String, on: Boolean, tr: Boolean = true, onClick: () -> 
 @Composable
 fun Chips(label: String?, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = compact
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(if (c) 2.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(if (c) 0.dp else 4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(if (c) 2.dp else 3.dp), verticalArrangement = Arrangement.spacedBy(if (c) 0.dp else 3.dp)) {
         if (label != null) {
             if (c) Box(Modifier.heightIn(min = 48.dp).padding(end = 4.dp), contentAlignment = Alignment.CenterStart) { T(label, Q.Muted, 11) }
             else T(label, Q.Muted, 11, modifier = Modifier.padding(end = 2.dp, top = 4.dp))
@@ -405,7 +457,7 @@ fun NumField(label: String, value: Double?, width: Dp = 90.dp, onValue: (Double?
             singleLine = true,
             textStyle = mono.copy(fontSize = 12.sp),
             cursorBrush = SolidColor(Q.Accent),
-            modifier = Modifier.width(width).background(Q.Panel2).border(1.dp, Q.Line).padding(horizontal = 6.dp, vertical = if (compact) 11.dp else 4.dp),
+            modifier = Modifier.width(width).background(Q.Panel2, Shapes.control).border(1.dp, Q.Line, Shapes.control).padding(horizontal = 6.dp, vertical = if (compact) 11.dp else 4.dp),
         )
     }
 }

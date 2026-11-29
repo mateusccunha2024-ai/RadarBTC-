@@ -7,6 +7,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +25,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +109,8 @@ fun Terminal(ctx: AppContext, initialTab: Int? = null, showSettings: Boolean = f
     val base = LocalDensity.current
     // Zoom da interface: multiplica a densidade (tudo cresce junto, sem quebrar o layout).
     // Tamanho da fonte: multiplica só a escala do texto (o resto do layout se reorganiza para caber).
-    CompositionLocalProvider(LocalDensity provides Density(base.density * UiScale.scale, base.fontScale * UiScale.font)) {
+    CompositionLocalProvider(LocalDensity provides Density(base.density * UiScale.scale, base.fontScale * UiScale.font),
+        LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = Fonts.ui, fontFeatureSettings = "tnum")) {
         // Abaixo de 760 dp (celular em pé, já contando o zoom) o layout vira coluna única; com fonte maior
         // o limite sobe junto, para o texto maior não ser espremido em colunas.
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -127,15 +133,20 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
     // Assistente (Jarvis): painel ao lado no PC, tela cheia no celular.
     var jarvisOpen by remember { mutableStateOf(showJarvis) }
     fun pick(t: String) { tabName = t; SettingsStore.put("tab.name", t); tabsOpen = false }
+    // Pedidos de fora (Jarvis, atalhos): troca de aba e abre o menu de visualização.
+    LaunchedEffect(AppControl.tab) { AppControl.tab?.let { pick(it); AppControl.tab = null } }
+    LaunchedEffect(AppControl.settingsRequest) { if (AppControl.settingsRequest > 0) settingsOpen = true }
+    LaunchedEffect(AppControl.jarvisToggle) { if (AppControl.jarvisToggle > 0) jarvisOpen = !jarvisOpen }
     val tabs = TabPrefs.visible
     val current = if (tabName in tabs) tabName else tabs.first()
+    AppControl.currentTab = current
     Box(Modifier.fillMaxSize().background(Q.Bg)) {
         val sideJarvis = !compact && (!tablet || LocalTabletWide.current)
         Row(Modifier.fillMaxSize()) {
         if (tablet) TabletRail(current, tabs) { pick(it) }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             if (compact) CompactTopBar(s, onSettings = { settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
-            else TopBar(s, onSettings = { settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
+            else TopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings ={ settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
             UpdateBar() // "Nova versão disponível · Atualizar agora" (só aparece quando há versão nova)
             if (compact) TabPickerBar(current, orderedTabs(tabs)) { tabsOpen = true }
             else if (tablet) Unit // tablet: as abas ficam no menu lateral
@@ -155,7 +166,7 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                                 .background(if (on) Q.Panel2 else Q.Panel)
                                 .drawBehind { if (on) drawRect(Q.Accent, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
                                 .clickable { pick(t) }
-                                .padding(horizontal = 11.dp, vertical = 10.dp))
+                                .padding(horizontal = 9.dp, vertical = 8.dp))
                     }
                     }
                 }
@@ -163,8 +174,9 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
             Box(Modifier.fillMaxWidth().height(1.dp).background(Q.Line))
             val scroll = rememberScrollState()
             Box(Modifier.weight(1f).fillMaxWidth().then(if (compact) Modifier.verticalScroll(scroll) else Modifier).padding(if (tablet) 12.dp else if (Look.compact) 4.dp else 8.dp)) {
-                // As abas só leem o hub: trocar de aba não reinicia nenhuma conexão.
-                when (current) {
+                // As abas só leem o hub: trocar de aba não reinicia nenhuma conexão. Troca com esmaecer curto (HUD).
+                androidx.compose.animation.Crossfade(current, animationSpec = androidx.compose.animation.core.tween(if (Look.reducedMotion) 0 else 200), label = "tab") { cur ->
+                when (cur) {
                     "ORDERFLOW" -> OrderflowTab(ctx, s)
                     "FOOTPRINT" -> FootprintTab(ctx, s)
                     "LIQUIDITY WALLS" -> WallsTab(ctx, s)
@@ -179,9 +191,15 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                     "ALERTAS" -> AlertsTab(ctx, s)
                     else -> StatusTab(ctx, s)
                 }
+                }
             }
         }
-        if (jarvisOpen && sideJarvis) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.width((if (tablet) 380.dp else 420.dp).f).fillMaxHeight())
+        // Painel do Jarvis desliza da direita ao abrir.
+        androidx.compose.animation.AnimatedVisibility(jarvisOpen && sideJarvis,
+            enter = androidx.compose.animation.slideInHorizontally { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutHorizontally { it } + androidx.compose.animation.fadeOut()) {
+            JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.width((if (tablet) 380.dp else 420.dp).f).fillMaxHeight())
+        }
         }
         if (tabsOpen && compact) {
             Box(Modifier.fillMaxSize().background(Q.Bg.copy(alpha = 0.55f))
@@ -197,6 +215,8 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                 ViewSettingsPanel(ctx) { settingsOpen = false }
             }
         }
+        // Varredura holográfica quando o Jarvis mexe na tela (não bloqueia cliques).
+        ActionSweep()
     }
 }
 
@@ -230,13 +250,14 @@ private fun TabletRail(current: String, tabs: List<String>, onPick: (String) -> 
 
 @Composable
 private fun SmallButton(label: String, on: Boolean = false, onClick: () -> Unit) = Tap(onClick) {
-    Text(L(label), color = if (on) Q.Accent else Q.Text, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
-        modifier = Modifier.background(if (on) Q.Panel2 else Q.Bg).border(1.dp, if (on) Q.Accent else Q.Line)
-            .padding(horizontal = if (compact) 12.dp else 9.dp, vertical = if (compact) 8.dp else 3.dp))
+    Text(L(label), color = if (on) Q.Text else Q.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
+        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier.background(if (on) Q.Raised else Q.Panel, Shapes.control).border(1.dp, if (on) Q.LineStrong else Q.Line, Shapes.control)
+            .padding(horizontal = if (compact) 12.dp else 10.dp, vertical = if (compact) 8.dp else 4.dp))
 }
 
 /** Abas visíveis na ordem dos grupos. */
-private fun orderedTabs(tabs: List<String>) = TAB_GROUPS.flatMap { it.second }.filter { it in tabs } + tabs.filter { t -> TAB_GROUPS.none { t in it.second } }
+internal fun orderedTabs(tabs: List<String>) = TAB_GROUPS.flatMap { it.second }.filter { it in tabs } + tabs.filter { t -> TAB_GROUPS.none { t in it.second } }
 
 /** O que cada aba mostra (lista de abas do celular). */
 private val TAB_HINTS = mapOf(
@@ -265,7 +286,7 @@ private fun TabPickerBar(current: String, tabs: List<String>, onOpen: () -> Unit
         T(tabLabel(current), Q.Text, 15, bold = true, modifier = Modifier.weight(1f))
         T("${tabs.indexOf(current) + 1} de ${tabs.size}", Q.Muted, 11, modifier = Modifier.padding(end = 10.dp))
         Text(L("Abas") + " ▾", color = Q.Accent, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1,
-            modifier = Modifier.border(1.dp, Q.Accent).padding(horizontal = 12.dp, vertical = 7.dp))
+            modifier = Modifier.border(1.dp, Q.Accent, Shapes.control).padding(horizontal = 12.dp, vertical = 7.dp))
     }
 }
 
@@ -300,43 +321,53 @@ private fun TabSheet(current: String, tabs: List<String>, onPick: (String) -> Un
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: Boolean, onJarvis: () -> Unit) {
+private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, jarvisOpen: Boolean, onJarvis: () -> Unit) {
     // Blocos que quebram linha quando a janela fica estreita ou a fonte cresce (em vez de cortar com "…").
-    FlowRow(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-        T("Radar BTC", Q.Text, 14, bold = true)
-        T("  Orderflow V8", Q.Muted, 11)
-        Spacer(Modifier.width(20.dp))
-        // O preço é o dado mais importante do app: maior que qualquer título.
-        T(px(s.price), Q.Text, 24, bold = true, monoFont = true)
-        }
-        Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-        val live = s.liveCount()
-        T("$live/3 livros ao vivo", if (live == 3) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true)
+    FlowRow(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 14.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Marca: um losango no dourado do acento — um dos poucos lugares onde ele aparece.
+        Box(Modifier.size(10.dp).rotate(45f).background(Q.Accent, RoundedCornerShape(2.dp)))
         Spacer(Modifier.width(10.dp))
+        T("Radar BTC", Q.Text, 15, bold = true)
+        Spacer(Modifier.width(22.dp))
+        // O preço é o dado mais importante do app: o maior texto da tela, com a variação de 24 h ao lado.
+        T(px(s.price), flashColor(s.price, Q.Text, Q.Buy, Q.Sell), 28, bold = true, monoFont = true)
+        if (change24 != null) {
+            val up = change24 >= 0
+            Text(pct(change24), color = if (up) Q.Buy else Q.Sell, fontSize = 13.sp, lineHeight = 17.sp, fontFamily = Fonts.mono,
+                fontWeight = FontWeight.SemiBold, maxLines = 1,
+                modifier = Modifier.padding(start = 10.dp).background((if (up) Q.Buy else Q.Sell).copy(alpha = 0.12f), Shapes.tag)
+                    .padding(horizontal = 6.dp, vertical = 2.dp))
+            T("24h", Q.Muted, 11, modifier = Modifier.padding(start = 5.dp))
+        }
+        }
+        // Saúde das conexões: só bolinhas (verde ao vivo, laranja instável, vermelho fora); nomes e detalhes na aba Status.
+        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        val live = s.liveCount()
+        val nBooks = CORE_VENUES.size
+        T("$live/$nBooks", if (live == nBooks) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, monoFont = true)
+        T("livros", Q.Muted, 11, modifier = Modifier.padding(start = 4.dp, end = 8.dp))
         CORE_VENUES.forEach { v ->
             val ok = s.books[v]?.valid == true && s.statuses.any { it.venue == v && it.state == ConnState.LIVE }
             val down = s.statuses.filter { it.venue == v }.let { l -> l.isNotEmpty() && l.all { it.state == ConnState.DOWN } }
-            T("● ${v.label}", if (ok) Q.Buy else if (down) Q.Sell else Q.Warn, 12, modifier = Modifier.padding(end = 8.dp))
+            Box(Modifier.padding(end = 5.dp).size(7.dp).background(if (ok) Q.Buy else if (down) Q.Sell else Q.Warn, RoundedCornerShape(50)))
         }
-        }
-        Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-        T("Liq.:", Q.Muted, 11, modifier = Modifier.padding(end = 4.dp))
-        LIQ_VENUES.filter { !it.core }.forEach { v -> T("● ${v.label}", venueDot(s, v), 11, modifier = Modifier.padding(end = 6.dp)) }
+        T("liq.", Q.Muted, 11, modifier = Modifier.padding(start = 8.dp, end = 6.dp))
+        LIQ_VENUES.filter { !it.core }.forEach { v -> Box(Modifier.padding(end = 5.dp).size(7.dp).background(venueDot(s, v), RoundedCornerShape(50))) }
         // Contadores detalhados (trades, liquidações) ficam na aba Status; aqui só o ritmo de mensagens.
-        T(String.format(BR, "%,.0f msg/s", s.msgsPerSec), Q.Muted, 11, modifier = Modifier.padding(start = 6.dp))
+        T(String.format(BR, "%,.0f msg/s", s.msgsPerSec), Q.Muted, 11, monoFont = true, modifier = Modifier.padding(start = 8.dp))
         }
-        Row(Modifier.heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-        SmallButton("Notas", on = Look.footnotes) { Look.useFootnotes(!Look.footnotes) }
-        Spacer(Modifier.width(8.dp))
+        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        SmallButton("ⓘ", on = Look.footnotes) { Look.useFootnotes(!Look.footnotes) }
+        Spacer(Modifier.width(6.dp))
         SmallButton("A−") { UiScale.dec() }
-        T("${(UiScale.scale * 100).roundToInt()}%", Q.Text, 11, monoFont = true, modifier = Modifier.padding(horizontal = 6.dp))
+        T("${(UiScale.scale * 100).roundToInt()}%", Q.Muted, 11, monoFont = true, modifier = Modifier.padding(horizontal = 5.dp))
         SmallButton("A+") { UiScale.inc() }
-        Spacer(Modifier.width(8.dp))
-        SmallButton(if (Look.dark) "☾ Escuro" else "☀ Claro") { Look.useDark(!Look.dark) }
-        Spacer(Modifier.width(8.dp))
-        SmallButton("⚙ Visualização", onClick = onSettings)
+        Spacer(Modifier.width(6.dp))
+        SmallButton(if (Look.dark) "☾" else "☀") { Look.useDark(!Look.dark) }
+        Spacer(Modifier.width(6.dp))
+        SmallButton("⚙", onClick = onSettings)
         Spacer(Modifier.width(8.dp))
         JarvisButton(jarvisOpen, onClick = onJarvis)
         }
@@ -356,7 +387,7 @@ private fun CompactTopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: 
             T(px(s.price), Q.Text, 18, bold = true, monoFont = true, modifier = Modifier.padding(end = 8.dp))
             Spacer(Modifier.weight(1f))
             val live = s.liveCount()
-            T("Livros $live/3", if (live == 3) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, modifier = Modifier.padding(end = 4.dp))
+            T("Livros $live/${CORE_VENUES.size}", if (live == CORE_VENUES.size) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, modifier = Modifier.padding(end = 4.dp))
             JarvisButton(jarvisOpen, short = true, onClick = onJarvis)
             Spacer(Modifier.width(6.dp))
             SmallButton(if (Look.dark) "☾" else "☀") { Look.useDark(!Look.dark) }
@@ -403,6 +434,10 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
         SettingGroup("Tema") {
             Chips(null, listOf("Escuro", "Claro"), if (Look.dark) 0 else 1) { Look.useDark(it == 0) }
         }
+        SettingGroup("Animações do HUD") {
+            Chips(null, listOf("Ligadas", "Movimento reduzido"), if (Look.reducedMotion) 1 else 0) { Look.useReducedMotion(it == 1) }
+            Footnote("Movimento reduzido deixa parados o núcleo do Jarvis, a varredura de ação e o piscar do preço.")
+        }
         SettingGroup("Cores de compra e venda") {
             Chips(null, listOf("Verde / vermelho", "Azul / laranja"), if (Look.colorblind) 1 else 0) { Look.useColorblind(it == 1) }
             Footnote("Azul / laranja é a opção para daltonismo (vermelho e verde se confundem).")
@@ -415,7 +450,7 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Chips(null, SCALES.map { "${(it * 100).roundToInt()}%" }, SCALES.indexOfFirst { kotlin.math.abs(it - UiScale.scale) < 0.01f }) { UiScale.set(SCALES[it]) }
-            if (!Platform.isMobile) Footnote("Atalhos: Ctrl + e Ctrl − ajustam, Ctrl 0 volta a 100%.")
+            if (!Platform.isMobile) Footnote("Atalhos: Ctrl + e Ctrl − ajustam, Ctrl 0 volta a 100%. Ctrl 1…9 abre as abas, Ctrl Tab passa para a próxima e Ctrl J abre o Jarvis.")
         }
         SettingGroup(I18n.LANG_TITLE) {
             Chips(null, I18n.LANGS.map { it.label }, I18n.LANGS.indexOf(I18n.lang)) { I18n.use(I18n.LANGS[it].code) }

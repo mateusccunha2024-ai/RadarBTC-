@@ -12,7 +12,8 @@ val PT_BR: java.util.Locale get() = NumLocale.current
 /** [liq] = tem feed de liquidações reais no app; HTX e Kraken entram só no mapa estimado (histórico de open interest). */
 /** [deep] = livro incremental profundo (entra no rastreador de paredes). Livros de foto curta (Hyperliquid, Bitget 15 níveis)
  *  entram no livro consolidado, no fluxo e no OI, mas não geram eventos de parede (seriam falsos "sumiu" a cada movimento). */
-enum class Venue(val label: String, val instrument: String, val core: Boolean = true, val liq: Boolean = true, val deep: Boolean = true) {
+enum class Venue(val label: String, val instrument: String, val core: Boolean = true, val liq: Boolean = true, val deep: Boolean = true,
+                 /** Mercado à vista: sem open interest nem funding. */ val spot: Boolean = false) {
     BINANCE("Binance", "BTCUSDT perp (USD-M)"),
     BYBIT("Bybit", "BTCUSDT linear"),
     OKX("OKX", "BTC-USDT-SWAP"),
@@ -22,7 +23,7 @@ enum class Venue(val label: String, val instrument: String, val core: Boolean = 
     HTX("HTX", "BTC-USDT perp (só open interest)", core = false, liq = false),
     KRAKEN("Kraken", "PF_XBTUSD perp (só open interest)", core = false, liq = false),
     HYPERLIQUID("Hyperliquid", "BTC perp on-chain", liq = false, deep = false),
-    COINBASE("Coinbase", "BTC-USD spot", liq = false),
+    COINBASE("Coinbase", "BTC-USD spot", liq = false, spot = true),
 }
 
 /** Corretoras com liquidações reais (feeds ao vivo). */
@@ -33,6 +34,8 @@ val HEAT_VENUES: List<Venue> = listOf(Venue.BINANCE, Venue.BYBIT, Venue.OKX, Ven
 
 /** Corretoras com livro de ofertas, trades e open interest. */
 val CORE_VENUES: List<Venue> = Venue.entries.filter { it.core }
+/** Corretoras principais com contratos perpétuos (têm open interest e funding). */
+val OI_VENUES: List<Venue> = CORE_VENUES.filter { !it.spot }
 
 /** Quem iniciou a execução (lado agressor / taker). */
 enum class Aggressor { BUY, SELL }

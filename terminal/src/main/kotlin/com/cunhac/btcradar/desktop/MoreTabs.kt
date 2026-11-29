@@ -45,6 +45,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.AlertKind
 import com.cunhac.btcradar.engine.Analytics
 import com.cunhac.btcradar.engine.CORE_VENUES
@@ -120,7 +121,7 @@ fun CorrelationTab(ctx: AppContext, s: TerminalState) {
                 }
             }
             Footnote("Correlação com menos de 8 minutos de dados aparece como \"sem dados\". |r| ≥ 0,7 forte, ≥ 0,4 moderada, ≥ 0,2 fraca. " +
-                "OI somado só conta quando Binance, Bybit e OKX reportaram. Liquidações = 6 corretoras (positivo = mais shorts liquidados).")
+                "OI somado só conta quando todas as corretoras de perpétuos (" + OI_VENUES.joinToString(", ") { it.label } + ") reportaram. Liquidações = 6 corretoras (positivo = mais shorts liquidados).")
         }
     })
 }
@@ -170,7 +171,7 @@ private fun CorrelationChart(b: List<FlowBucket>, modifier: Modifier) {
         val bandH = (size.height - gap * 3 - 16f * u) / 4
         val cw = w / b.size
         val st = TextStyle(color = muted, fontSize = 10.sp)
-        val vst = TextStyle(color = text, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        val vst = TextStyle(color = text, fontSize = 11.sp, fontFamily = Fonts.mono)
         fun band(i: Int) = i * (bandH + gap)
         fun bars(top: Float, vals: List<Double?>, pos: Color, neg: Color) {
             val mx = vals.maxOfOrNull { abs(it ?: 0.0) }?.takeIf { it > 0 } ?: 1.0
@@ -315,7 +316,7 @@ private fun WallScatter(ev: List<WallRecord>, period: Long, price: Double?, modi
         val hi = (ev.maxOf { it.price } * 1.001).let { p -> price?.let { maxOf(p, it) } ?: p }
         fun x(t: Long) = ((t - t0).toFloat() / period) * w
         fun y(p: Double) = (h - (p - lo) / (hi - lo) * h).toFloat()
-        val st = TextStyle(color = muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        val st = TextStyle(color = muted, fontSize = 10.sp, fontFamily = Fonts.mono)
         for (k in 0..5) { val p = lo + (hi - lo) * k / 5; drawLine(line, Offset(0f, y(p)), Offset(w, y(p)), 0.6f) }
         val mx = ev.maxOf { it.peak }
         ev.asReversed().forEach { e ->
@@ -357,6 +358,12 @@ fun AlertsTab(ctx: AppContext, s: TerminalState) {
                         Footnote("Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.")
                     }
                     if (Platform.isMobile && !Platform.notifySupported) Footnote("Permita notificações do Radar BTC nas configurações do Android.")
+                    // Testar o canal na hora e pausar tudo por 1 hora (momentos de muita volatilidade).
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlineButton("Testar alerta agora") { ctx.alerts.test() }
+                        if (ctx.alerts.paused) OutlineButton("Retomar alertas (pausados até ${hhmmss(ctx.alerts.pausedUntil)})", Q.Warn) { ctx.alerts.resume() }
+                        else OutlineButton("Pausar 1 h", Q.Muted, Q.Line) { ctx.alerts.pause(60) }
+                    }
                 }
             }
             Section("O que avisar", Modifier.fillMaxWidth()) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -51,6 +52,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 import com.cunhac.btcradar.engine.TradeMarket
 import com.cunhac.btcradar.engine.TraderSkill
 import kotlinx.coroutines.launch
@@ -60,17 +65,17 @@ import kotlin.math.min
 /** Botão da barra do topo que abre/fecha o assistente. */
 @Composable
 fun JarvisButton(open: Boolean, short: Boolean = false, onClick: () -> Unit) = Tap(onClick) {
-    Row(Modifier.background(if (open) Q.Accent else Q.Panel2).border(1.dp, Q.Accent)
-        .padding(horizontal = if (compact) 12.dp else 10.dp, vertical = if (compact) 8.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).background(if (open) Q.Bg else Q.Accent))
+    Row(Modifier.background(if (open) Hud.Holo.copy(alpha = 0.18f) else Q.Panel2, Shapes.control).border(1.dp, Hud.Holo, Shapes.control)
+        .padding(horizontal = if (compact) 12.dp else 9.dp, vertical = if (compact) 6.dp else 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        JarvisCore(18.dp, jarvisEnergy())
         Spacer(Modifier.width(6.dp))
-        T(if (short) "Jarvis" else "Jarvis · IA", if (open) Q.Bg else Q.Accent, 12, bold = true, tr = false)
+        T(if (short) "Jarvis" else "Jarvis · IA", Hud.Holo, 12, bold = true, tr = false)
     }
 }
 
 private val SUGGESTIONS = listOf(
     "Como está o BTC agora?", "Plano de trade BTC", "Time Machine TSLA", "Scanner de ações", "Resumo macro de hoje",
-    "Onde estão as paredes?", "Liquidações da última hora", "A bolsa está aberta?",
+    "Onde estão as paredes?", "Liquidações da última hora", "A bolsa está aberta?", "Abre o livro da Binance", "Vai para ETFs",
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -84,27 +89,32 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
         onDispose { JarvisCrash.panelClosed() }
     }
     LaunchedEffect(Unit) { Jarvis.prepare() }
-    Column(modifier.background(Q.Panel).border(1.dp, Q.Line)) {
-        // Cabeçalho
-        Row(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(if (Jarvis.listening) Q.Sell else if (Jarvis.busy || Jarvis.speaking) Q.Warn else Q.Accent))
-            Spacer(Modifier.width(8.dp))
+    // HUD: fundo com grade holográfica fina e cantos de mira em ciano (a cor do Jarvis).
+    Column(modifier.background(Q.Panel).border(1.dp, Hud.HoloDim).hudGrid(Hud.Holo.copy(alpha = 0.035f)).hudCorners(Hud.Holo, 14.dp, 2.dp)) {
+        // Cabeçalho: o núcleo gira mais rápido quando ele pensa, ouve ou fala.
+        Row(Modifier.fillMaxWidth().background(Q.Bg.copy(alpha = 0.85f)).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            JarvisCore(30.dp, jarvisEnergy())
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                T("JARVIS", Q.Text, 14, bold = true, tr = false)
-                T(brainLabel(), brainColor(), 11)
+                Text("J.A.R.V.I.S", color = Hud.Holo, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                    fontFamily = Fonts.mono, letterSpacing = 0.18.em, maxLines = 1)
+                T(if (Jarvis.listening) "Ouvindo…" else if (Jarvis.busy) "Analisando…" else if (Jarvis.speaking) "Falando…" else brainLabel(),
+                    if (Jarvis.listening || Jarvis.busy || Jarvis.speaking) Hud.Holo else brainColor(), 11)
             }
             if (Jarvis.speaking) { MiniButton("■ Parar voz") { Jarvis.stopVoice() }; Spacer(Modifier.width(4.dp)) }
-            MiniButton(if (JarvisSettings.voiceOn) "Voz: ligada" else "Voz: desligada", on = JarvisSettings.voiceOn) {
-                JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
+            if (VOICE_ENABLED) {
+                MiniButton(if (JarvisSettings.voiceOn) "Voz: ligada" else "Voz: desligada", on = JarvisSettings.voiceOn) {
+                    JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
+                }
+                Spacer(Modifier.width(4.dp))
             }
-            Spacer(Modifier.width(4.dp))
             MiniButton("Mapa", on = view == JarvisView.MAP) { view = if (view == JarvisView.MAP) JarvisView.CHAT else JarvisView.MAP }
             Spacer(Modifier.width(4.dp))
             MiniButton("⚙", on = settings) { view = if (settings) JarvisView.CHAT else JarvisView.SETTINGS }
             Spacer(Modifier.width(4.dp))
             MiniButton("✕") { onClose() }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Q.Line))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Hud.Holo, Color.Transparent))))
         BrainErrorBar()
         if (settings) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) { JarvisSettingsView(Modifier.weight(1f).fillMaxWidth()) }
         else if (view == JarvisView.MAP) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) {
@@ -118,7 +128,11 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
                 item { Spacer(Modifier.height(4.dp)) }
                 if (n == 0) item { Welcome(ctx) }
                 itemsIndexed(Jarvis.messages) { i, m -> Message(ctx, m, Jarvis.messages.getOrNull(i - 1)?.takeIf { it.user }?.text ?: "") }
-                if (Jarvis.busy) item { T("Buscando os dados e pensando…", Q.Muted, 12, modifier = Modifier.padding(4.dp)) }
+                if (Jarvis.busy) item {
+                    Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        JarvisCore(22.dp, 1f); Spacer(Modifier.width(8.dp)); T("Buscando os dados e pensando…", Hud.Holo, 12)
+                    }
+                }
                 item { Spacer(Modifier.height(4.dp)) }
             }
             Jarvis.notice?.let { msg ->
@@ -175,7 +189,10 @@ internal fun MiniButton(label: String, on: Boolean = false, color: Color = Q.Tex
 @Composable
 private fun Welcome(ctx: AppContext) {
     Column(Modifier.fillMaxWidth().padding(4.dp)) {
-        T("Pergunte qualquer coisa do app. Eu leio os dados ao vivo (livro, fluxo, liquidações, macro, ETFs, notícias) e respondo em texto e voz.", Q.Text, 13, wrap = true)
+        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) { JarvisCoreHero(jarvisEnergy()) }
+        T("Pergunte qualquer coisa do app. Eu leio os dados ao vivo (livro, fluxo, liquidações, macro, ETFs, notícias) e respondo em texto" + (if (VOICE_ENABLED) " e voz" else "") + ".", Q.Text, 13, wrap = true)
+        Spacer(Modifier.height(6.dp))
+        T(L("Também mexo na tela por você") + ": " + JarvisActions.EXAMPLES.joinToString(" · ") { "\"$it\"" } + ".", Hud.Holo, 12, wrap = true, tr = false)
         Spacer(Modifier.height(6.dp))
         T("Para trades: entrada no rompimento da abertura de 15 min, stop, alvo, Time Machine com 10 mil simulações, tamanho e risco. Nunca envio ordens.", Q.Muted, 12, wrap = true)
         if (JarvisCrash.safeMode || JarvisCrash.last != null) {
@@ -272,7 +289,7 @@ private fun Message(ctx: AppContext, m: JarvisMsg, question: String = "") {
             T(L(m.engine) + (if (m.facts.isNotEmpty()) " · ${m.facts.size} " + L("dados usados") else ""), Q.Muted, 10, tr = false,
                 modifier = if (m.facts.isNotEmpty()) Modifier.clickable { showFacts = !showFacts } else Modifier)
             Spacer(Modifier.weight(1f))
-            if (Jarvis.voiceReady) T("▶ " + L("ouvir"), Q.Accent, 10, tr = false, modifier = Modifier.clickable { Jarvis.say(m.text) }.padding(horizontal = 4.dp))
+            if (Jarvis.canSpeak) T("▶ " + L("ouvir"), Q.Accent, 10, tr = false, modifier = Modifier.clickable { Jarvis.say(m.text) }.padding(horizontal = 4.dp))
             // Avaliação: 👍 vira exemplo de treino; 👎 vira pesquisa do dia seguinte.
             if (rated == null && question.isNotBlank()) {
                 T("👍", Q.Muted, 12, tr = false, modifier = Modifier.clickable { rated = true; JarvisFeedback.record(question, m.text, m.engine, true, m.facts) }.padding(horizontal = 6.dp))
@@ -554,19 +571,22 @@ private fun JarvisSettingsView(modifier: Modifier) {
         Spacer(Modifier.height(8.dp))
         IntelligenceSection()
         Spacer(Modifier.height(8.dp))
-        Section("Voz própria") {
+        if (VOICE_ENABLED) Section("Voz própria") {
             Column {
+                T(L("Voz") + ": Jarvis · " + L(JarvisLanguage.label(Jarvis.replyLang)), Q.Text, 13, bold = true, tr = false)
+                T("O Jarvis tem uma voz só e fala português. Para trocar, peça na conversa: \"fale em inglês\", \"responda em espanhol\" ou \"volte para o português\".",
+                    Q.Muted, 11, wrap = true)
+                if (Jarvis.replyLang != JarvisLanguage.DEFAULT) MiniButton("Voltar ao português") { Jarvis.useReplyLang(JarvisLanguage.DEFAULT); Jarvis.prepare() }
+                Spacer(Modifier.height(6.dp))
                 ModelRow(JarvisModels.VOICE)
-                val voices = JarvisVoices.ALL.filter { it.app == I18n.lang.code || it.app == "en" }
-                Chips(null, voices.map { it.label }, voices.indexOfFirst { it.sid == JarvisSettings.voice.sid }.coerceAtLeast(0)) {
-                    JarvisSettings.useVoice(voices[it].sid); Jarvis.prepare()
-                }
+                if (!Platform.isMobile) { Spacer(Modifier.height(6.dp)); VoiceStudioBox(); Spacer(Modifier.height(6.dp)) }
                 val speeds = listOf(0.9f, 1.0f, 1.1f, 1.25f)
                 Chips("Velocidade", speeds.map { String.format(BR, "%.2fx", it) }, speeds.indexOfFirst { it == JarvisSettings.speed }.coerceAtLeast(1)) {
                     JarvisSettings.useSpeed(speeds[it])
                 }
-                if (Jarvis.voiceReady) MiniButton("▶ Testar a voz") { Jarvis.say(L("Olá. Sou o Jarvis, do Radar BTC. Pergunte o que quiser sobre o mercado.")) }
-                Footnote("Voz neural Kokoro, gerada no aparelho (licença Apache 2.0). Nenhum serviço pago ou externo é usado.")
+                if (Jarvis.canSpeak) MiniButton("▶ Testar a voz") { Jarvis.say(L("Olá. Sou o Jarvis, do Radar BTC. Pergunte o que quiser sobre o mercado.")) }
+                Footnote("Voz neural Kokoro, gerada no aparelho (licença Apache 2.0). Português, inglês, espanhol, francês, italiano, japonês e chinês; " +
+                    "alemão, russo e coreano aparecem só na tela, a não ser com o VoiceStudio aberto no PC.")
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -748,3 +768,43 @@ private suspend fun safely(block: suspend () -> Unit) {
 
 /** Contexto do app para a seção de inteligência (rodar a prova). */
 val LocalJarvisCtx = androidx.compose.runtime.staticCompositionLocalOf<AppContext?> { null }
+
+
+/** Quanto o núcleo do Jarvis deve "acender": 1 = pensando/ouvindo/falando, 0,25 = em espera. */
+fun jarvisEnergy(): Float = if (Jarvis.listening || Jarvis.busy || Jarvis.speaking) 1f else 0.25f
+
+/** Conexão com o VoiceStudio: endereço, estado e o aviso de licença. */
+@Composable
+private fun VoiceStudioBox() {
+    var url by remember { mutableStateOf(JarvisSettings.vsUrl) }
+    val st = JarvisVoiceStudio.status
+    Column(Modifier.fillMaxWidth().background(Q.Panel2).border(1.dp, Q.Line).padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val c = when (st) { JarvisVoiceStudio.Status.ONLINE -> Q.Buy; JarvisVoiceStudio.Status.OFFLINE -> Q.Sell; else -> Q.Muted }
+            Box(Modifier.size(8.dp).background(c))
+            Spacer(Modifier.width(6.dp))
+            T(L("VoiceStudio") + ": " + L(st.label) + if (st == JarvisVoiceStudio.Status.ONLINE) " · " + L("a voz Jarvis usa ele") else " · " + L("usando a voz do aparelho"), Q.Text, 12, bold = true, tr = false)
+            if (st == JarvisVoiceStudio.Status.ONLINE && JarvisVoiceStudio.lastMs > 0)
+                T("  · " + L("última frase em") + " " + String.format(BR, "%.1f s", JarvisVoiceStudio.lastMs / 1000.0), Q.Muted, 11, tr = false)
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).background(Q.Bg).border(1.dp, Q.Line).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                BasicTextField(url, { url = it }, singleLine = true, textStyle = TextStyle(color = Q.Text, fontSize = 12.sp),
+                    cursorBrush = SolidColor(Q.Accent), modifier = Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.width(6.dp))
+            MiniButton("Conectar") {
+                val n = JarvisVoiceStudio.normalize(url)
+                if (n != null) { url = n; JarvisSettings.useVsUrl(n) }
+                Jarvis.checkStudio()
+            }
+        }
+        JarvisVoiceStudio.lastError?.takeIf { st == JarvisVoiceStudio.Status.OFFLINE }?.let { T(it, Q.Sell, 11, wrap = true, tr = false) }
+        if (!JarvisVoiceStudio.isLoopback(JarvisSettings.vsUrl))
+            T("Atenção: este endereço não é deste PC. O texto das respostas vai pela rede até ele.", Q.Warn, 11, wrap = true)
+        Footnote("Opcional. Com o VoiceStudio aberto neste PC, a mesma voz Jarvis (mordomo britânico, calmo, voz grave; não é a voz do ator) " +
+            "fala todos os idiomas e o Jarvis usa ele sozinho. Fechado, usa a voz do aparelho. Instale à parte: github.com/debpalash/voicestudio. " +
+            "O VoiceStudio é AGPL-3.0 e o modelo OmniVoice é só para uso pessoal, não comercial. Sem placa de vídeo, cada frase pode levar vários segundos.")
+    }
+}

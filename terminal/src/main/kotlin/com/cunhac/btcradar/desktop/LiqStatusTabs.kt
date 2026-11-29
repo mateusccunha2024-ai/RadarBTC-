@@ -1,6 +1,8 @@
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,8 +123,11 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
     val stats = remember(s.tick / 2) { processStats() }
     Panes(Modifier.fillMaxSize(), Pane(1.4f, null, "Conexões e livros", 600.dp) { pm ->
         Column(pm, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Section("Conexões (Ao vivo = conexão + inscrição + dados recentes)", Modifier.fillMaxWidth(), minWidth = 900.dp) {
-                Column {
+            // No PC a lista de conexões ocupa parte da coluna e rola sozinha: com 6 corretoras ela empurrava
+            // "Livros" e o log para fora da tela. No celular a tela inteira já rola (sem rolagem aninhada).
+            val connScroll = rememberScrollState()
+            Section("Conexões (Ao vivo = conexão + inscrição + dados recentes)", Modifier.fillMaxWidth().then(grow(1.2f)), minWidth = 900.dp) {
+                Column(if (compact) Modifier else Modifier.verticalScroll(connScroll)) {
                     Th("CORRETORA" to 70, "CANAL" to 0, "ESTADO" to 110, "ÚLTIMA MSG" to 80, "MENSAGENS" to 90, "RECONEX." to 64, "ÚLTIMO ERRO" to 260)
                     s.statuses.forEach { r ->
                         val c = when (r.state) { ConnState.LIVE -> Q.Buy; ConnState.DOWN -> Q.Sell; else -> Q.Warn }
@@ -134,9 +139,10 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
             Section("Livros", Modifier.fillMaxWidth(), minWidth = 640.dp) {
                 Column {
                     Th("LIVRO" to 90, "VÁLIDO" to 70, "NÍVEIS BID/ASK" to 120, "LATÊNCIA" to 80, "RECONSTRUÇÕES" to 110, "NOTA" to 0)
-                    (s.books.values + listOfNotNull(s.rpi)).forEachIndexed { i, b ->
-                        Td(Triple(if (i == 3) "Bybit RPI" else b.venue.label, 90, Q.Text), Triple(if (b.valid) "SIM" else "NÃO", 70, if (b.valid) Q.Buy else Q.Sell),
-                            Triple("${b.bidLevels} / ${b.askLevels}", 120, Q.Text), Triple("${b.latencyMs} ms", 80, Q.Text), Triple(b.resyncs.toString(), 110, Q.Text), Triple(b.note, 0, Q.Muted))
+                    (s.books.values.map { it.venue.label to it } + listOfNotNull(s.rpi?.let { "Bybit RPI" to it })).forEach { (label, b) ->
+                        Td(Triple(label, 90, Q.Text), Triple(if (b.valid) "SIM" else "NÃO", 70, if (b.valid) Q.Buy else Q.Sell),
+                            Triple("${b.bidLevels} / ${b.askLevels}", 120, Q.Text), Triple("${b.latencyMs} ms", 80, Q.Text), Triple(b.resyncs.toString(), 110, Q.Text),
+                            Triple(if (b === s.rpi && b.valid && b.bidLevels + b.askLevels == 0) "sem ordens RPI agora" else b.note, 0, Q.Muted))
                     }
                 }
             }
@@ -160,6 +166,14 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
                     stats.forEach { (k, v) -> KV(k, v) }
                     KV("Tempo de execução", ago(System.currentTimeMillis() - ctx.hub.startedAt))
                     KV("Atualização da tela", "${ctx.hub.refreshMs} ms")
+                    // Relógio errado distorce latência e horários; o app corrige a latência, mas vale acertar o relógio.
+                    val sk = com.cunhac.btcradar.engine.ExchangeClock.skewMs
+                    KV("Relógio do aparelho", when {
+                        com.cunhac.btcradar.engine.ExchangeClock.measuredAt == 0L -> "medindo…"
+                        !com.cunhac.btcradar.engine.ExchangeClock.off -> "certo"
+                        else -> "${kotlin.math.abs(sk) / 1000} s " + (if (sk > 0) "atrasado" else "adiantado")
+                    }, if (com.cunhac.btcradar.engine.ExchangeClock.off) Q.Warn else Q.Buy)
+                    if (com.cunhac.btcradar.engine.ExchangeClock.off) T(if (Platform.isMobile) "Acerte em Configurações › Data e hora › automática." else "Acerte em Configurações do Windows › Hora e idioma › Data e hora › Sincronizar agora.", Q.Warn, 11, wrap = true)
                 }
             }
             Section("Histórico (SQLite)", Modifier.fillMaxWidth()) {
@@ -175,7 +189,8 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
             Section("Fontes e conversões", Modifier.fillMaxWidth()) {
                 Column {
                     T("Binance USD-M: /public depth@100ms + snapshot REST 1000; /market aggTrade, markPrice@1s, forceOrder; OI REST 15 s.", Q.Muted, 10, wrap = true)
-                    T("Bybit linear: orderbook.1000 (200 ms), orderbook.rpi (50 níveis), publicTrade, tickers, allLiquidation.", Q.Muted, 10, wrap = true)
+                    T("Bybit linear: orderbook.full + snapshot REST (até 10.000 níveis; sem a foto REST, orderbook.1000), orderbook.rpi (50 níveis), publicTrade, tickers, allLiquidation.", Q.Muted, 10, wrap = true)
+                    T("Bitget (livro 15 níveis + trades), Hyperliquid (livro 20 níveis + trades) e Coinbase (level2 spot BTC-USD + market_trades): entram no consolidado e no fluxo.", Q.Muted, 10, wrap = true)
                     T("OKX: books (400 níveis, seqId/prevSeqId), trades, open-interest, funding-rate, mark-price, liquidation-orders.", Q.Muted, 10, wrap = true)
                     T("OKX: ${s.okxCtVal}. Binance e Bybit já publicam em BTC.", Q.Muted, 10, wrap = true)
                     T("Liquidações extras: Gate (futures.public_liquidates), Bitget (UTA v3 liquidation), Deribit (trades com marca de liquidação).", Q.Muted, 10, wrap = true)

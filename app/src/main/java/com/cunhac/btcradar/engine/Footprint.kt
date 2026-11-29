@@ -27,7 +27,11 @@ data class VolumeProfile(val rows: List<ProfileRow>, val poc: Double?, val vah: 
  * Guarda 24 h em baldes de 1 minuto × US$ 5 por corretora, para não depender da fita de 1 h.
  */
 class FootprintStore(private val keepMs: Long = 86_400_000L) {
-    companion object { const val BASE_STEP = 5.0 }
+    companion object {
+        const val BASE_STEP = 5.0
+        /** Posição de cada corretora (por ordinal) no array de células; -1 = fora do footprint. */
+        private val SLOT = IntArray(Venue.entries.size) { CORE_VENUES.indexOf(Venue.entries[it]) }
+    }
 
     private class Minute {
         var open = 0.0; var high = 0.0; var low = Double.MAX_VALUE; var close = 0.0
@@ -44,7 +48,7 @@ class FootprintStore(private val keepMs: Long = 86_400_000L) {
             val m = minutes.getOrPut(t.recvMs / 60_000 * 60_000) { Minute().also { it.open = t.price } }
             m.high = max(m.high, t.price); m.low = min(m.low, t.price); m.close = t.price
             val k = floor(t.price / BASE_STEP).toLong()
-            m.cells.getOrPut(k) { DoubleArray(Venue.entries.size * 2) }[t.venue.ordinal * 2 + if (t.aggressor == Aggressor.BUY) 0 else 1] += t.qtyBtc
+            m.cells.getOrPut(k) { DoubleArray(CORE_VENUES.size * 2) }[SLOT[t.venue.ordinal] * 2 + if (t.aggressor == Aggressor.BUY) 0 else 1] += t.qtyBtc
             val cutoff = t.recvMs - keepMs
             while (minutes.isNotEmpty() && minutes.firstKey() < cutoff) minutes.pollFirstEntry()
         }
@@ -68,7 +72,7 @@ class FootprintStore(private val keepMs: Long = 86_400_000L) {
                     for (m in mins) for ((k, arr) in m.cells) {
                         val p = floor(k * BASE_STEP / step) * step
                         val c = cells.getOrPut(p) { DoubleArray(2) }
-                        for (v in venues) if (v.core) { c[0] += arr[v.ordinal * 2]; c[1] += arr[v.ordinal * 2 + 1] }
+                        for (v in venues) if (v.core) { val s = SLOT[v.ordinal] * 2; c[0] += arr[s]; c[1] += arr[s + 1] }
                     }
                     cells.entries.removeIf { it.value[0] + it.value[1] <= 0 }
                     if (cells.isNotEmpty()) out += FootCandle(start, mins.first().open, mins.maxOf { it.high }, mins.minOf { it.low }, mins.last().close, cells)
@@ -82,7 +86,7 @@ class FootprintStore(private val keepMs: Long = 86_400_000L) {
         val acc = TreeMap<Double, DoubleArray>()
         for (m in minutes.tailMap(now - windowMs, true).values) for ((k, arr) in m.cells) {
             val c = acc.getOrPut(floor(k * BASE_STEP / step) * step) { DoubleArray(2) }
-            for (v in venues) if (v.core) { c[0] += arr[v.ordinal * 2]; c[1] += arr[v.ordinal * 2 + 1] }
+            for (v in venues) if (v.core) { val s = SLOT[v.ordinal] * 2; c[0] += arr[s]; c[1] += arr[s + 1] }
         }
         buildProfile(acc.map { ProfileRow(it.key, it.value[0], it.value[1]) }.filter { it.total > 0 })
     }

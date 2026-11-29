@@ -152,7 +152,7 @@ fun HeatChart(d: HeatData, img: ImageBitmap, real: List<LiqEvent>, price: Double
     var noteText by remember { mutableStateOf("") }
     var hover by remember { mutableStateOf<Offset?>(null) }
     val tm = rememberTextMeasurer()
-    val axis = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    val axis = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = Fonts.mono)
     val note = TextStyle(color = Color.White, fontSize = 11.sp)
     val small = compact // lido aqui: dentro do desenho não dá para ler valores de composição
 

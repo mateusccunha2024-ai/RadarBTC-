@@ -129,9 +129,32 @@ class FlowEngine(private val keepMs: Long = 14_400_000L, private val maxTrades: 
 class LargeTrades(@Volatile var minBtc: Double = 2.0, private val keepMs: Long = 86_400_000L) {
     private val list = ArrayDeque<TradeEvent>()
     private val lock = Any()
+    /**
+     * Mínimo automático: o mínimo passa a ser o tamanho dos 1% maiores negócios da última hora (nunca abaixo de 0,5 BTC),
+     * recalculado a cada 30 s. Com um mínimo fixo alto a aba ficava vazia em mercado calmo.
+     */
+    @Volatile var auto = false
+    private val sizes = ArrayDeque<Pair<Long, Double>>()
+    private var lastAutoMs = 0L
+
+    /** Tamanho dos 1% maiores negócios da última hora (null sem amostra suficiente). */
+    fun autoThreshold(): Double? = synchronized(lock) {
+        if (sizes.size < 200) return null
+        val v = sizes.map { it.second }.sorted()
+        v[(v.size * 0.99).toInt().coerceAtMost(v.lastIndex)].coerceAtLeast(0.5)
+    }
 
     /** Retorna true se o trade entrou como grande execução. */
     fun offer(t: TradeEvent): Boolean = synchronized(lock) {
+        sizes.addLast(t.recvMs to t.qtyBtc)
+        while (sizes.isNotEmpty() && (sizes.first().first < t.recvMs - 3_600_000L || sizes.size > 60_000)) sizes.removeFirst()
+        if (auto && t.recvMs - lastAutoMs > 30_000) {
+            lastAutoMs = t.recvMs
+            if (sizes.size >= 200) {
+                val v = sizes.map { it.second }.sorted()
+                minBtc = v[(v.size * 0.99).toInt().coerceAtMost(v.lastIndex)].coerceAtLeast(0.5)
+            }
+        }
         if (t.qtyBtc < minBtc) return false
         list.addLast(t)
         val cutoff = t.recvMs - keepMs

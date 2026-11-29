@@ -1,6 +1,7 @@
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.animation.core.LinearEasing
+import com.cunhac.btcradar.engine.CORE_VENUES
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -102,9 +103,9 @@ object JarvisBrainModel {
                     if (Platform.isMobile) null else "Biblioteca" to JarvisNative.libraryLabel())),
             BrainRegion("visao", "Visão", "mercado ao vivo", 0.80f, 0.42f,
                 if (live > 0) SkillState.ACTIVE else SkillState.ERROR,
-                "$live de 3 livros ao vivo",
+                "$live de ${CORE_VENUES.size} livros ao vivo",
                 "Enxerga o mercado em tempo real: preço, livro de ofertas, paredes, fluxo, liquidações, funding e open interest das corretoras.",
-                listOf("Livros ao vivo" to "$live / 3", "Mensagens por segundo" to String.format(BR, "%,.0f", mps))),
+                listOf("Livros ao vivo" to "$live / ${CORE_VENUES.size}", "Mensagens por segundo" to String.format(BR, "%,.0f", mps))),
             BrainRegion("memoria", "Memória", "o que já sabe", 0.52f, 0.52f,
                 if (JarvisMemory.size > 0) SkillState.ACTIVE else SkillState.OFF,
                 "${JarvisMemory.size} conhecimentos (${JarvisMemory.confirmed} confirmados)",
@@ -135,10 +136,22 @@ object JarvisBrainModel {
                 listOfNotNull("Perda máxima por trade" to "US$ " + num(JarvisSettings.rules.maxLossPerTrade),
                     sb?.takeIf { it.triggered > 0 }?.let { "Alvo · stop · nenhum" to "${it.target} · ${it.stop} · ${it.close}" })),
             BrainRegion("fala", "Fala", "voz", 0.24f, 0.70f,
-                when { !voiceInstalled -> SkillState.MISSING; !JarvisSettings.voiceOn -> SkillState.OFF; Jarvis.speaking -> SkillState.WORKING; else -> SkillState.ACTIVE },
-                when { !voiceInstalled -> "voz não baixada (⚙ › Voz)"; !JarvisSettings.voiceOn -> "voz desligada"; else -> JarvisSettings.voice.label },
-                "Lê as respostas em voz alta com uma voz que roda no aparelho. Fala só o começo da resposta; os detalhes ficam na tela.",
-                listOf("Voz" to JarvisSettings.voice.label)),
+                when {
+                    !JarvisSettings.voiceOn -> SkillState.OFF; Jarvis.speaking -> SkillState.WORKING
+                    JarvisSettings.studio -> SkillState.ACTIVE
+                    !voiceInstalled -> SkillState.MISSING
+                    JarvisSettings.voice == null -> SkillState.ERROR
+                    else -> SkillState.ACTIVE
+                },
+                when {
+                    !JarvisSettings.voiceOn -> if (VOICE_ENABLED) "voz desligada" else "voz desligada por enquanto (só texto)"
+                    JarvisSettings.studio -> "voz Jarvis pelo VoiceStudio · " + JarvisLanguage.label(Jarvis.replyLang)
+                    !voiceInstalled -> "voz não baixada (⚙ › Voz)"
+                    JarvisSettings.voice == null -> "a voz do aparelho não fala " + JarvisLanguage.label(Jarvis.replyLang)
+                    else -> "voz Jarvis · " + JarvisLanguage.label(Jarvis.replyLang)
+                },
+                "Lê as respostas em voz alta com uma voz só, a do Jarvis. Fala português; peça \"fale em inglês\" (ou outro idioma) e ele troca a fala e as respostas. Com o VoiceStudio aberto no PC, usa ele. Fala só o começo da resposta; os detalhes ficam na tela.",
+                listOf("Idioma" to JarvisLanguage.label(Jarvis.replyLang), "Motor" to if (JarvisSettings.studio) "VoiceStudio" else "Kokoro (no aparelho)")),
             BrainRegion("audicao", "Audição", "microfone", 0.42f, 0.80f,
                 when { !micInstalled -> SkillState.MISSING; Jarvis.listening -> SkillState.WORKING; Jarvis.micReady -> SkillState.ACTIVE; else -> SkillState.OFF },
                 when { !micInstalled -> "microfone não baixado (⚙ › Microfone)"; Jarvis.listening -> "ouvindo…"; else -> "pronto" },
@@ -217,7 +230,7 @@ fun JarvisBrainMap(modifier: Modifier, onOpen: (JarvisView) -> Unit) {
                     MiniButton(if (JarvisResearch.enabled) "Desligar a diária" else "Ligar a diária") { JarvisResearch.useEnabled(!JarvisResearch.enabled) }
                 }
                 "fala" -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MiniButton(if (JarvisSettings.voiceOn) "Desligar a voz" else "Ligar a voz", on = !JarvisSettings.voiceOn) {
+                    if (VOICE_ENABLED) MiniButton(if (JarvisSettings.voiceOn) "Desligar a voz" else "Ligar a voz", on = !JarvisSettings.voiceOn) {
                         JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
                     }
                     if (sel.state == SkillState.MISSING) MiniButton("Baixar em ⚙") { onOpen(JarvisView.SETTINGS) }

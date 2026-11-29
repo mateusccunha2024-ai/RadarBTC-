@@ -91,9 +91,10 @@ fun MagnetTab(m: MapModel) {
                     }
                 }
             }
-            Section("Como ler", Modifier.fillMaxWidth()) {
+            // Só com as notas (ⓘ) ligadas: sem elas o painel ficava só com o título.
+            if (Look.footnotes) Section("Como ler", Modifier.fillMaxWidth()) {
                 Footnote("Estimativa, como no CoinGlass: quando o open interest sobe, simulamos posições 10x/25x/50x/100x e marcamos onde seriam liquidadas; " +
-                    "níveis que o preço já atravessou saem do mapa. Quanto mais vivo o vermelho, mais BTC estimado no nível. Liquidações reais ficam no LIQUIDATION RADAR.")
+                    "níveis que o preço já atravessou saem do mapa. Quanto mais vivo o vermelho, mais BTC estimado no nível. Liquidações reais ficam na aba Radar.")
             }
         }
     }, Pane(1f, 620.dp, "Mapa estimado", 480.dp) { m2 ->

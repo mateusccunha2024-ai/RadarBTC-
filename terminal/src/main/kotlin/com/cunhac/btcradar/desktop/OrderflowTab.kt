@@ -35,10 +35,12 @@ import com.cunhac.btcradar.engine.RPI_IDX
 import com.cunhac.btcradar.engine.BookView
 import com.cunhac.btcradar.engine.ConnState
 import com.cunhac.btcradar.engine.ConsRow
+import com.cunhac.btcradar.engine.RPI_IDX
 import com.cunhac.btcradar.engine.Consolidate
 import com.cunhac.btcradar.engine.TerminalState
 import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.Venue
+import androidx.compose.ui.unit.Dp
 import kotlin.math.floor
 
 private val GRANS = listOf(0.0, 1.0, 5.0, 10.0, 50.0, 100.0)
@@ -49,13 +51,15 @@ private val INTS = listOf(0.5f, 1f, 2f, 4f)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OrderflowTab(ctx: AppContext, s: TerminalState) {
-    var venueIdx by remember { mutableIntStateOf(SettingsStore.i("of.venue", 0)) }
-    var granIdx by remember { mutableIntStateOf(SettingsStore.i("of.gran", 0)) }
-    var levIdx by remember { mutableIntStateOf(SettingsStore.i("of.lev", 1)) }
-    var minIdx by remember { mutableIntStateOf(SettingsStore.i("of.min", 0)) }
+    var venueIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.venue", 0)) }
+    var granIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.gran", 0)) }
+    var levIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.lev", 1)) }
+    var minIdx by remember(AppControl.nonce) { mutableIntStateOf(SettingsStore.i("of.min", 0)) }
     var intIdx by remember { mutableIntStateOf(SettingsStore.i("of.int", 1)) }
     var exIdx by remember { mutableIntStateOf(SettingsStore.i("of.ex", 0)) }
     var rpi by remember { mutableStateOf(SettingsStore.b("of.rpi", false)) }
+    // Colunas por corretora: as 3 principais (padrão) ou todas as 6 (Bitget, Hyperliquid e Coinbase também).
+    var allCols by remember { mutableStateOf(SettingsStore.b("of.allcols", false)) }
     var manual by remember { mutableStateOf(SettingsStore.b("of.manual", false)) }
     var rMin by remember { mutableStateOf(SettingsStore.d("of.rmin", 0.0).takeIf { it > 0 }) }
     var rMax by remember { mutableStateOf(SettingsStore.d("of.rmax", 0.0).takeIf { it > 0 }) }
@@ -67,7 +71,12 @@ fun OrderflowTab(ctx: AppContext, s: TerminalState) {
         val raw = Consolidate.build(s.books.values, s.rpi, GRANS[granIdx], if (ranged) 100_000 else levels, MINS[minIdx], venues, rpi)
         if (!ranged) raw else {
             fun ok(r: ConsRow) = (rMin == null || r.price >= rMin!!) && (rMax == null || r.price <= rMax!!)
-            raw.copy(asks = raw.asks.filter(::ok).take(levels), bids = raw.bids.filter(::ok).take(levels))
+            // O resumo (maior nível, profundidade) vale para a faixa exibida, não para o livro inteiro:
+            // sem isso, ordens-isca perto de US$ 0 viravam o "Maior BID 0,0".
+            val a = raw.asks.filter(::ok).take(levels); val b = raw.bids.filter(::ok).take(levels)
+            raw.copy(asks = a, bids = b, maxRow = (a + b).maxOfOrNull { it.total } ?: 0.0,
+                bidSum = b.sumOf { it.total }, askSum = a.sumOf { it.total },
+                biggestBid = b.maxByOrNull { it.total }, biggestAsk = a.maxByOrNull { it.total })
         }
     }
 
@@ -90,6 +99,7 @@ fun OrderflowTab(ctx: AppContext, s: TerminalState) {
                     Chips("Mín.", MINS.map { num(it, 1) }, minIdx) { minIdx = it; SettingsStore.put("of.min", it) }
                     Chips("Intensidade", listOf("0,5x", "1x", "2x", "4x"), intIdx) { intIdx = it; SettingsStore.put("of.int", it) }
                     Toggle("Bybit RPI", rpi) { rpi = it; SettingsStore.put("of.rpi", it) }
+                    Toggle("Colunas de todas as corretoras", allCols) { allCols = it; SettingsStore.put("of.allcols", it) }
                     Chips("Executado", listOf("5m", "15m", "1h"), exIdx) { exIdx = it; SettingsStore.put("of.ex", it) }
                     Chips("Centro", listOf("Auto (meio ${px(s.price)})", "Manual"), if (manual) 1 else 0) { manual = it == 1; SettingsStore.put("of.manual", manual) }
                     if (manual) {
@@ -100,7 +110,13 @@ fun OrderflowTab(ctx: AppContext, s: TerminalState) {
                 if (book.missing.isNotEmpty()) T("Fora da consolidação: " + book.missing.joinToString { it.label } + " (livro inválido, ver aba Status)", Q.Sell, 11, wrap = compact)
             }
             Spacer(Modifier.height(8.dp))
-            Ladder(book.asks, book.bids, rpi, INTS[intIdx], s.tick, exec, g, listOf("5m", "15m", "1h")[exIdx], full)
+            // Spread real (melhor compra × melhor venda dos livros escolhidos), sem o arredondamento das faixas.
+            val shown = s.books.values.filter { it.venue in venues && it.valid }
+            val realBid = shown.mapNotNull { it.bids.firstOrNull()?.price }.maxOrNull()
+            val realAsk = shown.mapNotNull { it.asks.firstOrNull()?.price }.minOrNull()
+            val realSpread = if (realBid != null && realAsk != null) realAsk - realBid else null
+            Ladder(book.asks, book.bids, rpi, INTS[intIdx], s.tick, exec, g, listOf("5m", "15m", "1h")[exIdx], full,
+                if (allCols) CORE_VENUES else CORE_VENUES.take(3), realSpread)
         }
     }, Pane(1f, null, "Resumo", 320.dp) { pm ->
         Column(pm.then(if (compact) Modifier else Modifier.verticalScroll(rememberScrollState())), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -139,16 +155,21 @@ private fun BookCard(b: BookView, s: TerminalState, title: String = "Livro ${b.v
     }
 }
 
+/** Siglas das corretoras nas colunas do livro. */
+private val SHORT = mapOf(Venue.BINANCE to "Bin", Venue.BYBIT to "Byb", Venue.OKX to "OKX", Venue.BITGET to "Bitg", Venue.HYPERLIQUID to "HL", Venue.COINBASE to "CB")
+
 @Composable
 private fun Ladder(asks: List<ConsRow>, bids: List<ConsRow>, showRpi: Boolean, intensity: Float, tick: Long,
-                   exec: Map<Double, DoubleArray>, g: Double, exLabel: String, full: Boolean = true) {
+                   exec: Map<Double, DoubleArray>, g: Double, exLabel: String, full: Boolean = true,
+                   cols: List<Venue> = CORE_VENUES.take(3), realSpread: Double? = null) {
+    val colW = if (cols.size > 3) 54.dp else 60.dp
     val max = ((asks + bids).maxOfOrNull { it.total } ?: 0.0).coerceAtLeast(1e-9)
     fun ex(r: ConsRow): DoubleArray? = exec[if (g > 0 && r.side == BookSide.ASK) r.price - g else r.price]
     Row(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
         T("Preço", Q.Muted, 10, modifier = Modifier.width(88.dp.f))
-        T(if (full) "Quantidade (BTC)" else "Qtd. (BTC)", Q.Muted, 10, modifier = Modifier.weight(1f))
+        T("Qtd. (BTC)", Q.Muted, 10, modifier = Modifier.weight(1f))
         if (full) {
-            listOf("Bin", "Byb", "OKX").forEach { T(it, Q.Muted, 10, modifier = Modifier.width(60.dp.f)) }
+            cols.forEach { T(SHORT[it] ?: it.label, Q.Muted, 10, modifier = Modifier.width(colW.f)) }
             if (showRpi) T("RPI", Q.Muted, 10, modifier = Modifier.width(52.dp.f))
             T("Ordens", Q.Muted, 10, modifier = Modifier.width(52.dp.f))
         }
@@ -166,23 +187,24 @@ private fun Ladder(asks: List<ConsRow>, bids: List<ConsRow>, showRpi: Boolean, i
         if (!centered && asks.isNotEmpty()) { list.scrollToItem((asks.size - 12).coerceAtLeast(0)); centered = true }
     }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-        items(asks.reversed()) { LadderRow(it, max, showRpi, intensity, ex(it), full) }
+        items(asks.reversed()) { LadderRow(it, max, showRpi, intensity, ex(it), full, cols, colW) }
         item {
             val bb = bids.firstOrNull()?.price; val ba = asks.firstOrNull()?.price
             Row(Modifier.fillMaxWidth().background(Q.Panel2).padding(vertical = 3.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.Center) {
                 T(when {
                     bb == null || ba == null -> "sem livro válido"
                     ba < bb -> "Livros cruzados entre corretoras: melhor compra ${px(bb)} acima da melhor venda ${px(ba)} (cada corretora tem preço próprio)"
-                    else -> "spread ${num(ba - bb, 1)}  ·  meio ${px((ba + bb) / 2)}"
+                    else -> "spread ${num(ba - bb, 1)}" + (if (g > 0 && realSpread != null) "  (real ${num(realSpread, 1)})" else "") + "  ·  meio ${px((ba + bb) / 2)}"
                 }, Q.Warn, 11, wrap = true, align = TextAlign.Center)
             }
         }
-        items(bids) { LadderRow(it, max, showRpi, intensity, ex(it), full) }
+        items(bids) { LadderRow(it, max, showRpi, intensity, ex(it), full, cols, colW) }
     }
 }
 
 @Composable
-private fun LadderRow(r: ConsRow, max: Double, showRpi: Boolean, intensity: Float, ex: DoubleArray?, full: Boolean = true) {
+private fun LadderRow(r: ConsRow, max: Double, showRpi: Boolean, intensity: Float, ex: DoubleArray?, full: Boolean = true,
+                      cols: List<Venue> = CORE_VENUES.take(3), colW: Dp = 60.dp) {
     val buy = r.side == BookSide.BID
     val base = if (buy) Q.Buy else Q.Sell
     val frac = ((r.total / max).toFloat() * intensity).coerceIn(0f, 1f)
@@ -193,7 +215,7 @@ private fun LadderRow(r: ConsRow, max: Double, showRpi: Boolean, intensity: Floa
         }
         // Zero = célula vazia; poeira (< 0,001 BTC) em cinza: só os níveis com volume de verdade chamam atenção.
         if (full) {
-            for (i in 0..2) T(cell(r.byVenue[i]), tint(r.byVenue[i], Q.Text), 11, monoFont = true, modifier = Modifier.width(60.dp.f))
+            cols.forEach { v -> val x = r.byVenue[v.ordinal]; T(cell(x), tint(x, Q.Text), 11, monoFont = true, modifier = Modifier.width(colW.f)) }
             if (showRpi) T(cell(r.byVenue[RPI_IDX]), Q.Muted, 11, monoFont = true, modifier = Modifier.width(52.dp.f))
             T(if (r.okxOrders > 0) r.okxOrders.toString() else "", Q.Muted, 11, monoFont = true, modifier = Modifier.width(52.dp.f))
         }

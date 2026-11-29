@@ -157,6 +157,13 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
         gate.start(); bitget.start(); deribit.start()
         hyperliquid.start(); coinbase.start(); bitgetBook.start()
         scope.launch { while (isActive) { delay(1_000); sample() } }
+        // Relógio do aparelho × corretoras: mede ao abrir e a cada 10 min (latência e aviso na aba Status).
+        scope.launch {
+            while (isActive) {
+                ExchangeClock.measure()?.let { if (kotlin.math.abs(it) > 2_000) log(LogLevel.WARN, null, "relógio do aparelho ${if (it > 0) "atrasado" else "adiantado"} ${kotlin.math.abs(it) / 1000} s em relação às corretoras") }
+                delay(600_000)
+            }
+        }
         scope.launch { while (isActive) { delay(refreshMs); runCatching { publish() }.onFailure { log(LogLevel.ERROR, null, "publicação: ${it.message}") } } }
     }
 
@@ -248,7 +255,8 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
 
     /** OI somado só quando as três corretoras reportaram (evita saltos artificiais). */
     fun totalOiBtc(): Double? {
-        val ois = CORE_VENUES.map { tickers[it]?.oiBtc }
+        // Só perpétuos: a Coinbase é à vista e não tem open interest (antes o total nunca fechava).
+        val ois = OI_VENUES.map { tickers[it]?.oiBtc }
         return if (ois.all { it != null }) ois.sumOf { it!! } else null
     }
 
@@ -261,11 +269,22 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
     private fun changePct(windowMs: Long, sel: (Sample) -> Double?): Double? = synchronized(lock) {
         val now = System.currentTimeMillis()
         val last = samples.lastOrNull()?.let(sel) ?: return null
-        val first = samples.firstOrNull { now - it.tMs <= windowMs && sel(it) != null }?.let(sel) ?: return null
+        val firstS = samples.firstOrNull { now - it.tMs <= windowMs && sel(it) != null } ?: return null
+        // Sem histórico cobrindo ~a janela inteira não há variação "em 1 h": antes, com o app aberto há 2 min,
+        // 5 min, 1 h e 4 h davam o mesmo número.
+        if (now - firstS.tMs < windowMs * 0.9) return null
+        val first = sel(firstS) ?: return null
         if (first == 0.0) null else (last / first - 1) * 100
     }
 
     fun priceChangePct(windowMs: Long) = changePct(windowMs) { it.price }
+    /** Variação do preço desde a amostra mais antiga guardada, e há quanto tempo ela é (ms). */
+    fun priceChangeSinceStart(): Pair<Double, Long>? = synchronized(lock) {
+        val f = samples.firstOrNull { it.price != null } ?: return null
+        val l = samples.lastOrNull()?.price ?: return null
+        val p0 = f.price ?: return null
+        if (p0 == 0.0) null else ((l / p0 - 1) * 100) to (System.currentTimeMillis() - f.tMs)
+    }
     fun oiChangePct(windowMs: Long) = changePct(windowMs) { it.oiBtc }
     fun samples(windowMs: Long): List<Sample> = synchronized(lock) {
         val now = System.currentTimeMillis(); samples.filter { now - it.tMs <= windowMs }

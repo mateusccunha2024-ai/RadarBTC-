@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.FootCandle
 import com.cunhac.btcradar.engine.TerminalState
@@ -111,8 +112,8 @@ fun FootprintTab(ctx: AppContext, s: TerminalState) {
             }
         })
         Footnote("Cada célula mostra venda agressora × compra agressora naquela faixa de preço. Fundo verde = compradores dominaram a faixa; vermelho = vendedores. " +
-            "Número em destaque = desequilíbrio diagonal (um lado ≥ 3× o outro). Contorno laranja = POC da vela. " +
-            "Área de valor = faixas com 70% do volume. Trades de Binance, Bybit e OKX, guardados por 24 h em faixas de US$ 5.")
+            "Número em destaque = desequilíbrio diagonal (um lado ≥ 3× o outro). Contorno dourado = POC da vela. " +
+            "Área de valor = faixas com 70% do volume. Trades das corretoras principais (" + CORE_VENUES.joinToString(", ") { it.label } + "), guardados por 24 h em faixas de US$ 5.")
     }
 }
 
@@ -133,8 +134,8 @@ private fun FootprintChart(candles: List<FootCandle>, step: Double, price: Doubl
         val fs = (rowH * 0.62f).coerceIn(8.sp.toPx(), 12.sp.toPx())
         // Números só quando cabem: "00,00 × 00,00" em fonte monoespaçada.
         val showText = rowH >= 11.sp.toPx() && colW >= fs * 0.62f * 11 + 24f
-        val cellStyle = TextStyle(color = text, fontSize = fs.toSp(), fontFamily = FontFamily.Monospace)
-        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        val cellStyle = TextStyle(color = text, fontSize = fs.toSp(), fontFamily = Fonts.mono)
+        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = Fonts.mono)
         fun y(p: Double) = headH + ((hi - p) / (hi - lo) * h).toFloat()
         fun f(v: Double) = if (v <= 0) "0" else if (v < 10) String.format(BR, "%.2f", v) else String.format(BR, "%.0f", v)
         val tf = SimpleDateFormat("HH:mm")
@@ -206,7 +207,7 @@ private fun ProfileChart(p: VolumeProfile, price: Double?, modifier: Modifier) {
         val w = size.width - axisW
         val rh = size.height / (rows.size).coerceAtLeast(1)
         val mx = rows.maxOf { it.total }.coerceAtLeast(1e-9)
-        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = Fonts.mono)
         // Faixa do topo começa em y = 0: o perfil nunca desenha por cima do título.
         fun y(p: Double) = ((hi + step - p) / (hi - lo + step) * size.height).toFloat()
         rows.forEach { r ->

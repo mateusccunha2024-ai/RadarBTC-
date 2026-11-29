@@ -465,7 +465,7 @@ private fun MoreData(s: MacroState) {
                 T("Taxa implícita nos futuros de Fed funds (CBOT)", Q.Text, 12, bold = true, wrap = true, modifier = Modifier.padding(top = 6.dp))
                 val effr = s.fed?.effr
                 s.futures.forEach { (month, r) ->
-                    KV(month, String.format(BR, "%.2f%%", r) + (effr?.let { String.format(BR, " (%+.0f bp)", (r - it) * 100) } ?: ""),
+                    KV(month, String.format(BR, "%.2f%%", r) + (effr?.let { String.format(BR, " (%+.0f bp)", Math.round((r - it) * 100).toDouble() + 0.0) } ?: ""),
                         if (effr == null) Q.Text else if (r < effr - 0.05) Q.Buy else if (r > effr + 0.05) Q.Sell else Q.Text)
                 }
             }

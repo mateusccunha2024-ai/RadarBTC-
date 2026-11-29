@@ -36,6 +36,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.Aggressor
 import com.cunhac.btcradar.engine.BookSide
 import com.cunhac.btcradar.engine.FLOW_WINDOWS
@@ -58,9 +59,9 @@ import com.cunhac.btcradar.engine.WallStatus
  */
 val VENUE_COLORS: List<Color> get() = if (Look.dark)
     listOf(Color(0xFF5AA9FF), Color(0xFFB59CFF), Color(0xFF63D2DC), Color(0xFF93A4BD), Color(0xFFE08FCB), Color(0xFFA7AEBB),
-        Color(0xFF8C96A8), Color(0xFF8C96A8), Color(0xFF7FE0A8), Color(0xFFF0B45A))
+        Color(0xFF8E9AAF), Color(0xFFC3B6E8), Color(0xFF9FDCF2), Color(0xFF7C8CFF))
 else listOf(Color(0xFF1F63C6), Color(0xFF6A4BD6), Color(0xFF0F7A85), Color(0xFF4A5B75), Color(0xFFA23E86), Color(0xFF5D6573),
-        Color(0xFF5D6573), Color(0xFF5D6573), Color(0xFF1E8A55), Color(0xFFB0741A))
+        Color(0xFF55617A), Color(0xFF7A5FB0), Color(0xFF1E7FA3), Color(0xFF3D4FD1))
 
 @Composable
 fun Th(vararg cols: Pair<String, Int>) = Row(Modifier.fillMaxWidth().padding(vertical = if (Look.compact) 1.dp else 3.dp)) {
@@ -291,13 +292,14 @@ fun FlowTab(ctx: AppContext, s: TerminalState) {
             Section("Derivativos por corretora") {
                 Column {
                     Th("FONTE" to 70, "MARK" to 90, "INDEX" to 90, "FUNDING" to 80, "OI (BTC)" to 0)
-                    CORE_VENUES.forEach { v ->
+                    // Só perpétuos: a Coinbase é à vista (sem mark, funding nem OI).
+                    OI_VENUES.forEach { v ->
                         val t = s.tickers[v]
                         Td(Triple(v.label, 70, Q.Text), Triple(px(t?.markPrice), 90, Q.Text), Triple(px(t?.indexPrice), 90, Q.Muted),
                             Triple(t?.fundingRate?.let { pct(it * 100, 4) } ?: "—", 80, Q.Text), Triple(t?.oiBtc?.let { num(it, 0) } ?: "—", 0, Q.Text))
                     }
                     Spacer(Modifier.height(4.dp))
-                    KV("OI somado (3 corretoras)", ctx.hub.totalOiBtc()?.let { btc(it, 0) } ?: "aguardando as 3 fontes")
+                    KV("OI somado (${OI_VENUES.size} corretoras)", ctx.hub.totalOiBtc()?.let { btc(it, 0) } ?: "aguardando as ${OI_VENUES.size} fontes")
                     KV("Variação do OI (${w.first})", pct(ctx.hub.oiChangePct(w.second), 3))
                     KV("Variação do preço (${w.first})", pct(ctx.hub.priceChangePct(w.second), 3))
                     Footnote("OI Binance via REST a cada 15 s (não há WebSocket de OI); Bybit e OKX por WebSocket. " +
@@ -356,7 +358,7 @@ private fun cvdTime(t: Long, f: java.time.format.DateTimeFormatter): String =
 private fun CvdChart(series: List<Pair<Long, DoubleArray>>, prices: List<Pair<Long, Double>>) {
     if (series.size < 2) { Empty("Aguardando trades para desenhar o CVD"); return }
     val tm = rememberTextMeasurer()
-    val st = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    val st = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = Fonts.mono)
     val line = Q.Line; val zero = Q.Muted; val text = Q.Text; val colors = VENUE_COLORS; val accent = Q.Accent; val panel = Q.Panel2; val bg = Q.Bg
     var hover by remember { mutableStateOf<Offset?>(null) }
     var view by remember { mutableStateOf<Pair<Long, Long>?>(null) }
@@ -472,13 +474,15 @@ private fun CvdChart(series: List<Pair<Long, DoubleArray>>, prices: List<Pair<Lo
         }
 
         val step = maxOf(1, vis.size / 1500)
-        for (vi in 0..3) {
-            val color = if (vi == 3) text else colors[vi]
+        // Uma linha por corretora principal (índice = Venue.ordinal) e, por cima, o total (-1).
+        for (vi in CORE_VENUES.map { it.ordinal } + -1) {
+            val total = vi < 0
+            val color = if (total) text else colors[vi]
             var prev: Offset? = null
             vis.forEachIndexed { i, (t, d) ->
                 if (i % step != 0 && i != vis.lastIndex) return@forEachIndexed
-                val p = Offset(x(t), y(if (vi == 3) totals[i] else d[vi]))
-                prev?.let { drawLine(color, it, p, if (vi == 3) 2f else 1.2f) }
+                val p = Offset(x(t), y(if (total) totals[i] else d[vi]))
+                prev?.let { drawLine(color, it, p, if (total) 2f else 1.2f) }
                 prev = p
             }
         }
@@ -561,13 +565,17 @@ fun LargeTradesTab(ctx: AppContext, s: TerminalState) {
     val sells = remember(s.tick, pIdx, venueIdx, ver) { ctx.hub.large.top(period, Aggressor.SELL, venue, 40) }
     val recent = remember(s.tick, ver) { ctx.hub.large.recent(150) }
     val clusters = remember(s.tick, pIdx) { ctx.hub.large.clusters(period) }
-    val minBtc = ctx.hub.large.minBtc
+    val minBtc = AppControl.nonce.let { ctx.hub.large.minBtc }
     val pl = LT_PERIODS[pIdx].first
     Column(Modifier.fillMaxSize()) {
         Controls {
             Chips("Período", LT_PERIODS.map { it.first }, pIdx) { pIdx = it }
             Chips("Corretora", listOf("Todas") + CORE_VENUES.map { it.label }, venueIdx) { venueIdx = it }
-            NumField("Mínimo (BTC)", minBtc, 60.dp) { it?.let { v -> ctx.hub.large.minBtc = v; SettingsStore.put("lt.min", v); ver++ } }
+            var auto by remember { mutableStateOf(ctx.hub.large.auto) }
+            Toggle("Mínimo automático (1% maiores)", auto) { auto = it; ctx.hub.large.auto = it; SettingsStore.put("lt.auto", it)
+                if (it) ctx.hub.large.autoThreshold()?.let { v -> ctx.hub.large.minBtc = v }; ver++ }
+            if (auto) T("Mínimo agora: ${num(minBtc, 2)} BTC", Q.Muted, 11)
+            else NumField("Mínimo (BTC)", minBtc, 60.dp) { it?.let { v -> ctx.hub.large.minBtc = v; SettingsStore.put("lt.min", v); ver++ } }
             T("Compras $pl: ${buys.size} · ${btc(buys.sumOf { it.qtyBtc })}", Q.Buy, 12, bold = true)
             T("Vendas $pl: ${sells.size} · ${btc(sells.sumOf { it.qtyBtc })}", Q.Sell, 12, bold = true)
         }

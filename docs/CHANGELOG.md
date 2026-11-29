@@ -1,9 +1,82 @@
 # Changelog
 
+## V8 — atualização 29 (2026-11-28) · Jarvis sem voz por enquanto + correções
+- **Voz do Jarvis desligada por enquanto** (`VOICE_ENABLED = false` em `JarvisCore.kt`): a voz de mordomo levava ~1 min por frase
+  num PC sem placa de vídeo e não roda no celular. Respostas só em texto; o microfone (fala → texto) continua. Botões de voz
+  ("Voz: ligada", "ouvir", "Testar a voz") ficam escondidos. Visual HUD, comandos de tela e o resto do Jarvis seguem iguais.
+- **Variação do preço** (Jarvis e telas): sem histórico cobrindo a janela não mostra mais "em 1 h"/"em 4 h" com o mesmo número;
+  o Jarvis diz "desde que o app abriu (X min)" e cita a variação de 24 h.
+- **Cérebro compartilhado**: a sincronização dava HTTP 400 (o "+" do fuso da data ia sem codificar na URL). Corrigido.
+
+## V8 — atualização 28 (2026-11-28) · Jarvis mexe no app + HUD holográfico
+- **Jarvis controla a tela** por texto ou voz, mesmo sem a IA local: "abre o livro da Binance agrupado em 100", "vai para ETFs",
+  "tema claro", "aumenta o zoom", "fonte maior", "liga as notas", "grandes negócios acima de 5 BTC", "testa o alerta",
+  "pausa os alertas por 1 hora" — vários pedidos na mesma frase com "e depois". Confirma o que fez e uma varredura holográfica
+  passa pela tela. A IA local também pode pedir a ferramenta `tela`. Nunca envia ordens (`JarvisActions.kt`).
+- **HUD holográfico do Jarvis** (ciano, só nele): núcleo animado que gira mais rápido quando pensa/ouve/fala, grade e cantos de
+  mira no painel, painel que desliza ao abrir; nos painéis do app, cantos de mira dourados discretos; preço pisca verde/vermelho
+  ao mudar; troca de aba com esmaecer curto. ⚙ › "Animações do HUD" › Movimento reduzido deixa tudo parado.
+- **Atalhos**: Ctrl+1…9 abre as abas, Ctrl+Tab / Ctrl+Shift+Tab passam de aba, Ctrl+J abre/fecha o Jarvis.
+- **Livro de ofertas**: opção "Colunas de todas as corretoras" (Bitget, Hyperliquid e Coinbase com coluna própria) e o spread
+  real ao lado do spread agrupado.
+- **Alertas**: botão "Testar alerta agora" e "Pausar 1 h" / "Retomar".
+- **Voz**: junta a voz Jarvis pelo VoiceStudio da branch v8 (mordomo britânico calmo, voz grave; desenhada, não clonada).
+- Testes novos: `JarvisActionsTest`, `VenueArraysTest` (toda lista por corretora tem posição para todas).
+- **Correções da rodada de testes**: "OI somado" nunca aparecia (exigia open interest da Coinbase, que é à vista) — agora soma só
+  os perpétuos (`OI_VENUES`); Jarvis abre a página pedida dentro da aba ("paredes de compra", "perfil de volume", "resumo");
+  Grandes negócios ganhou "Mínimo automático (1% maiores da última hora)"; Zonas ímã sem painel "Como ler" vazio;
+  textos com "3 corretoras"/"Binance, Bybit e OKX" e "contorno laranja" atualizados.
+- **Relógio do aparelho**: o app mede a diferença para a hora da Bybit (ao abrir e a cada 10 min) e corrige a latência dos livros
+  — num PC 58 s atrasado ela aparecia sempre 0 ms. Status › Desempenho mostra "Relógio do aparelho" e como acertar (`ExchangeClock`).
+- Coinbase: latência usava a hora local; agora usa o `timestamp` da Coinbase. Bybit RPI vazia mostra "sem ordens RPI agora".
+- Jarvis: "qual o open interest?" virava comando de tela ("open" em inglês) — inglês só com frase completa ("open the", "go to")
+  e, se nada for reconhecido, a pergunta segue para os dados. Ctrl+Tab rápido não pula mais abas.
+- Derivativos por corretora: só perpétuos (Coinbase é à vista).
+
+## V8 — atualização 27 (2026-11-28) · novo visual "terminal noturno âmbar"
+- **Paleta nova** (PC e celular): grafite quente no tema escuro e papel no claro, em vez de preto puro e cinza frio.
+  Acento **dourado suave** e raro (marca, aba atual, título de painel, Jarvis); avisos em laranja; compra/venda verde/vermelho.
+- **Fontes próprias embutidas**: Inter (textos) e JetBrains Mono (preços e tabelas), licença OFL (`resources/fonts`).
+  Se faltarem, o app usa a fonte do sistema.
+- **Topo limpo**: preço maior com a variação de 24 h ao lado; conexões viram bolinhas (detalhes na aba Status);
+  botões em ícones (ⓘ notas, ☾/☀ tema, ⚙ visualização). Layout geral mais compacto (mais dados por tela).
+- **Componentes**: painéis, filtros, botões, campos e etiquetas com cantos arredondados; opção escolhida agora é
+  preenchida e em tinta forte (antes: contorno laranja em todo filtro ligado). Títulos de painel com traço do acento
+  e espaçamento de letra; números com dígitos de largura fixa em todo o app.
+- **Correções**: "Resumo do livro exibido" com faixa manual mostrava "Maior BID 0,0" (contava o livro inteiro, até
+  ordens-isca perto de US$ 0); agora vale só para a faixa exibida. Juros do Fed mostravam "(-0 bp)".
+
+## V8 — atualização 26 (2026-11-28) · correção: app Windows fechava ao abrir, contagem de livros e tela Status
+- **Windows fechava sozinho ao abrir** (`Index 4 out of bounds for length 4`): o livro consolidado guardava só 4 posições,
+  mas Bitget, Hyperliquid e Coinbase entraram nele. Agora tem uma posição por corretora + RPI da Bybit (`ConsRow.RPI`).
+- **Trades da Hyperliquid e da Coinbase falhavam sempre** (`falha de parsing: Index 18 out of bounds`): o footprint
+  usava a posição da corretora no enum em vez da posição entre as corretoras principais. Corrigido (`FootprintStore.SLOT`);
+  fluxo, CVD e footprint voltam a receber essas duas corretoras.
+- **Cores das corretoras**: a lista tinha 6 cores para 10 corretoras; gráficos com Hyperliquid/Coinbase podiam fechar o app.
+- **"6/3 livros ao vivo"**: o total de livros estava fixo em 3 (cabeçalho, celular e Jarvis). Agora usa o nº real de corretoras.
+- **Status › Livros**: a 4ª linha era sempre chamada de "Bybit RPI" (hoje é a Bitget); a RPI agora tem linha própria.
+  A lista de conexões rola dentro do painel no PC, para "Livros" e o log não sumirem da tela. "Fontes" atualizado.
+- **CVD por corretora**: o gráfico só desenhava Binance, Bybit e OKX; agora desenha as 6 da legenda.
+- Testes novos: `footprint_acceptsEveryCoreVenue` e `consolidate_acceptsEveryCoreVenueAndRpi`; o teste que falhava no CI
+  (`footprint_aggregatesBySideAndStep`) volta a passar.
 ## V8 — correção (2026-11-28) · corretoras novas não derrubam mais o app
 - O Footprint, o livro consolidado e as cores dos gráficos de CVD tinham espaço só para as corretoras antigas: negócios e livros
   da Bitget, Hyperliquid e Coinbase podiam fechar o app. Corrigido e coberto pelo teste `NewVenuesTest` (verificação V8 #78:
   todas as corretoras LIVE, todos os testes passando).
+## V8 — atualização 25 (2026-11-28) · Uma voz só, português por padrão e troca de idioma por pedido
+- **Uma voz só:** saiu a lista de vozes e o seletor de motor. O Jarvis tem uma voz masculina e calma; em ⚙ › Voz aparece
+  "Voz: Jarvis · português", a velocidade e o teste.
+- **Português por padrão:** o Jarvis sempre começa falando e respondendo em português, mesmo com o app em outro idioma.
+- **Outros idiomas quando pedir:** "fale em inglês", "responda em espanhol", "speak English", "parle français"… trocam o
+  idioma das respostas, da voz e do microfone (Whisper) até pedir outro ou "volte para o português" (ou o botão
+  "Voltar ao português"). Dá para perguntar junto: "fale em inglês: como está o funding?". Inglês, espanhol, francês,
+  italiano, japonês e chinês têm voz no aparelho; alemão, russo e coreano ficam só na tela sem o VoiceStudio.
+  A IA local responde direto no idioma pedido; respostas montadas pelo app são traduzidas na hora (precisa de internet).
+- **VoiceStudio automático (Windows, opcional):** com o VoiceStudio (github.com/debpalash/voicestudio) aberto no mesmo PC,
+  o Jarvis usa ele sozinho, com a mesma voz em todos os idiomas: mordomo britânico, calmo, de voz grave (etiquetas
+  "male, middle-aged, low pitch, british accent" e semente fixa; não é cópia da voz do ator). Fechado, usa a voz do
+  aparelho. Gera a próxima frase enquanto a atual toca. O VoiceStudio é instalado à parte (AGPL-3.0; modelo OmniVoice
+  só para uso não comercial).
 
 ## V8 — atualização 24 (2026-11-28) · economia de bateria automática (Android)
 - **Liga sozinha** com o app em segundo plano, bateria em 20% ou menos (fora da tomada) ou economia de energia do Android ligada:

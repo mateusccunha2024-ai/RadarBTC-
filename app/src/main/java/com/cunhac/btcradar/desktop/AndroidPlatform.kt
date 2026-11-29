@@ -28,6 +28,19 @@ import java.util.Date
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
+/**
+ * Fonte embutida (resources/fonts, vai no APK como recurso Java): copiada uma vez para o cache e lida como arquivo.
+ * null se faltar — o app cai na fonte do sistema.
+ */
+fun loadFont(file: String, weight: androidx.compose.ui.text.font.FontWeight): androidx.compose.ui.text.font.Font? = runCatching {
+    val f = File(Platform.app.cacheDir, "fonts/$file")
+    if (!f.exists() || f.length() == 0L) {
+        f.parentFile?.mkdirs()
+        Platform::class.java.getResourceAsStream("/fonts/$file")!!.use { input -> f.outputStream().use { input.copyTo(it) } }
+    }
+    androidx.compose.ui.text.font.Font(f, weight)
+}.getOrNull()
+
 /** Versão Android das peças de plataforma usadas pelo terminal comum. */
 object Platform {
     lateinit var app: Context
