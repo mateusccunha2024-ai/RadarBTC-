@@ -45,8 +45,8 @@ object JarvisLocalTeacher {
     }
 
     /**
-     * Faz uma rodada curta de curadoria. O retorno é só a quantidade de buscas colocadas na fila;
-     * nenhum texto do modelo é exibido ou usado diretamente numa resposta ao usuário.
+     * Executa curadoria; somente consultas curtas filtradas são colocadas na fila de pesquisa.
+     * O texto produzido pelo modelo nunca é exibido nem usado diretamente em respostas ao usuário.
      */
     suspend fun planResearch(): Int = withContext(Dispatchers.IO) {
         if (!enabled) { state = State.OFF; return@withContext 0 }
@@ -88,13 +88,13 @@ object JarvisLocalTeacher {
             }
             val answer = Net.parse(raw).jsonObject["message"]?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
             val queries = answer.lineSequence().mapNotNull { line ->
-                val text = line.substringAfter("BUSCA:", "").trim()
-                text.takeIf {
+                val query = line.substringAfter("BUSCA:", "").trim()
+                query.takeIf {
                     it.length in 4..100 &&
                         it.all { c -> c.isLetterOrDigit() || c.isWhitespace() || c in ".,:-+&/'()" } &&
                         !it.contains("http", ignoreCase = true)
                 }
-            }.distinct().take(3)
+            }.distinct().take(3).toList()
             queries.forEach { JarvisResearch.enqueue(it) }
             lastAdded = queries.size
             lastMs = System.currentTimeMillis()
