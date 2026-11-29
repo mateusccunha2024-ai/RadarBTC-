@@ -167,17 +167,6 @@ object JarvisBrainModel {
                 eval?.let { "nota ${it.score}" } ?: JarvisEval.history.lastOrNull()?.let { "nota $it" } ?: "ainda não fez a prova",
                 "Uma prova fixa que mede se ele entende o pedido, acha os dados e não inventa números. Serve para conferir cada melhoria.",
                 listOfNotNull(eval?.let { "Roteamento certo" to "${it.routing} / ${it.total}" }, eval?.let { "Perguntas com dados" to "${it.answered} / ${it.total}" })),
-            BrainRegion("nuvem", "Nuvem", "cérebro na nuvem", 0.93f, 0.10f,
-                when (CloudBrain.state) {
-                    CloudBrain.State.ON -> SkillState.ACTIVE; CloudBrain.State.CONNECTING -> SkillState.WORKING
-                    CloudBrain.State.ERROR -> SkillState.ERROR; CloudBrain.State.OFF -> if (CloudBrain.configured) SkillState.ACTIVE else SkillState.OFF
-                },
-                when (CloudBrain.state) {
-                    CloudBrain.State.ON -> "conectado"; CloudBrain.State.CONNECTING -> "sincronizando…"
-                    CloudBrain.State.ERROR -> CloudBrain.error ?: "erro"; CloudBrain.State.OFF -> if (CloudBrain.configured) "pronto" else "não configurado"
-                },
-                "Guarda uma cópia da memória, do placar e das avaliações deste aparelho e traz habilidades do catálogo.",
-                emptyList()),
         )
     }
 }
