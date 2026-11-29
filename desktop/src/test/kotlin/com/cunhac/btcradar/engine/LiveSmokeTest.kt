@@ -16,7 +16,7 @@ class LiveSmokeTest {
         Thread.sleep(60_000)
         val s = hub.stateFlow.value
         val sb = StringBuilder("## Teste ao vivo (60 s, dados reais)\n\n")
-        sb.append("Preço consolidado: ${s.price}\n\nFontes LIVE (conexão + livro válido): ${s.liveCount()}/3\n\n")
+        sb.append("Preço consolidado: ${s.price}\n\nFontes LIVE (conexão + livro válido): ${s.liveCount()}/${CORE_VENUES.size}\n\n")
         sb.append("| Corretora | Livro válido | Níveis bid/ask | Latência ms | Ressincs | Nota |\n|---|---|---|---|---|---|\n")
         for ((v, b) in s.books) sb.append("| ${v.label} | ${b.valid} | ${b.bidLevels}/${b.askLevels} | ${b.latencyMs} | ${b.resyncs} | ${b.note} |\n")
         s.rpi?.let { sb.append("| Bybit RPI | ${it.valid} | ${it.bidLevels}/${it.askLevels} | ${it.latencyMs} | ${it.resyncs} | ${it.note} |\n") }

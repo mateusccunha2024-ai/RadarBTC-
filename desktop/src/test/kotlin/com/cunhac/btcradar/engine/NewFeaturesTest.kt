@@ -79,7 +79,7 @@ class NewFeaturesTest {
         val rpi = BookView(Venue.BYBIT, true, listOf(Level(100.0, 0.5)), emptyList(), 1, 0, 0, 0, 0, 0, "")
         val b = Consolidate.build(views, rpi, 0.0, 10, 0.0, CORE_VENUES.toSet(), true)
         assertEquals(CORE_VENUES.size + 0.5, b.bids.single().total, 1e-9)
-        assertEquals(0.5, b.bids.single().byVenue[ConsRow.RPI], 1e-9)
+        assertEquals(0.5, b.bids.single().byVenue[RPI_IDX], 1e-9)
         assertEquals(1.0, b.bids.single().byVenue[Venue.COINBASE.ordinal], 1e-9)
     }
 
