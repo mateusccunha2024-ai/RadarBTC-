@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.FootCandle
 import com.cunhac.btcradar.engine.TerminalState
@@ -111,8 +112,8 @@ fun FootprintTab(ctx: AppContext, s: TerminalState) {
             }
         })
         Footnote("Cada célula mostra venda agressora × compra agressora naquela faixa de preço. Fundo verde = compradores dominaram a faixa; vermelho = vendedores. " +
-            "Número em destaque = desequilíbrio diagonal (um lado ≥ 3× o outro). Contorno laranja = POC da vela. " +
-            "Área de valor = faixas com 70% do volume. Trades de Binance, Bybit e OKX, guardados por 24 h em faixas de US$ 5.")
+            "Número em destaque = desequilíbrio diagonal (um lado ≥ 3× o outro). Contorno dourado = POC da vela. " +
+            "Área de valor = faixas com 70% do volume. Trades das corretoras principais (" + CORE_VENUES.joinToString(", ") { it.label } + "), guardados por 24 h em faixas de US$ 5.")
     }
 }
 

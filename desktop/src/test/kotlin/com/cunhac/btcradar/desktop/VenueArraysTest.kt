@@ -1,6 +1,7 @@
 package com.cunhac.btcradar.desktop
 
 import com.cunhac.btcradar.engine.CORE_VENUES
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.Venue
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,5 +20,11 @@ class VenueArraysTest {
     @Test fun orderflowShortLabelsCoverCoreVenues() {
         // Colunas do livro: toda corretora principal precisa de sigla (senão a coluna mostra o nome inteiro e corta).
         assertTrue(CORE_VENUES.all { it.label.isNotBlank() })
+    }
+
+    @Test fun openInterestTotalIgnoresSpotVenues() {
+        // Coinbase é à vista (sem open interest): se entrasse na soma, o "OI somado" nunca apareceria.
+        assertTrue(Venue.COINBASE !in OI_VENUES)
+        assertTrue(OI_VENUES.all { !it.spot } && OI_VENUES.isNotEmpty())
     }
 }

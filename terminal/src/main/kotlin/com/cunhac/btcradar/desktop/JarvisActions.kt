@@ -25,6 +25,17 @@ object AppControl {
     var currentTab: String = ""
     var jarvisToggle by mutableIntStateOf(0); private set
 
+    /** Frase do último pedido (sem acento): os painéis com páginas abrem a página cujo título aparece nela. Vale por 3 s. */
+    var pageHint: String? = null; private set
+    var pageHintAt by mutableLongStateOf(0L); private set
+    fun hintPage(q: String) { pageHint = q; pageHintAt = System.currentTimeMillis() }
+    /** Índice da página pedida entre [titles] (títulos das páginas), ou null. */
+    fun pageFor(titles: List<String>): Int? {
+        val h = pageHint ?: return null
+        if (System.currentTimeMillis() - pageHintAt > 3_000) return null
+        return titles.indexOfFirst { t -> t.split(" · ").any { p -> p.isNotBlank() && " ${JarvisText.fold(p)} " in h } }.takeIf { it >= 0 }
+    }
+
     fun open(tabId: String) { tab = tabId; acted() }
     /** Próxima (+1) ou anterior (−1) aba visível, em volta. */
     fun step(d: Int) {
@@ -86,6 +97,7 @@ object JarvisActions {
     /** Executa os pedidos da frase; null se não for comando (aí a pergunta segue para os dados). */
     fun handle(ctx: AppContext?, q: String): Result? {
         if (!isCommand(q)) return null
+        AppControl.hintPage(norm(q))
         val done = ArrayList<String>()
         // "abre o livro da binance e depois vai para etfs" → partes independentes
         val parts = norm(q).split(Regex(" (e depois|depois|e entao|entao|and then|then|;) | e (?=(abre|abra|mostra|vai|muda|troca|coloca|liga|desliga|ativa|aumenta|diminui|testa|tema|modo|agrupa|filtra) )"))

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.BookSide
 import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.LiqSide
@@ -138,7 +139,7 @@ object JarvisFacts {
         val t = if (topics.isEmpty() || Topic.SUMMARY in topics) topics + setOf(Topic.PRICE, Topic.FLOW, Topic.LIQ, Topic.MACRO) else topics
         val s = ctx.hub.stateFlow.value
         val hub = ctx.hub
-        val src = "Radar BTC (Binance, Bybit, OKX)"
+        val src = "Radar BTC (" + CORE_VENUES.joinToString(", ") { it.label } + ")"
         if (Topic.PRICE in t) {
             s.price?.let { out += Fact("Preço do BTC agora: US$ ${px(it)}", src) }
             listOf(300_000L to "5 min", 3_600_000L to "1 h", 14_400_000L to "4 h").forEach { (w, l) ->
@@ -146,7 +147,7 @@ object JarvisFacts {
             }
         }
         if (Topic.DERIV in t || Topic.PRICE in t) {
-            hub.totalOiBtc()?.let { out += Fact("Open interest somado (3 corretoras): ${btc(it, 0)}", src) }
+            hub.totalOiBtc()?.let { out += Fact("Open interest somado (${OI_VENUES.size} corretoras): ${btc(it, 0)}", src) }
             hub.oiChangePct(3_600_000L)?.let { out += Fact("Variação do open interest em 1 h: ${pct(it)}", src) }
             s.tickers.forEach { (v, tk) -> tk.fundingRate?.let { out += Fact("Funding ${v.label}: ${String.format(BR, "%+.4f%%", it * 100)}", v.label) } }
         }

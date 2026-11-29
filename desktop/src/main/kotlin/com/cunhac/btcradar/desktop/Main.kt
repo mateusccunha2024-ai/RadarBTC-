@@ -63,7 +63,7 @@ private fun loadSettings(hub: Hub) {
     hub.walls.rangePct = SettingsStore.d("w.range", 5.0)
     hub.liqThresholds.large = SettingsStore.d("lq.large", 1.0)
     hub.liqThresholds.extreme = SettingsStore.d("lq.extreme", 5.0)
-    hub.large.minBtc = SettingsStore.d("lt.min", 2.0)
+    hub.large.minBtc = SettingsStore.d("lt.min", 2.0); hub.large.auto = SettingsStore.b("lt.auto", false)
     hub.refreshMs = SettingsStore.i("ui.refresh", 1_500).toLong().coerceIn(500L, 3_000L)
 }
 

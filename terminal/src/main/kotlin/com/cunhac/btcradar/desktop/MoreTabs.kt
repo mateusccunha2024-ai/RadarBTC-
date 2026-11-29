@@ -45,6 +45,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.AlertKind
 import com.cunhac.btcradar.engine.Analytics
 import com.cunhac.btcradar.engine.CORE_VENUES
@@ -120,7 +121,7 @@ fun CorrelationTab(ctx: AppContext, s: TerminalState) {
                 }
             }
             Footnote("Correlação com menos de 8 minutos de dados aparece como \"sem dados\". |r| ≥ 0,7 forte, ≥ 0,4 moderada, ≥ 0,2 fraca. " +
-                "OI somado só conta quando Binance, Bybit e OKX reportaram. Liquidações = 6 corretoras (positivo = mais shorts liquidados).")
+                "OI somado só conta quando todas as corretoras de perpétuos (" + OI_VENUES.joinToString(", ") { it.label } + ") reportaram. Liquidações = 6 corretoras (positivo = mais shorts liquidados).")
         }
     })
 }

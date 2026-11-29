@@ -248,7 +248,8 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
 
     /** OI somado só quando as três corretoras reportaram (evita saltos artificiais). */
     fun totalOiBtc(): Double? {
-        val ois = CORE_VENUES.map { tickers[it]?.oiBtc }
+        // Só perpétuos: a Coinbase é à vista e não tem open interest (antes o total nunca fechava).
+        val ois = OI_VENUES.map { tickers[it]?.oiBtc }
         return if (ois.all { it != null }) ois.sumOf { it!! } else null
     }
 

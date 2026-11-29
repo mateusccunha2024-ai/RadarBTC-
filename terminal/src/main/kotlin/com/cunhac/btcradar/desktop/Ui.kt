@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -257,6 +258,8 @@ fun Panes(modifier: Modifier = Modifier, vararg panes: Pane) {
             return
         }
         var sel by remember(key) { mutableIntStateOf(SettingsStore.i(key + ".m", 0).coerceIn(0, panes.size - 1)) }
+        // Pedido do Jarvis ("paredes de compra", "resumo"…) escolhe a página.
+        LaunchedEffect(AppControl.pageHintAt) { AppControl.pageFor(panes.map { it.title })?.let { sel = it; SettingsStore.put(key + ".m", it) } }
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
             PageBar(panes.map { it.title }, sel) { sel = it; SettingsStore.put(key + ".m", it) }
             val p = panes[sel]
@@ -281,6 +284,7 @@ fun Panes(modifier: Modifier = Modifier, vararg panes: Pane) {
         else {
             val sig = key + "." + pages.size
             var sel by remember(sig) { mutableIntStateOf(SettingsStore.i(sig, 0).coerceIn(0, pages.size - 1)) }
+            LaunchedEffect(AppControl.pageHintAt) { AppControl.pageFor(pages.map { pg -> pg.joinToString(" · ") { panes[it].title } })?.let { sel = it; SettingsStore.put(sig, it) } }
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                 PageBar(pages.map { pg -> pg.joinToString(" · ") { panes[it].title } }, sel) { sel = it; SettingsStore.put(sig, it) }
                 val pg = pages[sel]

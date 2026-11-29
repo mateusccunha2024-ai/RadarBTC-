@@ -14,6 +14,10 @@
 - **Alertas**: botão "Testar alerta agora" e "Pausar 1 h" / "Retomar".
 - **Voz**: junta a voz Jarvis pelo VoiceStudio da branch v8 (mordomo britânico calmo, voz grave; desenhada, não clonada).
 - Testes novos: `JarvisActionsTest`, `VenueArraysTest` (toda lista por corretora tem posição para todas).
+- **Correções da rodada de testes**: "OI somado" nunca aparecia (exigia open interest da Coinbase, que é à vista) — agora soma só
+  os perpétuos (`OI_VENUES`); Jarvis abre a página pedida dentro da aba ("paredes de compra", "perfil de volume", "resumo");
+  Grandes negócios ganhou "Mínimo automático (1% maiores da última hora)"; Zonas ímã sem painel "Como ler" vazio;
+  textos com "3 corretoras"/"Binance, Bybit e OKX" e "contorno laranja" atualizados.
 
 ## V8 — atualização 27 (2026-11-28) · novo visual "terminal noturno âmbar"
 - **Paleta nova** (PC e celular): grafite quente no tema escuro e papel no claro, em vez de preto puro e cinza frio.

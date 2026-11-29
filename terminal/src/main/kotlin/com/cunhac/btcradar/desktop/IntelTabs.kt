@@ -36,6 +36,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
+import com.cunhac.btcradar.engine.OI_VENUES
 import com.cunhac.btcradar.engine.Aggressor
 import com.cunhac.btcradar.engine.BookSide
 import com.cunhac.btcradar.engine.FLOW_WINDOWS
@@ -297,7 +298,7 @@ fun FlowTab(ctx: AppContext, s: TerminalState) {
                             Triple(t?.fundingRate?.let { pct(it * 100, 4) } ?: "—", 80, Q.Text), Triple(t?.oiBtc?.let { num(it, 0) } ?: "—", 0, Q.Text))
                     }
                     Spacer(Modifier.height(4.dp))
-                    KV("OI somado (3 corretoras)", ctx.hub.totalOiBtc()?.let { btc(it, 0) } ?: "aguardando as 3 fontes")
+                    KV("OI somado (${OI_VENUES.size} corretoras)", ctx.hub.totalOiBtc()?.let { btc(it, 0) } ?: "aguardando as ${OI_VENUES.size} fontes")
                     KV("Variação do OI (${w.first})", pct(ctx.hub.oiChangePct(w.second), 3))
                     KV("Variação do preço (${w.first})", pct(ctx.hub.priceChangePct(w.second), 3))
                     Footnote("OI Binance via REST a cada 15 s (não há WebSocket de OI); Bybit e OKX por WebSocket. " +
@@ -569,7 +570,11 @@ fun LargeTradesTab(ctx: AppContext, s: TerminalState) {
         Controls {
             Chips("Período", LT_PERIODS.map { it.first }, pIdx) { pIdx = it }
             Chips("Corretora", listOf("Todas") + CORE_VENUES.map { it.label }, venueIdx) { venueIdx = it }
-            NumField("Mínimo (BTC)", minBtc, 60.dp) { it?.let { v -> ctx.hub.large.minBtc = v; SettingsStore.put("lt.min", v); ver++ } }
+            var auto by remember { mutableStateOf(ctx.hub.large.auto) }
+            Toggle("Mínimo automático (1% maiores)", auto) { auto = it; ctx.hub.large.auto = it; SettingsStore.put("lt.auto", it)
+                if (it) ctx.hub.large.autoThreshold()?.let { v -> ctx.hub.large.minBtc = v }; ver++ }
+            if (auto) T("Mínimo agora: ${num(minBtc, 2)} BTC", Q.Muted, 11)
+            else NumField("Mínimo (BTC)", minBtc, 60.dp) { it?.let { v -> ctx.hub.large.minBtc = v; SettingsStore.put("lt.min", v); ver++ } }
             T("Compras $pl: ${buys.size} · ${btc(buys.sumOf { it.qtyBtc })}", Q.Buy, 12, bold = true)
             T("Vendas $pl: ${sells.size} · ${btc(sells.sumOf { it.qtyBtc })}", Q.Sell, 12, bold = true)
         }
