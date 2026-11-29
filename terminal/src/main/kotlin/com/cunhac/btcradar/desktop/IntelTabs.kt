@@ -356,7 +356,7 @@ private fun cvdTime(t: Long, f: java.time.format.DateTimeFormatter): String =
 private fun CvdChart(series: List<Pair<Long, DoubleArray>>, prices: List<Pair<Long, Double>>) {
     if (series.size < 2) { Empty("Aguardando trades para desenhar o CVD"); return }
     val tm = rememberTextMeasurer()
-    val st = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    val st = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = Fonts.mono)
     val line = Q.Line; val zero = Q.Muted; val text = Q.Text; val colors = VENUE_COLORS; val accent = Q.Accent; val panel = Q.Panel2; val bg = Q.Bg
     var hover by remember { mutableStateOf<Offset?>(null) }
     var view by remember { mutableStateOf<Pair<Long, Long>?>(null) }

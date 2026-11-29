@@ -21,6 +21,12 @@ fun argbImage(width: Int, height: Int, argb: IntArray): ImageBitmap {
     return Image.makeRaster(ImageInfo.makeN32(width, height, ColorAlphaType.PREMUL), bytes, width * 4).toComposeImageBitmap()
 }
 
+/** Fonte embutida em resources/fonts (Inter, JetBrains Mono); null se faltar — o app cai na fonte do sistema. */
+fun loadFont(file: String, weight: androidx.compose.ui.text.font.FontWeight): androidx.compose.ui.text.font.Font? = runCatching {
+    val bytes = Platform::class.java.getResourceAsStream("/fonts/$file")!!.use { it.readBytes() }
+    androidx.compose.ui.text.platform.Font(file, bytes, weight)
+}.getOrNull()
+
 /** Uso de recursos do processo (aba STATUS). */
 fun processStats(): List<Pair<String, String>> {
     val rt = Runtime.getRuntime()

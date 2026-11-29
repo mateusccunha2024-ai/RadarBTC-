@@ -133,8 +133,8 @@ private fun FootprintChart(candles: List<FootCandle>, step: Double, price: Doubl
         val fs = (rowH * 0.62f).coerceIn(8.sp.toPx(), 12.sp.toPx())
         // Números só quando cabem: "00,00 × 00,00" em fonte monoespaçada.
         val showText = rowH >= 11.sp.toPx() && colW >= fs * 0.62f * 11 + 24f
-        val cellStyle = TextStyle(color = text, fontSize = fs.toSp(), fontFamily = FontFamily.Monospace)
-        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        val cellStyle = TextStyle(color = text, fontSize = fs.toSp(), fontFamily = Fonts.mono)
+        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = Fonts.mono)
         fun y(p: Double) = headH + ((hi - p) / (hi - lo) * h).toFloat()
         fun f(v: Double) = if (v <= 0) "0" else if (v < 10) String.format(BR, "%.2f", v) else String.format(BR, "%.0f", v)
         val tf = SimpleDateFormat("HH:mm")
@@ -206,7 +206,7 @@ private fun ProfileChart(p: VolumeProfile, price: Double?, modifier: Modifier) {
         val w = size.width - axisW
         val rh = size.height / (rows.size).coerceAtLeast(1)
         val mx = rows.maxOf { it.total }.coerceAtLeast(1e-9)
-        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        val axis = TextStyle(color = muted, fontSize = 10.sp, fontFamily = Fonts.mono)
         // Faixa do topo começa em y = 0: o perfil nunca desenha por cima do título.
         fun y(p: Double) = ((hi + step - p) / (hi - lo + step) * size.height).toFloat()
         rows.forEach { r ->

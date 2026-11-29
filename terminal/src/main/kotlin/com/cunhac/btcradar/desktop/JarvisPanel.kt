@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -60,9 +61,9 @@ import kotlin.math.min
 /** Botão da barra do topo que abre/fecha o assistente. */
 @Composable
 fun JarvisButton(open: Boolean, short: Boolean = false, onClick: () -> Unit) = Tap(onClick) {
-    Row(Modifier.background(if (open) Q.Accent else Q.Panel2).border(1.dp, Q.Accent)
+    Row(Modifier.background(if (open) Q.Accent else Q.Panel2, Shapes.control).border(1.dp, Q.Accent, Shapes.control)
         .padding(horizontal = if (compact) 12.dp else 10.dp, vertical = if (compact) 8.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).background(if (open) Q.Bg else Q.Accent))
+        Box(Modifier.size(7.dp).background(if (open) Q.Bg else Q.Accent, RoundedCornerShape(50)))
         Spacer(Modifier.width(6.dp))
         T(if (short) "Jarvis" else "Jarvis · IA", if (open) Q.Bg else Q.Accent, 12, bold = true, tr = false)
     }

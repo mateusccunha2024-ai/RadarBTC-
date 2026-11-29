@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,8 +91,8 @@ object Q {
     /** LONG e SHORT usam as cores de compra e venda em TODO o app (inclui a opção para daltonismo). */
     val LiqLong get() = Buy
     val LiqShort get() = Sell
-    val Accent get() = c(0xFFF7931A, 0xFFB35F00)
-    val Warn get() = c(0xFFE6B64A, 0xFF8A6500)
+    val Accent get() = c(0xFFD8A84E, 0xFF8F6514)
+    val Warn get() = c(0xFFF0883E, 0xFFAE4F0A)
     /** Escala de calor (Magnet Zones): do vermelho apagado ao vermelho vivo. */
     val HeatLow get() = c(0xFF3A1014, 0xFFFBE1E4)
     val HeatHigh get() = c(0xFFFF4552, 0xFFC4202B)
@@ -106,8 +107,21 @@ object Shapes {
     val tag = RoundedCornerShape(4.dp)
 }
 
+/**
+ * Dupla tipográfica embutida no app: Inter (texto) e JetBrains Mono (preços e números em tabela), ambas OFL
+ * (licenças em resources/fonts). Se um arquivo faltar, usa a fonte do sistema.
+ */
+object Fonts {
+    private fun family(vararg files: Pair<String, FontWeight>, fallback: FontFamily): FontFamily {
+        val fonts = files.mapNotNull { (f, w) -> loadFont(f, w) }
+        return if (fonts.size == files.size) FontFamily(fonts) else fallback
+    }
+    val ui: FontFamily by lazy { family("Inter-Regular.ttf" to FontWeight.Normal, "Inter-SemiBold.ttf" to FontWeight.SemiBold, fallback = FontFamily.Default) }
+    val mono: FontFamily by lazy { family("JetBrainsMono-Regular.ttf" to FontWeight.Normal, "JetBrainsMono-SemiBold.ttf" to FontWeight.SemiBold, fallback = FontFamily.Monospace) }
+}
+
 /** Números alinhados em coluna (dígitos de largura fixa) em todo texto do app. */
-private val TabularNums = TextStyle(fontFeatureSettings = "tnum")
+private val TabularNums: TextStyle get() = TextStyle(fontFeatureSettings = "tnum", fontFamily = Fonts.ui)
 
 /** Tamanho da interface (Ctrl + / Ctrl - / Ctrl 0), salvo entre sessões. */
 object UiScale {
@@ -135,7 +149,10 @@ val Dp.f: Dp get() = this * UiScale.font
 
 /** Formato de números: segue o idioma do app (I18n). */
 val BR: Locale get() = com.cunhac.btcradar.engine.NumLocale.current
-val mono: TextStyle get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Q.Text)
+/** JetBrains Mono é ~9% mais larga que a mono do sistema: aperta o espaçamento para as colunas fixas das tabelas caberem. */
+val MONO_TRACK = (-0.05).em
+
+val mono: TextStyle get() = TextStyle(fontFamily = Fonts.mono, fontSize = 13.sp, letterSpacing = MONO_TRACK, color = Q.Text)
 fun btc(v: Double, d: Int = 2) = String.format(BR, "%,.${d}f BTC", v)
 fun num(v: Double, d: Int = 2) = String.format(BR, "%,.${d}f", v)
 /** Quantidade de livro: valores menores que 0,001 BTC aparecem como <0,001 em vez de 0,000. */
@@ -183,9 +200,9 @@ fun readable(size: Int, monoFont: Boolean = false) = when {
 fun T(text: String, color: Color = Q.Text, size: Int = 12, bold: Boolean = false, monoFont: Boolean = false,
       modifier: Modifier = Modifier, wrap: Boolean = false, align: TextAlign? = null, tr: Boolean = true) {
     val fs = readable(size, monoFont)
-    Text(if (tr) L(text) else text, style = TabularNums, color = color, fontSize = fs.sp, lineHeight = (fs + 4).sp,
+    Text(if (tr) L(text) else text, style = TabularNums, color = color, fontSize = fs.sp, lineHeight = (fs + 3).sp,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-        fontFamily = if (monoFont) FontFamily.Monospace else FontFamily.Default, modifier = modifier,
+        fontFamily = if (monoFont) Fonts.mono else Fonts.ui, letterSpacing = if (monoFont) MONO_TRACK else TextUnit.Unspecified, modifier = modifier,
         maxLines = if (wrap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis, softWrap = wrap, textAlign = align)
 }
 
@@ -303,7 +320,7 @@ fun ColumnScope.grow(weight: Float = 1f, mobile: Dp? = null): Modifier =
  */
 @Composable
 fun Section(title: String, modifier: Modifier = Modifier, minWidth: Dp? = null, content: @Composable () -> Unit) {
-    Column(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(if (Look.compact) 8.dp else 12.dp)) {
+    Column(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(if (Look.compact) 6.dp else 9.dp)) {
         // Título de painel = único texto em caixa alta; o resto da tela usa caixa normal.
         // Pequeno, espaçado (0,08 em) e com um traço do acento: marca o painel sem competir com os dados.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -311,8 +328,8 @@ fun Section(title: String, modifier: Modifier = Modifier, minWidth: Dp? = null, 
             Text(L(title).uppercase(BR), color = Q.Muted, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.08.em, modifier = Modifier.padding(start = 7.dp))
         }
-        if (minWidth == null) Box(Modifier.padding(top = 8.dp)) { content() }
-        else BoxWithConstraints(Modifier.padding(top = 8.dp)) {
+        if (minWidth == null) Box(Modifier.padding(top = 6.dp)) { content() }
+        else BoxWithConstraints(Modifier.padding(top = 6.dp)) {
             val visible = maxWidth
             val minWidth = minWidth.f
             if (visible >= minWidth) content()
@@ -343,7 +360,7 @@ fun MoreFilters(summary: String, content: @Composable () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Controls(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    FlowRow(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp),
+    FlowRow(modifier.background(Q.Panel, Shapes.panel).border(1.dp, Q.Line, Shapes.panel).padding(horizontal = 9.dp, vertical = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }
 
@@ -395,7 +412,7 @@ private fun ChipItem(s: String, on: Boolean, tr: Boolean = true, onClick: () -> 
         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.background(if (on) Q.Raised else Color.Transparent, Shapes.control)
             .border(1.dp, if (on) Q.LineStrong else Q.Line, Shapes.control)
-            .padding(horizontal = if (compact) 11.dp else 9.dp, vertical = if (compact) 8.dp else 4.dp))
+            .padding(horizontal = if (compact) 11.dp else 7.dp, vertical = if (compact) 8.dp else 3.dp))
 }
 
 /** Grupo de opções; quebra linha sozinho quando não cabe (celular). */
@@ -403,7 +420,7 @@ private fun ChipItem(s: String, on: Boolean, tr: Boolean = true, onClick: () -> 
 @Composable
 fun Chips(label: String?, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = compact
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(if (c) 2.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(if (c) 0.dp else 4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(if (c) 2.dp else 3.dp), verticalArrangement = Arrangement.spacedBy(if (c) 0.dp else 3.dp)) {
         if (label != null) {
             if (c) Box(Modifier.heightIn(min = 48.dp).padding(end = 4.dp), contentAlignment = Alignment.CenterStart) { T(label, Q.Muted, 11) }
             else T(label, Q.Muted, 11, modifier = Modifier.padding(end = 2.dp, top = 4.dp))

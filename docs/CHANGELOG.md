@@ -2,7 +2,11 @@
 
 ## V8 — atualização 26 (2026-11-28) · novo visual "terminal noturno âmbar"
 - **Paleta nova** (PC e celular): grafite quente no tema escuro e papel no claro, em vez de preto puro e cinza frio.
-  O laranja do Bitcoin vira acento raro (marca, aba atual, título de painel, Jarvis); compra/venda continuam verde/vermelho.
+  Acento **dourado suave** e raro (marca, aba atual, título de painel, Jarvis); avisos em laranja; compra/venda verde/vermelho.
+- **Fontes próprias embutidas**: Inter (textos) e JetBrains Mono (preços e tabelas), licença OFL (`resources/fonts`).
+  Se faltarem, o app usa a fonte do sistema.
+- **Topo limpo**: preço maior com a variação de 24 h ao lado; conexões viram bolinhas (detalhes na aba Status);
+  botões em ícones (ⓘ notas, ☾/☀ tema, ⚙ visualização). Layout geral mais compacto (mais dados por tela).
 - **Componentes**: painéis, filtros, botões, campos e etiquetas com cantos arredondados; opção escolhida agora é
   preenchida e em tinta forte (antes: contorno laranja em todo filtro ligado). Títulos de painel com traço do acento
   e espaçamento de letra; números com dígitos de largura fixa em todo o app.

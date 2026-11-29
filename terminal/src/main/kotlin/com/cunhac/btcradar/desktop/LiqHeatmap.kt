@@ -154,7 +154,7 @@ fun LiqHeatmapPanel(ctx: AppContext, s: TerminalState, modifier: Modifier, expan
         if (d != null && showReal) ctx.db.liquidations(d.t0, System.currentTimeMillis(), if (venueIdx == 0) Venue.entries.toSet() else venues) else emptyList()
     }
     val tm = rememberTextMeasurer()
-    val axis = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    val axis = TextStyle(color = Q.Muted, fontSize = 10.sp, fontFamily = Fonts.mono)
 
     Panes(modifier, Pane(1f, null, "Mapa", 520.dp) { hm ->
         Section(HEAT_MODES[mode] + " · estimado (modelo V8) · " + (venueSel?.label ?: HEAT_VENUES.joinToString(" + ") { it.label }),

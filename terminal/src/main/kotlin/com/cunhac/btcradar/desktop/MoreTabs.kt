@@ -170,7 +170,7 @@ private fun CorrelationChart(b: List<FlowBucket>, modifier: Modifier) {
         val bandH = (size.height - gap * 3 - 16f * u) / 4
         val cw = w / b.size
         val st = TextStyle(color = muted, fontSize = 10.sp)
-        val vst = TextStyle(color = text, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        val vst = TextStyle(color = text, fontSize = 11.sp, fontFamily = Fonts.mono)
         fun band(i: Int) = i * (bandH + gap)
         fun bars(top: Float, vals: List<Double?>, pos: Color, neg: Color) {
             val mx = vals.maxOfOrNull { abs(it ?: 0.0) }?.takeIf { it > 0 } ?: 1.0
@@ -315,7 +315,7 @@ private fun WallScatter(ev: List<WallRecord>, period: Long, price: Double?, modi
         val hi = (ev.maxOf { it.price } * 1.001).let { p -> price?.let { maxOf(p, it) } ?: p }
         fun x(t: Long) = ((t - t0).toFloat() / period) * w
         fun y(p: Double) = (h - (p - lo) / (hi - lo) * h).toFloat()
-        val st = TextStyle(color = muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        val st = TextStyle(color = muted, fontSize = 10.sp, fontFamily = Fonts.mono)
         for (k in 0..5) { val p = lo + (hi - lo) * k / 5; drawLine(line, Offset(0f, y(p)), Offset(w, y(p)), 0.6f) }
         val mx = ev.maxOf { it.peak }
         ev.asReversed().forEach { e ->

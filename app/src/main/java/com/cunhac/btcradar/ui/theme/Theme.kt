@@ -17,7 +17,7 @@ object C {
     val Muted = Color(0xFF9C958C)
     val Up = Color(0xFF22C38E)      // compra / short liquidado / entrada no ETF
     val Down = Color(0xFFF0525C)    // venda / long liquidado / saída do ETF
-    val Accent = Color(0xFFF7931A)  // laranja Bitcoin, só para destaque
+    val Accent = Color(0xFFD8A84E)  // dourado suave, só para destaque
 }
 
 val Mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = C.Text)
