@@ -1,5 +1,13 @@
 # Changelog
 
+## V8 — atualização 29 (2026-11-28) · Jarvis sem voz por enquanto + correções
+- **Voz do Jarvis desligada por enquanto** (`VOICE_ENABLED = false` em `JarvisCore.kt`): a voz de mordomo levava ~1 min por frase
+  num PC sem placa de vídeo e não roda no celular. Respostas só em texto; o microfone (fala → texto) continua. Botões de voz
+  ("Voz: ligada", "ouvir", "Testar a voz") ficam escondidos. Visual HUD, comandos de tela e o resto do Jarvis seguem iguais.
+- **Variação do preço** (Jarvis e telas): sem histórico cobrindo a janela não mostra mais "em 1 h"/"em 4 h" com o mesmo número;
+  o Jarvis diz "desde que o app abriu (X min)" e cita a variação de 24 h.
+- **Cérebro compartilhado**: a sincronização dava HTTP 400 (o "+" do fuso da data ia sem codificar na URL). Corrigido.
+
 ## V8 — atualização 28 (2026-11-28) · Jarvis mexe no app + HUD holográfico
 - **Jarvis controla a tela** por texto ou voz, mesmo sem a IA local: "abre o livro da Binance agrupado em 100", "vai para ETFs",
   "tema claro", "aumenta o zoom", "fonte maior", "liga as notas", "grandes negócios acima de 5 BTC", "testa o alerta",

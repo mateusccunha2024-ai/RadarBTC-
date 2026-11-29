@@ -27,10 +27,16 @@ import java.time.LocalDate
 // Configurações do assistente (só neste aparelho)
 // =====================================================================================
 
+/**
+ * Voz do Jarvis (fala das respostas) desligada por enquanto (atualização 29): a voz de mordomo levava ~1 min por frase
+ * num PC sem placa de vídeo e não roda no celular. O microfone (sua fala → texto) continua. Para religar: true.
+ */
+const val VOICE_ENABLED = false
+
 object JarvisSettings {
     /** "off", "llm-0.5b" ou "llm-1.5b". */
     var llm by mutableStateOf(SettingsStore.s("jv.llm", if (Platform.isMobile) "llm-0.5b" else "llm-1.5b")); private set
-    var voiceOn by mutableStateOf(SettingsStore.b("jv.voiceOn", true)); private set
+    var voiceOn by mutableStateOf(VOICE_ENABLED && SettingsStore.b("jv.voiceOn", true)); private set
     var speed by mutableStateOf(SettingsStore.d("jv.speed", 1.0).toFloat()); private set
     var vsUrl by mutableStateOf(SettingsStore.s("jv.vsUrl", JarvisVoiceStudio.DEFAULT_URL)); private set
     var mic by mutableStateOf(SettingsStore.s("jv.mic", if (Platform.isMobile) "mic-tiny" else "mic-base")); private set
@@ -38,7 +44,7 @@ object JarvisSettings {
     var rules by mutableStateOf(loadRules()); private set
 
     fun useLlm(id: String) { llm = id; SettingsStore.put("jv.llm", id) }
-    fun useVoiceOn(v: Boolean) { voiceOn = v; SettingsStore.put("jv.voiceOn", v) }
+    fun useVoiceOn(v: Boolean) { voiceOn = VOICE_ENABLED && v; SettingsStore.put("jv.voiceOn", v) }
     fun useSpeed(v: Float) { speed = v; SettingsStore.put("jv.speed", v.toDouble()) }
     fun useVsUrl(v: String) { vsUrl = v; SettingsStore.put("jv.vsUrl", v) }
     /** O VoiceStudio é usado sozinho quando está aberto neste PC (mesma voz Jarvis em todos os idiomas). */
@@ -142,9 +148,13 @@ object JarvisFacts {
         val src = "Radar BTC (" + CORE_VENUES.joinToString(", ") { it.label } + ")"
         if (Topic.PRICE in t) {
             s.price?.let { out += Fact("Preço do BTC agora: US$ ${px(it)}", src) }
+            var any = false
             listOf(300_000L to "5 min", 3_600_000L to "1 h", 14_400_000L to "4 h").forEach { (w, l) ->
-                hub.priceChangePct(w)?.let { out += Fact("Variação do BTC em $l: ${pct(it)}", src) }
+                hub.priceChangePct(w)?.let { any = true; out += Fact("Variação do BTC em $l: ${pct(it)}", src) }
             }
+            // Histórico curto (app recém-aberto): diz desde quando, em vez de repetir o mesmo número para 5 min/1 h/4 h.
+            if (!any) hub.priceChangeSinceStart()?.let { (p, ms) -> out += Fact("Variação do BTC desde que o app abriu (${ms / 60_000} min): ${pct(p)}", src) }
+            ctx.map.state.value.stats?.let { st -> out += Fact("Variação do BTC em 24 h: ${pct(st.change24hPct)}", "Binance (velas de 24 h)") }
         }
         if (Topic.DERIV in t || Topic.PRICE in t) {
             hub.totalOiBtc()?.let { out += Fact("Open interest somado (${OI_VENUES.size} corretoras): ${btc(it, 0)}", src) }
@@ -375,7 +385,7 @@ object Jarvis {
     var replyLang by mutableStateOf(JarvisLanguage.DEFAULT); private set
     fun useReplyLang(code: String) { replyLang = code }
     /** Tem alguma voz: a Kokoro baixada ou o VoiceStudio escolhido. */
-    val canSpeak: Boolean get() = voiceReady || JarvisSettings.studio
+    val canSpeak: Boolean get() = VOICE_ENABLED && (voiceReady || JarvisSettings.studio)
     var micReady by mutableStateOf(false); private set
     var notice by mutableStateOf<String?>(null)
     private var loadedLlm: String? = null
@@ -397,7 +407,7 @@ object Jarvis {
      * A IA, a voz e o microfone carregam na primeira vez que são usados, protegidos por [guarded].
      */
     fun prepare() = scope.launch {
-        if (!Platform.isMobile) runCatching { JarvisVoiceStudio.ready() }
+        if (VOICE_ENABLED && !Platform.isMobile) runCatching { JarvisVoiceStudio.ready() }
         val item = JarvisSettings.llmItem
         if (item == null) { runCatching { JarvisNative.unloadLlm() }; loadedLlm = null }
         brain = when {
@@ -563,6 +573,7 @@ object Jarvis {
     }
 
     fun say(text: String) {
+        if (!VOICE_ENABLED) return
         speakScope.launch {
             JarvisNative.stopSpeaking()
             speaking = true

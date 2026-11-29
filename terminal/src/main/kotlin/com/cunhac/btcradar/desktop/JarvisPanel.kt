@@ -102,10 +102,12 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
                     if (Jarvis.listening || Jarvis.busy || Jarvis.speaking) Hud.Holo else brainColor(), 11)
             }
             if (Jarvis.speaking) { MiniButton("■ Parar voz") { Jarvis.stopVoice() }; Spacer(Modifier.width(4.dp)) }
-            MiniButton(if (JarvisSettings.voiceOn) "Voz: ligada" else "Voz: desligada", on = JarvisSettings.voiceOn) {
-                JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
+            if (VOICE_ENABLED) {
+                MiniButton(if (JarvisSettings.voiceOn) "Voz: ligada" else "Voz: desligada", on = JarvisSettings.voiceOn) {
+                    JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
+                }
+                Spacer(Modifier.width(4.dp))
             }
-            Spacer(Modifier.width(4.dp))
             MiniButton("Mapa", on = view == JarvisView.MAP) { view = if (view == JarvisView.MAP) JarvisView.CHAT else JarvisView.MAP }
             Spacer(Modifier.width(4.dp))
             MiniButton("⚙", on = settings) { view = if (settings) JarvisView.CHAT else JarvisView.SETTINGS }
@@ -188,7 +190,7 @@ internal fun MiniButton(label: String, on: Boolean = false, color: Color = Q.Tex
 private fun Welcome(ctx: AppContext) {
     Column(Modifier.fillMaxWidth().padding(4.dp)) {
         Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) { JarvisCoreHero(jarvisEnergy()) }
-        T("Pergunte qualquer coisa do app. Eu leio os dados ao vivo (livro, fluxo, liquidações, macro, ETFs, notícias) e respondo em texto e voz.", Q.Text, 13, wrap = true)
+        T("Pergunte qualquer coisa do app. Eu leio os dados ao vivo (livro, fluxo, liquidações, macro, ETFs, notícias) e respondo em texto" + (if (VOICE_ENABLED) " e voz" else "") + ".", Q.Text, 13, wrap = true)
         Spacer(Modifier.height(6.dp))
         T(L("Também mexo na tela por você") + ": " + JarvisActions.EXAMPLES.joinToString(" · ") { "\"$it\"" } + ".", Hud.Holo, 12, wrap = true, tr = false)
         Spacer(Modifier.height(6.dp))
@@ -569,7 +571,7 @@ private fun JarvisSettingsView(modifier: Modifier) {
         Spacer(Modifier.height(8.dp))
         IntelligenceSection()
         Spacer(Modifier.height(8.dp))
-        Section("Voz própria") {
+        if (VOICE_ENABLED) Section("Voz própria") {
             Column {
                 T(L("Voz") + ": Jarvis · " + L(JarvisLanguage.label(Jarvis.replyLang)), Q.Text, 13, bold = true, tr = false)
                 T("O Jarvis tem uma voz só e fala português. Para trocar, peça na conversa: \"fale em inglês\", \"responda em espanhol\" ou \"volte para o português\".",

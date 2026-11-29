@@ -537,7 +537,7 @@ object CloudBrain {
         val me = userId
         val since = SettingsStore.s("jv.cloud.pull", "1970-01-01T00:00:00Z")
         var got = 0
-        val k = Net.parse(call("GET", "/rest/v1/jv_knowledge?select=id,text,source,url,kind,topic,seen_at,user_id&seen_at=gt.$since&order=seen_at.asc&limit=1000", null, t)).jsonArray
+        val k = Net.parse(call("GET", "/rest/v1/jv_knowledge?select=id,text,source,url,kind,topic,seen_at,user_id&seen_at=gt.${java.net.URLEncoder.encode(since, "UTF-8")}&order=seen_at.asc&limit=1000", null, t)).jsonArray
         var newest = since
         for (e in k) {
             val o = e.jsonObject

@@ -144,7 +144,7 @@ object JarvisBrainModel {
                     else -> SkillState.ACTIVE
                 },
                 when {
-                    !JarvisSettings.voiceOn -> "voz desligada"
+                    !JarvisSettings.voiceOn -> if (VOICE_ENABLED) "voz desligada" else "voz desligada por enquanto (só texto)"
                     JarvisSettings.studio -> "voz Jarvis pelo VoiceStudio · " + JarvisLanguage.label(Jarvis.replyLang)
                     !voiceInstalled -> "voz não baixada (⚙ › Voz)"
                     JarvisSettings.voice == null -> "a voz do aparelho não fala " + JarvisLanguage.label(Jarvis.replyLang)
@@ -230,7 +230,7 @@ fun JarvisBrainMap(modifier: Modifier, onOpen: (JarvisView) -> Unit) {
                     MiniButton(if (JarvisResearch.enabled) "Desligar a diária" else "Ligar a diária") { JarvisResearch.useEnabled(!JarvisResearch.enabled) }
                 }
                 "fala" -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MiniButton(if (JarvisSettings.voiceOn) "Desligar a voz" else "Ligar a voz", on = !JarvisSettings.voiceOn) {
+                    if (VOICE_ENABLED) MiniButton(if (JarvisSettings.voiceOn) "Desligar a voz" else "Ligar a voz", on = !JarvisSettings.voiceOn) {
                         JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
                     }
                     if (sel.state == SkillState.MISSING) MiniButton("Baixar em ⚙") { onOpen(JarvisView.SETTINGS) }
