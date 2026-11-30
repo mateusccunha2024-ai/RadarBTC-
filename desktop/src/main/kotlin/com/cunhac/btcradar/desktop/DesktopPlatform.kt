@@ -47,7 +47,7 @@ object Platform {
             val img = BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB).apply {
                 createGraphics().apply { color = java.awt.Color(0xF7, 0x93, 0x1A); fillOval(1, 1, 14, 14); dispose() }
             }
-            TrayIcon(img, "Radar BTC").also { it.isImageAutoSize = true; SystemTray.getSystemTray().add(it) }
+            TrayIcon(img, "StomperBTC").also { it.isImageAutoSize = true; SystemTray.getSystemTray().add(it) }
         }.getOrNull()
     }
     fun notify(title: String, text: String): Boolean {
