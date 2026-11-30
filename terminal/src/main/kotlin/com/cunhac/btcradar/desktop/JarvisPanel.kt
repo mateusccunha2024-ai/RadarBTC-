@@ -1,3 +1,5 @@
+[Reading 754 lines from start (total: 754 lines, 0 remaining)]
+
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.foundation.Canvas
@@ -49,7 +51,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +139,6 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
                     MiniButton("OK") { Jarvis.notice = null }
                 }
             }
-            DeepSeekKeyRow()
             InputRow(ctx)
         }
     }
@@ -512,50 +512,6 @@ private fun ScanView(ctx: AppContext, rows: List<ScanRow>) {
     }
 }
 
-// ------------------------------------------------------------------ chave DeepSeek (campo único, sem tela de configurações)
-
-@Composable
-private fun DeepSeekKeyRow() {
-    var keyText by remember { mutableStateOf("") }
-    var connected by remember { mutableStateOf(JarvisDeepSeek.configured) }
-    var status by remember { mutableStateOf(if (connected) "DeepSeek conectada" else "IA local ativa · DeepSeek opcional") }
-    Row(
-        Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 8.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.weight(1f).background(Q.Panel2).border(1.dp, if (connected) Q.Buy else Q.Line)
-                .padding(horizontal = 8.dp, vertical = 7.dp)
-        ) {
-            if (keyText.isEmpty()) T(
-                if (connected) "DeepSeek conectada · cole outra chave para substituir" else "Cole sua chave da DeepSeek API…",
-                Q.Muted, 11
-            )
-            BasicTextField(
-                value = keyText,
-                onValueChange = { keyText = it.take(300) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                textStyle = TextStyle(color = Q.Text, fontSize = 12.sp),
-                cursorBrush = SolidColor(Q.Accent),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        MiniButton("Salvar") {
-            val ok = JarvisDeepSeek.saveApiKey(keyText)
-            connected = ok || JarvisDeepSeek.configured
-            status = when {
-                ok -> "Chave salva com proteção do Windows"
-                keyText.isBlank() && connected -> "DeepSeek conectada"
-                else -> "Chave inválida ou não foi possível proteger no Windows"
-            }
-            if (ok) keyText = ""
-        }
-    }
-    T(status, if (connected) Q.Buy else Q.Muted, 10, modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp), tr = false)
-}
-
 // ------------------------------------------------------------------ entrada de texto e microfone
 
 @Composable
@@ -608,15 +564,6 @@ private fun JarvisSettingsView(modifier: Modifier) {
                 if (!Platform.isMobile) T(L("Biblioteca da IA") + ": " + L(JarvisNative.libraryLabel()), Q.Muted, 11, tr = false)
                 ModelRow(JarvisModels.LLM_LIGHT); ModelRow(JarvisModels.LLM_STD); if (!Platform.isMobile) ModelRow(JarvisModels.LLM_PRO)
                 Spacer(Modifier.height(8.dp))
-                T("DeepSeek (IA online)", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 4.dp))
-                KV("Modelo", JarvisDeepSeek.MODEL + " - Flash")
-                KV("Status", when {
-                    !JarvisDeepSeek.enabled -> "desativado"
-                    JarvisDeepSeek.apiKey != null -> "chave detectada - ativo no chat"
-                    else -> "aguardando chave do Windows"
-                })
-                Toggle("Usar DeepSeek quando houver chave", JarvisDeepSeek.enabled) { JarvisDeepSeek.useEnabled(it) }
-                Footnote("Opcional. Cole a chave no campo abaixo da conversa. O Windows protege a chave com DPAPI. O modelo local sempre tenta responder primeiro; a DeepSeek só entra como fallback quando necessário.")
                 Footnote("A IA recebe só os dados que o app já mostra e é instruída a não inventar números. Sem a IA, o assistente responde com os próprios dados do app.")
             }
         }

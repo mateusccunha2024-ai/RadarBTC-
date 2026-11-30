@@ -1,3 +1,5 @@
+[Reading 104 lines from start (total: 104 lines, 0 remaining)]
+
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.runtime.getValue
@@ -23,7 +25,7 @@ import kotlinx.coroutines.launch
 object JarvisLearner {
     enum class Phase { OFF, RESEARCH, TEACHER, CURIOSITY, WAITING, WAITING_WIFI }
 
-    var on by mutableStateOf(SettingsStore.b("jv.learn.on", false)); private set
+    var on by mutableStateOf(SettingsStore.b("jv.learn.on", !Platform.isMobile)); private set
     var phase by mutableStateOf(Phase.OFF); private set
     var cycles by mutableIntStateOf(SettingsStore.i("jv.learn.cycles", 0)); private set
     /** Itens novos (manchetes + conceitos) desde que foi ligado. */

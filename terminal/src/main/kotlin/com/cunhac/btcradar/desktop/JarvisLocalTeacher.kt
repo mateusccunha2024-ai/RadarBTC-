@@ -1,3 +1,5 @@
+[Reading 208 lines from start (total: 208 lines, 0 remaining)]
+
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.runtime.getValue
@@ -5,9 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.cunhac.btcradar.data.net.Net
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -18,9 +22,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
 /**
- * Professor local opcional (atualização 30).
+ * Cérebro local Ollama: chat, planejamento e curadoria de pesquisas.
  *
- * O Ollama nunca atende a conversa nem vira uma segunda identidade: ele só lê títulos que o próprio
+ * O Ollama é o cérebro local do Jarvis: atende a conversa, planeja ferramentas e lê títulos que o próprio
  * Jarvis já pesquisou e sugere poucas próximas buscas. As sugestões passam por filtro estrito e voltam
  * para a fila normal de pesquisa, cujos resultados continuam com fonte, data e validação do Jarvis.
  * Sem Ollama local, nada muda e nenhuma chamada sai deste computador.
@@ -64,6 +68,53 @@ object JarvisLocalTeacher {
      * Faz uma rodada curta de curadoria. O retorno é só a quantidade de buscas colocadas na fila;
      * nenhum texto do modelo é exibido ou usado diretamente numa resposta ao usuário.
      */
+    private fun startServerIfNeeded() {
+        if (Platform.isMobile) return
+        val local = System.getenv("LOCALAPPDATA") ?: return
+        val exe = java.io.File(local, "Programs/Ollama/ollama.exe")
+        if (!exe.isFile) return
+        runCatching {
+            ProcessBuilder(exe.absolutePath, "serve")
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+        }
+    }
+
+    suspend fun available(): Boolean = withContext(Dispatchers.IO) {
+        suspend fun probe(): Boolean = runCatching {
+            val req = Request.Builder().url("http://127.0.0.1:11434/api/tags").get().build()
+            ollamaClient.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) return@use false
+                val models = Net.parse(r.body?.string().orEmpty()).jsonObject["models"]?.jsonArray.orEmpty()
+                models.any { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull == model }
+            }
+        }.getOrDefault(false)
+        if (probe()) return@withContext true
+        startServerIfNeeded()
+        repeat(30) {
+            delay(1_000)
+            if (probe()) return@withContext true
+        }
+        false
+    }
+    suspend fun complete(prompt: String, maxTokens: Int = 260, temperature: Float = 0.2f): String =
+        withContext(Dispatchers.IO) {
+            val payload = buildJsonObject {
+                put("model", model); put("prompt", prompt); put("stream", false); put("think", false)
+                put("options", buildJsonObject {
+                    put("num_predict", maxTokens.coerceIn(32, 512))
+                    put("temperature", temperature.coerceIn(0f, 1f)); put("top_p", 0.8); put("num_ctx", 4096)
+                })
+            }.toString()
+            val req = Request.Builder().url("http://127.0.0.1:11434/api/generate").post(payload.toRequestBody(JSON)).build()
+            val raw = ollamaClient.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) throw java.io.IOException("Ollama HTTP " + r.code)
+                r.body?.string() ?: throw java.io.IOException("Ollama response empty")
+            }
+            Net.parse(raw).jsonObject["response"]?.jsonPrimitive?.contentOrNull?.trim()
+                ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama response empty")
+        }
     suspend fun planResearch(): Int = withContext(Dispatchers.IO) {
         if (!enabled) { state = State.OFF; return@withContext 0 }
         val headlines = JarvisMemory.all()
