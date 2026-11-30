@@ -68,7 +68,7 @@ jobs:
           $required = @(
             (Join-Path $dist "RadarBTC.exe"),
             (Join-Path $app "RadarBTC.cfg"),
-            (Join-Path $app "runtime/bin/javaw.exe")
+            (Join-Path $dist "runtime/bin/javaw.exe")
           )
           foreach ($path in $required) {
             if (!(Test-Path $path -PathType Leaf)) {
