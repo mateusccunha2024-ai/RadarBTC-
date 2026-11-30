@@ -11,7 +11,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: ${ github.workflow }-${ github.ref }
+  group: ${{github.workflow}}-${{github.ref}}
   cancel-in-progress: true
 
 jobs:
@@ -47,14 +47,14 @@ jobs:
 
       - name: IA compatível (PC sem AVX2)
         shell: bash
-        env: { GH_TOKEN: "${ github.token }" }
+        env: { GH_TOKEN: "${{github.token}}" }
         run: bash .github/scripts/fetch-llama-compat.sh
 
       - name: Empacotar aplicativo completo (.msi e portátil)
         shell: bash
         env:
-          JARVIS_CLOUD_URL: ${ secrets.JARVIS_CLOUD_URL }
-          JARVIS_CLOUD_KEY: ${ secrets.JARVIS_CLOUD_KEY }
+          JARVIS_CLOUD_URL: ${{secrets.JARVIS_CLOUD_URL}}
+          JARVIS_CLOUD_KEY: ${{secrets.JARVIS_CLOUD_KEY}}
         run: |
           set -o pipefail
           gradle :desktop:packageMsi :desktop:createDistributable --no-daemon 2>&1 | tee build.log
@@ -98,7 +98,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $n = "${ github.run_number }"
+          $n = "${{github.run_number}}"
           $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi -File | Select-Object -First 1
           Copy-Item $msi.FullName "RadarBTC-Windows10-11-x64-instalador-$n.msi"
           Compress-Archive -Path desktop/build/compose/binaries/main/app/RadarBTC -DestinationPath "RadarBTC-Windows10-11-x64-portatil-$n.zip"
@@ -109,27 +109,27 @@ jobs:
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: windows-${ github.run_number }
-          name: Radar BTC Windows 10/11 x64 (build ${ github.run_number })
+          tag_name: windows-${{github.run_number}}
+          name: Radar BTC Windows 10/11 x64 (build ${{github.run_number}})
           body: |
             Instalador MSI e versão portátil para Windows 10/11 de 64 bits (x64).
             Aplicativo desktop completo com runtime Java incluído, dependências do app e bibliotecas nativas IA AVX/SSE.
             Os modelos de IA são baixados/configurados pelo próprio aplicativo ou pelo Ollama local; não estão embutidos no instalador.
             Build validado no runner Windows Server 2025 x64 (base 10.0.26100).
-            Commit ${ github.sha }.
+            Commit ${{github.sha}}.
           files: |
-            RadarBTC-Windows10-11-x64-instalador-${ github.run_number }.msi
-            RadarBTC-Windows10-11-x64-portatil-${ github.run_number }.zip
+            RadarBTC-Windows10-11-x64-instalador-${{github.run_number}}.msi
+            RadarBTC-Windows10-11-x64-portatil-${{github.run_number}}.zip
           make_latest: false
 
       - name: Reportar erro
         if: failure()
         shell: bash
         env:
-          GH_TOKEN: "${ github.token }"
+          GH_TOKEN: "${{github.token}}"
         run: |
           {
-            echo "Build Windows 10/11 ${ github.run_number } falhou no commit ${ github.sha }."
+            echo "Build Windows 10/11 ${{github.run_number}} falhou no commit ${{github.sha}}."
             echo
             echo '```'
             grep -E "^e: |error:|FAILURE|What went wrong" -A3 build.log | head -n 120 || true
@@ -137,4 +137,4 @@ jobs:
             tail -n 60 build.log || true
             echo '```'
           } > report.md
-          gh issue create --title "Falha no build Windows 10/11 ${ github.run_number }" --body-file report.md
+          gh issue create --title "Falha no build Windows 10/11 ${{github.run_number}}" --body-file report.md
