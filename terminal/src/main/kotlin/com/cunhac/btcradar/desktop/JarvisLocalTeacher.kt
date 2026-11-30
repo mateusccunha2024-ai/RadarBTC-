@@ -73,8 +73,8 @@ object JarvisLocalTeacher {
         if (!exe.isFile) return
         runCatching {
             ProcessBuilder(exe.absolutePath, "serve")
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .redirectOutput(java.io.File(local, "jarvis-ollama.log"))
+                .redirectError(java.io.File(local, "jarvis-ollama.log"))
                 .start()
         }
     }
