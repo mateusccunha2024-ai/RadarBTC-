@@ -1,4 +1,4 @@
-name: Gerar app Windows
+name: Gerar app Windows 10 e 11
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${ github.workflow }-${ github.ref }
   cancel-in-progress: true
 
 jobs:
@@ -20,9 +20,21 @@ jobs:
 
   build:
     needs: compat
-    runs-on: windows-latest
+    # Runner x64 Windows Server 2025, base 10.0.26100 (Windows 11 24H2 family).
+    runs-on: windows-2025
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Registrar ambiente-alvo
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host "Build do RadarBTC para Windows 10/11 x64"
+          Write-Host "Runner: $($os.Caption) | versão $($os.Version) | build $($os.BuildNumber)"
+          if ([Environment]::Is64BitOperatingSystem -ne $true) {
+            throw "O instalador deste projeto exige Windows x64."
+          }
 
       - uses: actions/setup-java@v4
         with:
@@ -35,47 +47,89 @@ jobs:
 
       - name: IA compatível (PC sem AVX2)
         shell: bash
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${ github.token }" }
         run: bash .github/scripts/fetch-llama-compat.sh
 
-      - name: Empacotar (.msi e portátil)
+      - name: Empacotar aplicativo completo (.msi e portátil)
         shell: bash
         env:
-          JARVIS_CLOUD_URL: ${{ secrets.JARVIS_CLOUD_URL }}
-          JARVIS_CLOUD_KEY: ${{ secrets.JARVIS_CLOUD_KEY }}
+          JARVIS_CLOUD_URL: ${ secrets.JARVIS_CLOUD_URL }
+          JARVIS_CLOUD_KEY: ${ secrets.JARVIS_CLOUD_KEY }
         run: |
           set -o pipefail
           gradle :desktop:packageMsi :desktop:createDistributable --no-daemon 2>&1 | tee build.log
 
+      - name: Validar pacote Windows 10/11
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dist = "desktop/build/compose/binaries/main/app/RadarBTC"
+          $app = Join-Path $dist "app"
+          $required = @(
+            (Join-Path $dist "RadarBTC.exe"),
+            (Join-Path $app "RadarBTC.cfg"),
+            (Join-Path $app "runtime/bin/javaw.exe")
+          )
+          foreach ($path in $required) {
+            if (!(Test-Path $path -PathType Leaf)) {
+              throw "Arquivo obrigatório ausente no pacote: $path"
+            }
+          }
+
+          $jars = @(Get-ChildItem $app -Filter "*.jar" -File -Recurse)
+          if ($jars.Count -eq 0) {
+            throw "Nenhuma biblioteca JAR foi encontrada no aplicativo empacotado."
+          }
+
+          $native = @(Get-ChildItem $dist -Filter "jllama.dll" -File -Recurse)
+          if ($native.Count -lt 2) {
+            throw "As bibliotecas nativas de IA AVX/SSE não foram incluídas no pacote."
+          }
+
+          $msi = Get-ChildItem "desktop/build/compose/binaries/main/msi" -Filter "*.msi" -File | Select-Object -First 1
+          if ($null -eq $msi -or $msi.Length -eq 0) {
+            throw "O instalador MSI não foi gerado."
+          }
+
+          Write-Host "Validação concluída: executável, configuração, runtime Java, dependências e IA nativa AVX/SSE."
+          Write-Host "MSI gerado: $($msi.Name) ($($msi.Length) bytes)"
+
       - name: Preparar arquivos
         shell: pwsh
         run: |
-          $n = "${{ github.run_number }}"
-          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
-          Copy-Item $msi.FullName "RadarBTC-Windows-instalador-$n.msi"
-          Compress-Archive -Path desktop/build/compose/binaries/main/app/RadarBTC -DestinationPath "RadarBTC-Windows-portatil-$n.zip"
+          $ErrorActionPreference = "Stop"
+          $n = "${ github.run_number }"
+          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi -File | Select-Object -First 1
+          Copy-Item $msi.FullName "RadarBTC-Windows10-11-x64-instalador-$n.msi"
+          Compress-Archive -Path desktop/build/compose/binaries/main/app/RadarBTC -DestinationPath "RadarBTC-Windows10-11-x64-portatil-$n.zip"
+          if (!(Test-Path "RadarBTC-Windows10-11-x64-portatil-$n.zip") -or (Get-Item "RadarBTC-Windows10-11-x64-portatil-$n.zip").Length -eq 0) {
+            throw "A versão portátil não foi gerada corretamente."
+          }
 
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: windows-${{ github.run_number }}
-          name: Radar BTC Windows (build ${{ github.run_number }})
+          tag_name: windows-${ github.run_number }
+          name: Radar BTC Windows 10/11 x64 (build ${ github.run_number })
           body: |
-            Instalador (.msi) e versão portátil (.zip, é só extrair e abrir RadarBTC.exe).
-            Commit ${{ github.sha }}.
+            Instalador MSI e versão portátil para Windows 10/11 de 64 bits (x64).
+            Aplicativo desktop completo com runtime Java incluído, dependências do app e bibliotecas nativas IA AVX/SSE.
+            Os modelos de IA são baixados/configurados pelo próprio aplicativo ou pelo Ollama local; não estão embutidos no instalador.
+            Build validado no runner Windows Server 2025 x64 (base 10.0.26100).
+            Commit ${ github.sha }.
           files: |
-            RadarBTC-Windows-instalador-${{ github.run_number }}.msi
-            RadarBTC-Windows-portatil-${{ github.run_number }}.zip
+            RadarBTC-Windows10-11-x64-instalador-${ github.run_number }.msi
+            RadarBTC-Windows10-11-x64-portatil-${ github.run_number }.zip
           make_latest: false
 
       - name: Reportar erro
         if: failure()
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: "${ github.token }"
         run: |
           {
-            echo "Build Windows ${{ github.run_number }} falhou no commit ${{ github.sha }}."
+            echo "Build Windows 10/11 ${ github.run_number } falhou no commit ${ github.sha }."
             echo
             echo '```'
             grep -E "^e: |error:|FAILURE|What went wrong" -A3 build.log | head -n 120 || true
@@ -83,4 +137,4 @@ jobs:
             tail -n 60 build.log || true
             echo '```'
           } > report.md
-          gh issue create --title "Falha no build Windows ${{ github.run_number }}" --body-file report.md
+          gh issue create --title "Falha no build Windows 10/11 ${ github.run_number }" --body-file report.md
