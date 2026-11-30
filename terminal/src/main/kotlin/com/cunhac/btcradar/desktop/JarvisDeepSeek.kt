@@ -37,13 +37,7 @@ object JarvisDeepSeek {
      * nas Preferences do usuário. O texto puro nunca vai para disco, logs ou Git.
      */
     val apiKey: String?
-        get() = runCatching {
-            val encoded = SettingsStore.s("jv.deepseek.key.dpapi", "")
-            if (encoded.isBlank() || !System.getProperty("os.name", "").contains("win", true)) return@runCatching null
-            val encrypted = java.util.Base64.getDecoder().decode(encoded)
-            com.sun.jna.platform.win32.Crypt32Util.cryptUnprotectData(encrypted).toString(Charsets.UTF_8)
-                .trim().takeIf { it.length >= 20 }
-        }.getOrNull()
+        get() = SettingsStore.secret("jv.deepseek.api")?.trim()?.takeIf { it.length >= 20 }
 
     val configured: Boolean get() = enabled && apiKey != null
 
@@ -52,14 +46,13 @@ object JarvisDeepSeek {
         if (clean.length !in 20..300 || !clean.startsWith("sk-")) return false
         if (!System.getProperty("os.name", "").contains("win", true)) return false
         return runCatching {
-            val encrypted = com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(clean.toByteArray(Charsets.UTF_8))
-            SettingsStore.put("jv.deepseek.key.dpapi", java.util.Base64.getEncoder().encodeToString(encrypted))
+            SettingsStore.putSecret("jv.deepseek.api", clean)
             apiKey == clean
         }.getOrDefault(false)
     }
 
     fun clearApiKey() {
-        SettingsStore.put("jv.deepseek.key.dpapi", "")
+        SettingsStore.putSecret("jv.deepseek.api", "")
     }
 
     fun useEnabled(value: Boolean) {

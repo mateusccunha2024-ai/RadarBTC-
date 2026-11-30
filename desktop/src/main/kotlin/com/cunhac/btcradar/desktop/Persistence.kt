@@ -178,6 +178,20 @@ object SettingsStore {
     fun i(k: String, def: Int) = p.getInt(k, def)
     fun b(k: String, def: Boolean) = p.getBoolean(k, def)
     fun s(k: String, def: String) = p.get(k, def) ?: def
+    /** Segredos cifrados com DPAPI no perfil do usuário Windows; nunca salvar texto puro. */
+    fun secret(k: String): String? = runCatching {
+        if (!System.getProperty("os.name", "").contains("win", true)) return@runCatching null
+        val encoded = s("secret.$k", "")
+        if (encoded.isBlank()) return@runCatching null
+        com.sun.jna.platform.win32.Crypt32Util.cryptUnprotectData(java.util.Base64.getDecoder().decode(encoded)).toString(Charsets.UTF_8)
+    }.getOrNull()
+    fun putSecret(k: String, value: String) {
+        if (!System.getProperty("os.name", "").contains("win", true)) return
+        val encoded = if (value.isBlank()) "" else java.util.Base64.getEncoder().encodeToString(
+            com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(value.toByteArray(Charsets.UTF_8))
+        )
+        put("secret.$k", encoded)
+    }
     fun put(k: String, v: Any) {
         when (v) { is Double -> p.putDouble(k, v); is Int -> p.putInt(k, v); is Boolean -> p.putBoolean(k, v); else -> p.put(k, v.toString()) }
         runCatching { p.flush() }

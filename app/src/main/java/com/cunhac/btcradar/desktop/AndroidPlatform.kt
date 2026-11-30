@@ -139,6 +139,9 @@ object SettingsStore {
     fun i(k: String, def: Int) = runCatching { p.getInt(k, def) }.getOrDefault(def)
     fun b(k: String, def: Boolean) = runCatching { p.getBoolean(k, def) }.getOrDefault(def)
     fun s(k: String, def: String) = runCatching { p.getString(k, def) }.getOrNull() ?: def
+    /** DeepSeek API key storage is desktop-only; Android does not persist this credential. */
+    fun secret(k: String): String? = null
+    fun putSecret(k: String, value: String) { /* intentionally unsupported on Android */ }
     fun put(k: String, v: Any) {
         p.edit().apply {
             when (v) { is Double -> putString(k, v.toString()); is Int -> putInt(k, v); is Boolean -> putBoolean(k, v); else -> putString(k, v.toString()) }
