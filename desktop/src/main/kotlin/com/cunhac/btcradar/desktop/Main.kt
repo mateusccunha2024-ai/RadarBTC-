@@ -74,12 +74,12 @@ fun main(args: Array<String>) {
     val lock = acquireSingleInstance()
     if (lock == null) {
         if (Reopen.signal()) exitProcess(0)
-        JOptionPane.showMessageDialog(null, "O Radar BTC já está aberto.", "Radar BTC", JOptionPane.INFORMATION_MESSAGE)
+        JOptionPane.showMessageDialog(null, "O StomperBTC já está aberto.", "StomperBTC", JOptionPane.INFORMATION_MESSAGE)
         exitProcess(0)
     }
     runCatching { JarvisCrash.install() } // guarda o motivo se algum erro fechar o app
     Reopen.listen()
-    FileLog.info("Iniciando Radar BTC V8 (Java ${System.getProperty("java.version")})")
+    FileLog.info("Iniciando StomperBTC V8 (Java ${System.getProperty("java.version")})")
     val db = SqliteHistory()
     db.error?.let { FileLog.info("Histórico: $it") }
     val hub = Hub()
@@ -92,7 +92,7 @@ fun main(args: Array<String>) {
     application {
         Window(
             onCloseRequest = { hub.stop(); exitApplication() },
-            title = "BTC Orderflow Terminal V8 — Radar BTC",
+            title = "StomperBTC — BTC Orderflow Terminal V8",
             state = rememberWindowState(width = 1500.dp, height = 920.dp, placement = WindowPlacement.Maximized),
             onPreviewKeyEvent = { e ->
                 if (e.type == KeyEventType.KeyDown && e.isCtrlPressed) when (e.key) {

@@ -47,15 +47,15 @@ jobs:
           gradle :app:assembleRelease --no-daemon 2>&1 | tee build.log
 
       - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk RadarBTC-v0.1.${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk StomperBTC-v0.1.${{ github.run_number }}.apk
 
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Radar BTC Android (build ${{ github.run_number }})
+          name: StomperBTC Android (build ${{ github.run_number }})
           body: APK assinado (atualiza o app instalado). Commit ${{ github.sha }}.
-          files: RadarBTC-v0.1.${{ github.run_number }}.apk
+          files: StomperBTC-v0.1.${{ github.run_number }}.apk
           make_latest: true
 
       - name: Reportar erro

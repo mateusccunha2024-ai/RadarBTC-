@@ -1,11 +1,11 @@
-# CLAUDE.md — Radar BTC (leia isto antes de qualquer coisa)
+# CLAUDE.md — StomperBTC (leia isto antes de qualquer coisa)
 
-App do Mateus: Android (Kotlin + Compose) + Windows (Compose Desktop) estilo CoinGlass.
+App do Mateus: StomperBTC — Android (Kotlin + Compose) + Windows (Compose Desktop) estilo CoinGlass.
 Liquidações, mapa de liquidez, order book, fluxo LONG/SHORT, ETFs spot de BTC, macro e assistente Jarvis.
 Responda sempre em português do Brasil, curto e direto.
 
 ## Regras do projeto
-- Toda mudança é ATUALIZAÇÃO deste mesmo app (mesmo pacote `com.cunhac.btcradar`, mesma assinatura). Nunca criar app novo.
+- Toda mudança é ATUALIZAÇÃO deste mesmo app StomperBTC (mesmo pacote `com.cunhac.btcradar`, mesma assinatura). Nunca criar app novo.
 - Dados só de fontes públicas (Binance, Bybit, OKX, Farside etc.). Segredos só via GitHub Secrets, nunca no código.
 - Interface simples, minimalista e direta.
 - Registrar cada atualização no topo de `docs/CHANGELOG.md` (formato: `## V8 — atualização N (data) · título`).
