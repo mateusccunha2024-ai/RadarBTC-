@@ -716,7 +716,7 @@ object Jarvis {
         var card: TradeCard? = null
         val ai = JarvisLocalTeacher.available()
         if (ai) {
-            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.complete(plannerPrompt(q), 80, 0.1f)) }.getOrElse { emptyList() }
+            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\n" + JarvisTools.HELP + "\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
                 facts += f.filter { n -> facts.none { it.text == n.text } }
@@ -742,17 +742,12 @@ object Jarvis {
         )
     }
 
-    private fun plannerPrompt(q: String) = "<|im_start|>system\nYou plan which tools to call before answering a question in a trading app. Tools:\n" +
-        JarvisTools.HELP + "\nReply ONLY with up to 3 lines, each exactly 'tool arguments', or the single word NONE.<|im_end|>\n" +
-        "<|im_start|>user\n" + q.take(400) + "<|im_end|>\n<|im_start|>assistant\n"
-
     /** Resumo curto de manchetes (pesquisa diária). */
     suspend fun summarize(topic: String, headlines: List<String>): String {
-        val p = "<|im_start|>system\nSummarize these headlines about \"$topic\" in 1 or 2 short sentences in ${langName()}. Use only what the headlines say; do not add numbers that are not in them.<|im_end|>\n" +
-            "<|im_start|>user\n" + headlines.joinToString("\n") { "- $it" } + "<|im_end|>\n<|im_start|>assistant\n"
-        return JarvisLocalTeacher.complete(p, 120, 0.2f)
+        val system = "Summarize these headlines about \"" + topic + "\" in 1 or 2 short sentences in " + langName() +
+            ". Use only what the headlines say; do not add numbers that are not in them."
+        return JarvisLocalTeacher.chat(system, listOf("user" to headlines.joinToString("\n") { "- " + it }), 120, 0.2f)
     }
-
     private fun langName() = when (I18n.lang.code) {
         "pt" -> "Brazilian Portuguese"; "en" -> "English"; "es" -> "Spanish"; "fr" -> "French"; "de" -> "German"; "it" -> "Italian"
         "ru" -> "Russian"; "zh" -> "Simplified Chinese"; "ja" -> "Japanese"; "ko" -> "Korean"; else -> "Brazilian Portuguese"
@@ -769,13 +764,10 @@ Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDef
 FACTS:
 """ + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
-        val prompt = buildString {
-            append("<|im_start|>system\n").append(sys).append("<|im_end|>\n")
-            hist.forEach { m -> append(if (m.user) "<|im_start|>user\n" else "<|im_start|>assistant\n").append(m.text.take(600)).append("<|im_end|>\n") }
-            append("<|im_start|>user\n").append(q.take(800)).append("<|im_end|>\n<|im_start|>assistant\n")
-        }
-        return JarvisLocalTeacher.complete(prompt, 260, if (strict) 0.1f else 0.25f).trim()
+        val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
+        return JarvisLocalTeacher.chat(sys, history, 260, if (strict) 0.1f else 0.25f).trim()
     }
+
 
     private fun ruleAnswer(facts: List<Fact>, topics: Set<Topic> = emptySet()): String {
         if (facts.isEmpty()) return L("Ainda não tenho dados para isso. Espere os livros conectarem ou abra a aba correspondente.")
