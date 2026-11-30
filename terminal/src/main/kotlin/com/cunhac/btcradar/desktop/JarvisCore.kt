@@ -145,7 +145,7 @@ object JarvisFacts {
         val t = if (topics.isEmpty() || Topic.SUMMARY in topics) topics + setOf(Topic.PRICE, Topic.FLOW, Topic.LIQ, Topic.MACRO) else topics
         val s = ctx.hub.stateFlow.value
         val hub = ctx.hub
-        val src = "Radar BTC (" + CORE_VENUES.joinToString(", ") { it.label } + ")"
+        val src = "StomperBTC (" + CORE_VENUES.joinToString(", ") { it.label } + ")"
         if (Topic.PRICE in t) {
             s.price?.let { out += Fact("Preço do BTC agora: US$ ${px(it)}", src) }
             var any = false
@@ -233,7 +233,7 @@ object JarvisFacts {
             val now = System.currentTimeMillis()
             out += Fact(if (TraderClock.usOpen(now)) "A bolsa dos EUA está aberta agora (9h30–16h em Nova York)."
                 else "A bolsa dos EUA está fechada; abre em ${hhmmDate(TraderClock.nextUsOpen(now))} (9h30 em Nova York).", "NYSE")
-            out += Fact("O BTC negocia 24 horas, todos os dias.", "Radar BTC")
+            out += Fact("O BTC negocia 24 horas, todos os dias.", "StomperBTC")
         }
         if (Topic.STATUS in t) out += Fact("Livros ao vivo: ${s.liveCount()} de ${CORE_VENUES.size}; ${String.format(BR, "%,.0f", s.msgsPerSec)} mensagens por segundo", src)
         return out.take(48)
@@ -756,7 +756,7 @@ object Jarvis {
 
     private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false, useDeepSeek: Boolean = false): String {
         val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
-        val sys = """You are JARVIS, the voice assistant inside the "Radar BTC" app (a Bitcoin order-flow terminal that also covers US stocks).
+        val sys = """You are JARVIS, the voice assistant inside the "StomperBTC" app (a Bitcoin order-flow terminal that also covers US stocks).
 Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst: 2 to 5 short sentences, no markdown, no lists.
 Use ONLY the FACTS below. Never invent prices, numbers, probabilities, news, dates or sources. If the facts do not answer the question, say you don't have that data now and suggest the app tab that shows it.
 You never place orders and never promise profits; trading involves risk. Do not give financial advice; describe what the data shows.

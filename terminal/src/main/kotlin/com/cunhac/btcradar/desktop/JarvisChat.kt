@@ -34,7 +34,7 @@ object JarvisChat {
         if (rest.isNotBlank() && !who) return null
         val hello = when (hourOfDay) { in 5..11 -> "Bom dia"; in 12..17 -> "Boa tarde"; else -> "Boa noite" }
         return when {
-            who -> L("Sou o Jarvis, o assistente do Radar BTC. Leio os dados do app (preço, livro, paredes, fluxo, liquidações, funding, ETFs, macro e notícias), monto planos de trade com o Time Machine e explico conceitos. Nunca envio ordens.")
+            who -> L("Sou o Jarvis, o assistente do StomperBTC. Leio os dados do app (preço, livro, paredes, fluxo, liquidações, funding, ETFs, macro e notícias), monto planos de trade com o Time Machine e explico conceitos. Nunca envio ordens.")
             thanks && !greet -> L("Por nada. Se quiser, pergunte o preço, o funding ou peça um plano de trade.")
             how -> L(hello) + "! " + L("Tudo certo por aqui, com os livros ao vivo. Quer um resumo do BTC agora ou um plano de trade?")
             else -> L(hello) + "! " + L("Como posso ajudar? Exemplos: \"como está o BTC?\", \"o que é funding?\", \"plano de trade BTC\".")

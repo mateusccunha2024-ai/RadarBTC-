@@ -84,18 +84,19 @@ compose.desktop {
         mainClass = "com.cunhac.btcradar.desktop.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
-            packageName = "RadarBTC"
+            packageName = "StomperBTC"
             packageVersion = "1.0.$runNumber"
-            description = "Mapa de liquidez, liquidacoes e ETFs de Bitcoin"
+            description = "StomperBTC — terminal de inteligência e orderflow do Bitcoin"
             vendor = "Cunhac"
             includeAllModules = true
             // Extras do app instalado: IA compatível para PC sem AVX2 (windows/jarvis-compat), baixada no CI.
             appResourcesRootDir.set(project.layout.projectDirectory.dir("appResources"))
             windows {
+                iconFile.set(project.file("src/main/resources/StomperBTC.ico"))
                 menu = true
                 shortcut = true
                 perUserInstall = true
-                menuGroup = "Radar BTC"
+                menuGroup = "StomperBTC"
                 upgradeUuid = "6f1c2a7e-3b9d-4e52-9a71-2c8d5b4e1f03"
             }
         }

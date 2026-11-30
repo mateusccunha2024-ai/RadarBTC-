@@ -19,7 +19,7 @@ class RadarService : Service() {
         val open = PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, Platform.CH_SERVICE)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Radar BTC monitorando")
+            .setContentTitle("StomperBTC monitorando")
             .setContentText("Conexões e alertas ativos em segundo plano")
             .setContentIntent(open).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)

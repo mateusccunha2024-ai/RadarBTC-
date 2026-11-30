@@ -18,6 +18,8 @@
     <application
         android:name=".RadarApp"
         android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
         <activity
@@ -31,7 +33,7 @@
         </activity>
         <receiver
             android:name=".RadarWidget"
-            android:label="Radar BTC"
+            android:label="StomperBTC"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

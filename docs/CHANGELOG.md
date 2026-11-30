@@ -1,5 +1,11 @@
 # Changelog
 
+## V8 — atualização 31 (2026-11-30) · identidade StomperBTC
+- **Nome do aplicativo:** Radar BTC passa a se chamar **StomperBTC** no Windows e Android, sem alterar o pacote Android nem o identificador de atualização do instalador Windows.
+- **Novo ícone oficial:** arte enviada pelo usuário aplicada ao ícone do instalador/atalho Windows e ao launcher Android, incluindo ícone adaptativo.
+- **Builds:** instaladores, versão portátil e APK passam a usar StomperBTC nos nomes e títulos de release. Funcionalidades e dados do terminal permanecem preservados.
+
+
 ## V8 — atualização 30 (2026-11-29) · Professor local do J.A.R.V.I.S. via Ollama
 - **J.A.R.V.I.S. continua sendo a única voz do usuário:** o Ollama não aparece no chat, não recebe perguntas nem devolve respostas.
   Ele atua somente como professor local de pesquisa: lê títulos já coletados pelo Jarvis e sugere, no máximo, três buscas futuras.

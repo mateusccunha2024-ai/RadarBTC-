@@ -145,7 +145,7 @@ object JarvisActions {
 
         // Alerta de teste
         if (Regex(" (testa|teste|testar|test) (o |a |um |uma )?(alerta|aviso|notificacao|alert|notification) ").containsMatchIn(f)) {
-            if (ctx != null) ctx.alerts.test() else runCatching { Platform.notify("Radar BTC · " + L("Teste"), L("Os alertas estão chegando neste aparelho.")) }
+            if (ctx != null) ctx.alerts.test() else runCatching { Platform.notify("StomperBTC · " + L("Teste"), L("Os alertas estão chegando neste aparelho.")) }
             AppControl.acted(); out += L("Alerta de teste enviado (resultado em Alertas › Avisos enviados)")
         }
 

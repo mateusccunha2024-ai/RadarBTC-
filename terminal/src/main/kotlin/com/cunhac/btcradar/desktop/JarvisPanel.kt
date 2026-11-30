@@ -574,7 +574,7 @@ private fun JarvisSettingsView(modifier: Modifier) {
                     else -> "aguardando chave do Windows"
                 })
                 Toggle("Usar DeepSeek quando houver chave", JarvisDeepSeek.enabled) { JarvisDeepSeek.useEnabled(it) }
-                Footnote("Opcional. Configure DEEPSEEK_API_KEY nas variaveis de ambiente do Windows e reinicie o RadarBTC. Com a chave, o DeepSeek atende o chat e planeja consultas; sem ela, o Jarvis usa a IA local. Perguntas, historico curto e fatos selecionados pelo app sao enviados a API DeepSeek. A chave nao e salva no app nem no codigo.")
+                Footnote("Opcional. Configure DEEPSEEK_API_KEY nas variaveis de ambiente do Windows e reinicie o StomperBTC. Com a chave, o DeepSeek atende o chat e planeja consultas; sem ela, o Jarvis usa a IA local. Perguntas, historico curto e fatos selecionados pelo app sao enviados a API DeepSeek. A chave nao e salva no app nem no codigo.")
                 Footnote("A IA recebe só os dados que o app já mostra e é instruída a não inventar números. Sem a IA, o assistente responde com os próprios dados do app.")
             }
         }
@@ -594,7 +594,7 @@ private fun JarvisSettingsView(modifier: Modifier) {
                 Chips("Velocidade", speeds.map { String.format(BR, "%.2fx", it) }, speeds.indexOfFirst { it == JarvisSettings.speed }.coerceAtLeast(1)) {
                     JarvisSettings.useSpeed(speeds[it])
                 }
-                if (Jarvis.canSpeak) MiniButton("▶ Testar a voz") { Jarvis.say(L("Olá. Sou o Jarvis, do Radar BTC. Pergunte o que quiser sobre o mercado.")) }
+                if (Jarvis.canSpeak) MiniButton("▶ Testar a voz") { Jarvis.say(L("Olá. Sou o Jarvis, do StomperBTC. Pergunte o que quiser sobre o mercado.")) }
                 Footnote("Voz neural Kokoro, gerada no aparelho (licença Apache 2.0). Português, inglês, espanhol, francês, italiano, japonês e chinês; " +
                     "alemão, russo e coreano aparecem só na tela, a não ser com o VoiceStudio aberto no PC.")
             }
