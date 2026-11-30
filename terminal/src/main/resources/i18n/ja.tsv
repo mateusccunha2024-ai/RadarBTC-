@@ -1,4 +1,4 @@
-# Radar BTC · Japanese · gerado do código-fonte (docs/I18N.md)
+# StomperBTC · Japanese · gerado do código-fonte (docs/I18N.md)
 Tabela de ETFs não encontrada	ETFテーブルが見つかりません
 th, td	th, td
 Total	合計
@@ -26,7 +26,7 @@ Aparelho	端末
 banco indisponível: {0}	データベース利用不可: {0}
 falha de gravação: {0}	書き込み失敗: {0}
 Histórico: {0}	履歴: {0}
-Radar BTC monitorando	BTCレーダー監視中
+StomperBTC monitorando	BTCレーダー監視中
 Conexões e alertas ativos em segundo plano	バックグラウンドで接続とアラートが有効です
 DIVERGÊNCIA DE ALTA	強気ダイバージェンス
 DIVERGÊNCIA DE BAIXA	弱気ダイバージェンス
@@ -549,25 +549,25 @@ HTTP {0} 	HTTP {0}
 {0}: fechado pelo servidor ({1} {2})	{0}: サーバーによりクローズされました ({1} {2})
 Tentar de novo	再試行
 CPU do processo	プロセスのCPU
-Radar BTC	BTCレーダー
+StomperBTC	BTCレーダー
 Windows	Windows
-O Radar BTC já está aberto.	BTCレーダーは既に開いています。
-Iniciando Radar BTC V8 (Java {0})	BTCレーダー V8 を起動中 (Java {0})
+O StomperBTC já está aberto.	BTCレーダーは既に開いています。
+Iniciando StomperBTC V8 (Java {0})	BTCレーダー V8 を起動中 (Java {0})
 Encerrado	終了
-BTC Orderflow Terminal V8 — Radar BTC	BTC Orderflow Terminal V8 — BTCレーダー
+BTC Orderflow Terminal V8 — StomperBTC	BTC Orderflow Terminal V8 — BTCレーダー
 [app] {0}	[app] {0}
 acima (shorts a liquidar)	上方 (ショートの清算)
 abaixo (longs a liquidar)	下方 (ロングの清算)
 zone|{0}	ゾーン|{0}
 Preço {0} a {1}% da zona {2} {3} com ~{4} BTC estimados ({5})	価格 {0} が {2} {3} ゾーンの {1}% 以内、推定 ~{4} BTC ({5})
-Teste de alerta do Radar BTC: canal configurado corretamente.	BTCレーダーのアラートテスト: チャンネルは正しく設定されています。
-Radar BTC · {0}\n{1}\n{2}	BTCレーダー · {0}\n{1}\n{2}
-Radar BTC · {0}	BTCレーダー · {0}
+Teste de alerta do StomperBTC: canal configurado corretamente.	BTCレーダーのアラートテスト: チャンネルは正しく設定されています。
+StomperBTC · {0}\n{1}\n{2}	BTCレーダー · {0}\n{1}\n{2}
+StomperBTC · {0}	BTCレーダー · {0}
 Celular: 	携帯: 
 Windows: 	Windows: 
 notificações bloqueadas ou indisponíveis	通知がブロックされているか、利用できません
 Telegram: 	Telegram: 
-Radar BTC: {0}	BTCレーダー: {0}
+StomperBTC: {0}	BTCレーダー: {0}
 E-mail: 	メール: 
 nenhum canal configurado	チャンネルが設定されていません
 alerta {0}: {1}	アラート {0}: {1}
@@ -1144,7 +1144,7 @@ Mostrar notificação no celular	スマートフォンに通知を表示
 Mostrar notificação na bandeja do Windows	Windowsの通知トレイに表示
 Continuar monitorando com o app fechado	アプリを閉じてもモニタリングを継続
 Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.	接続とアラートをバックグラウンドで維持し、常駐通知を表示します。バッテリーとデータの消費が増えるため、不要なときはオフにしてください。
-Permita notificações do Radar BTC nas configurações do Android.	Androidの設定で Radar BTC の通知を許可してください。
+Permita notificações do StomperBTC nas configurações do Android.	Androidの設定で StomperBTC の通知を許可してください。
 O que avisar	通知する内容
 Zona: distância ≤ %	ゾーン：距離 ≤ %
 Zona: tamanho ≥ BTC	ゾーン：サイズ ≥ BTC
@@ -1321,7 +1321,7 @@ Página	ページ
 ◂ ▸ deslize para o lado para ver todas as colunas	◂ ▸ 横にスワイプしてすべての列を表示
 Menos filtros ▴	フィルターを減らす ▴
 Mais filtros ▾ · {0}	フィルターを追加 ▾ · {0}
-libere "Instalar apps desconhecidos" para o Radar BTC, volte e toque em Atualizar agora de novo	「不明なアプリのインストール」を BTC Radar に許可してから戻り、「今すぐ更新」をもう一度タップしてください
+libere "Instalar apps desconhecidos" para o StomperBTC, volte e toque em Atualizar agora de novo	「不明なアプリのインストール」を StomperBTC に許可してから戻り、「今すぐ更新」をもう一度タップしてください
 Dados públicos não permitem identificar participantes individuais.	公開データでは個々の参加者を特定することはできません。
 @echo off	@echo off
 timeout /t {0} /nobreak >nul	timeout /t {0} /nobreak >nul

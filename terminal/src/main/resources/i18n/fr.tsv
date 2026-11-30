@@ -1,4 +1,4 @@
-# Radar BTC · French · gerado do código-fonte (docs/I18N.md)
+# StomperBTC · French · gerado do código-fonte (docs/I18N.md)
 Tabela de ETFs não encontrada	Tableau des ETF introuvable
 th, td	th, td
 Total	Total
@@ -26,7 +26,7 @@ Aparelho	Appareil
 banco indisponível: {0}	base indisponible : {0}
 falha de gravação: {0}	échec d'écriture : {0}
 Histórico: {0}	Historique : {0}
-Radar BTC monitorando	Radar BTC en surveillance
+StomperBTC monitorando	StomperBTC en surveillance
 Conexões e alertas ativos em segundo plano	Connexions et alertes actives en arrière-plan
 DIVERGÊNCIA DE ALTA	DIVERGENCE HAUSSIÈRE
 DIVERGÊNCIA DE BAIXA	DIVERGENCE BAISSIÈRE
@@ -549,25 +549,25 @@ HTTP {0} 	HTTP {0}
 {0}: fechado pelo servidor ({1} {2})	{0} : fermé par le serveur ({1} {2})
 Tentar de novo	Réessayer
 CPU do processo	CPU du processus
-Radar BTC	Radar BTC
+StomperBTC	StomperBTC
 Windows	Windows
-O Radar BTC já está aberto.	Le radar BTC est déjà ouvert.
-Iniciando Radar BTC V8 (Java {0})	Démarrage du Radar BTC V8 (Java {0})
+O StomperBTC já está aberto.	Le radar BTC est déjà ouvert.
+Iniciando StomperBTC V8 (Java {0})	Démarrage du StomperBTC V8 (Java {0})
 Encerrado	Terminé
-BTC Orderflow Terminal V8 — Radar BTC	BTC Orderflow Terminal V8 — Radar BTC
+BTC Orderflow Terminal V8 — StomperBTC	BTC Orderflow Terminal V8 — StomperBTC
 [app] {0}	[app] {0}
 acima (shorts a liquidar)	au-dessus (shorts à liquider)
 abaixo (longs a liquidar)	en dessous (longs à liquider)
 zone|{0}	zone|{0}
 Preço {0} a {1}% da zona {2} {3} com ~{4} BTC estimados ({5})	Prix {0} à {1} % de la zone {2} {3} avec ~{4} BTC estimés ({5})
-Teste de alerta do Radar BTC: canal configurado corretamente.	Test d'alerte du Radar BTC : canal correctement configuré.
-Radar BTC · {0}\n{1}\n{2}	Radar BTC · {0}\n{1}\n{2}
-Radar BTC · {0}	Radar BTC · {0}
+Teste de alerta do StomperBTC: canal configurado corretamente.	Test d'alerte du StomperBTC : canal correctement configuré.
+StomperBTC · {0}\n{1}\n{2}	StomperBTC · {0}\n{1}\n{2}
+StomperBTC · {0}	StomperBTC · {0}
 Celular: 	Mobile : 
 Windows: 	Windows : 
 notificações bloqueadas ou indisponíveis	notifications bloquées ou indisponibles
 Telegram: 	Telegram : 
-Radar BTC: {0}	Radar BTC : {0}
+StomperBTC: {0}	StomperBTC : {0}
 E-mail: 	E-mail : 
 nenhum canal configurado	aucun canal configuré
 alerta {0}: {1}	alerte {0} : {1}
@@ -1145,7 +1145,7 @@ Mostrar notificação no celular	Afficher la notification sur le mobile
 Mostrar notificação na bandeja do Windows	Afficher la notification dans la barre d'état de Windows
 Continuar monitorando com o app fechado	Continuer la surveillance avec l'application fermée
 Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.	Mantém as conexões et os alertas ativos em segundo plano, com uma notificação fixa. Consomme mais bateria et dados ; desative quando não precisar.
-Permita notificações do Radar BTC nas configurações do Android.	Autorise as notificações do Radar BTC nos paramètres do Android.
+Permita notificações do StomperBTC nas configurações do Android.	Autorise as notificações do StomperBTC nos paramètres do Android.
 O que avisar	O que alerter
 Zona: distância ≤ %	Zone : distance ≤ %
 Zona: tamanho ≥ BTC	Zone : taille ≥ BTC
@@ -1322,7 +1322,7 @@ Página	Page
 ◂ ▸ deslize para o lado para ver todas as colunas	◂ ▸ glissez latéralement pour voir toutes les colonnes
 Menos filtros ▴	Moins de filtres ▴
 Mais filtros ▾ · {0}	Plus de filtres ▾ · {0}
-libere "Instalar apps desconhecidos" para o Radar BTC, volte e toque em Atualizar agora de novo	Autorisez « Installer des applis inconnues » pour Radar BTC, revenez et appuyez à nouveau sur Actualiser maintenant
+libere "Instalar apps desconhecidos" para o StomperBTC, volte e toque em Atualizar agora de novo	Autorisez « Installer des applis inconnues » pour StomperBTC, revenez et appuyez à nouveau sur Actualiser maintenant
 Dados públicos não permitem identificar participantes individuais.	Les données publiques ne permettent pas d'identifier les participants individuels.
 @echo off	@echo off
 timeout /t {0} /nobreak >nul	timeout /t {0} /nobreak >nul

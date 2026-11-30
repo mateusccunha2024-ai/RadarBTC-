@@ -1,4 +1,4 @@
-# Radar BTC · Korean · gerado do código-fonte (docs/I18N.md)
+# StomperBTC · Korean · gerado do código-fonte (docs/I18N.md)
 Tabela de ETFs não encontrada	ETF 표를 찾을 수 없음
 th, td	th, td
 Total	합계
@@ -26,7 +26,7 @@ Aparelho	기기
 banco indisponível: {0}	데이터베이스 사용 불가: {0}
 falha de gravação: {0}	쓰기 실패: {0}
 Histórico: {0}	기록: {0}
-Radar BTC monitorando	BTC 레이더 모니터링 중
+StomperBTC monitorando	BTC 레이더 모니터링 중
 Conexões e alertas ativos em segundo plano	백그라운드에서 활성 연결 및 알림
 DIVERGÊNCIA DE ALTA	상승 다이버전스
 DIVERGÊNCIA DE BAIXA	하락 다이버전스
@@ -548,25 +548,25 @@ HTTP {0} 	HTTP {0}
 {0}: fechado pelo servidor ({1} {2})	{0}: 서버가 연결 종료 ({1} {2})
 Tentar de novo	다시 시도
 CPU do processo	프로세스 CPU
-Radar BTC	BTC 레이더
+StomperBTC	BTC 레이더
 Windows	Windows
-O Radar BTC já está aberto.	BTC 레이더가 이미 열려 있습니다.
-Iniciando Radar BTC V8 (Java {0})	BTC 레이더 V8 시작 중 (Java {0})
+O StomperBTC já está aberto.	BTC 레이더가 이미 열려 있습니다.
+Iniciando StomperBTC V8 (Java {0})	BTC 레이더 V8 시작 중 (Java {0})
 Encerrado	종료됨
-BTC Orderflow Terminal V8 — Radar BTC	BTC 오더플로 터미널 V8 — BTC 레이더
+BTC Orderflow Terminal V8 — StomperBTC	BTC 오더플로 터미널 V8 — BTC 레이더
 [app] {0}	[앱] {0}
 acima (shorts a liquidar)	위 (청산 예정 숏)
 abaixo (longs a liquidar)	아래 (청산 예정 롱)
 zone|{0}	zone|{0}
 Preço {0} a {1}% da zona {2} {3} com ~{4} BTC estimados ({5})	가격 {0}, 구간 {2} {3}까지 {1}%, 추정 ~{4} BTC ({5})
-Teste de alerta do Radar BTC: canal configurado corretamente.	BTC 레이더 알림 테스트: 채널이 올바르게 설정되었습니다.
-Radar BTC · {0}\n{1}\n{2}	BTC 레이더 · {0}\n{1}\n{2}
-Radar BTC · {0}	BTC 레이더 · {0}
+Teste de alerta do StomperBTC: canal configurado corretamente.	BTC 레이더 알림 테스트: 채널이 올바르게 설정되었습니다.
+StomperBTC · {0}\n{1}\n{2}	BTC 레이더 · {0}\n{1}\n{2}
+StomperBTC · {0}	BTC 레이더 · {0}
 Celular: 	휴대폰: 
 Windows: 	Windows: 
 notificações bloqueadas ou indisponíveis	알림 차단됨 또는 사용 불가
 Telegram: 	Telegram: 
-Radar BTC: {0}	BTC 레이더: {0}
+StomperBTC: {0}	BTC 레이더: {0}
 E-mail: 	이메일: 
 nenhum canal configurado	설정된 채널 없음
 alerta {0}: {1}	알림 {0}: {1}
@@ -1143,7 +1143,7 @@ Mostrar notificação no celular	휴대폰에 알림 표시
 Mostrar notificação na bandeja do Windows	Windows 알림 영역에 알림 표시
 Continuar monitorando com o app fechado	앱을 닫은 상태에서도 계속 모니터링
 Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.	백그라운드에서 연결과 알림을 유지하며, 고정 알림이 표시됩니다. 배터리와 데이터를 더 많이 사용하니 필요하지 않을 때는 끄세요.
-Permita notificações do Radar BTC nas configurações do Android.	Android 설정에서 BTC Radar의 알림을 허용하세요.
+Permita notificações do StomperBTC nas configurações do Android.	Android 설정에서 StomperBTC의 알림을 허용하세요.
 O que avisar	알림 조건
 Zona: distância ≤ %	구역: 거리 ≤ %
 Zona: tamanho ≥ BTC	구역: 크기 ≥ BTC
@@ -1320,7 +1320,7 @@ Página	페이지
 ◂ ▸ deslize para o lado para ver todas as colunas	◂ ▸ 좌우로 밀어서 모든 열 보기
 Menos filtros ▴	필터 접기 ▴
 Mais filtros ▾ · {0}	필터 더보기 ▾ · {0}
-libere "Instalar apps desconhecidos" para o Radar BTC, volte e toque em Atualizar agora de novo	Radar BTC에 대해 "알 수 없는 앱 설치"를 허용한 다음 돌아와서 "지금 업데이트"를 다시 누르세요
+libere "Instalar apps desconhecidos" para o StomperBTC, volte e toque em Atualizar agora de novo	StomperBTC에 대해 "알 수 없는 앱 설치"를 허용한 다음 돌아와서 "지금 업데이트"를 다시 누르세요
 Dados públicos não permitem identificar participantes individuais.	공개 데이터로는 개별 참여자를 식별할 수 없습니다.
 @echo off	@echo off
 timeout /t {0} /nobreak >nul	timeout /t {0} /nobreak >nul

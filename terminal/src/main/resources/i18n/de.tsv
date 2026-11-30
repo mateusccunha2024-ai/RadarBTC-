@@ -1,4 +1,4 @@
-# Radar BTC · German · gerado do código-fonte (docs/I18N.md)
+# StomperBTC · German · gerado do código-fonte (docs/I18N.md)
 Tabela de ETFs não encontrada	ETF-Tabelle nicht gefunden
 th, td	th, td
 Total	Gesamt
@@ -26,7 +26,7 @@ Aparelho	Gerät
 banco indisponível: {0}	Datenbank nicht verfügbar: {0}
 falha de gravação: {0}	Schreibfehler: {0}
 Histórico: {0}	Verlauf: {0}
-Radar BTC monitorando	BTC-Radar überwacht
+StomperBTC monitorando	BTC-Radar überwacht
 Conexões e alertas ativos em segundo plano	Aktive Verbindungen und Alarme im Hintergrund
 DIVERGÊNCIA DE ALTA	BULLISCHE DIVERGENZ
 DIVERGÊNCIA DE BAIXA	BÄRISCHE DIVERGENZ
@@ -549,25 +549,25 @@ HTTP {0} 	HTTP {0}
 {0}: fechado pelo servidor ({1} {2})	{0}: vom Server geschlossen ({1} {2})
 Tentar de novo	Erneut versuchen
 CPU do processo	Prozess-CPU
-Radar BTC	BTC-Radar
+StomperBTC	BTC-Radar
 Windows	Windows
-O Radar BTC já está aberto.	Der BTC-Radar ist bereits geöffnet.
-Iniciando Radar BTC V8 (Java {0})	BTC-Radar V8 wird gestartet (Java {0})
+O StomperBTC já está aberto.	Der BTC-Radar ist bereits geöffnet.
+Iniciando StomperBTC V8 (Java {0})	BTC-Radar V8 wird gestartet (Java {0})
 Encerrado	Beendet
-BTC Orderflow Terminal V8 — Radar BTC	BTC Orderflow Terminal V8 — BTC-Radar
+BTC Orderflow Terminal V8 — StomperBTC	BTC Orderflow Terminal V8 — BTC-Radar
 [app] {0}	[App] {0}
 acima (shorts a liquidar)	oberhalb (Shorts werden liquidiert)
 abaixo (longs a liquidar)	unterhalb (Longs werden liquidiert)
 zone|{0}	Zone|{0}
 Preço {0} a {1}% da zona {2} {3} com ~{4} BTC estimados ({5})	Preis {0} bei {1}% der Zone {2} {3} mit ~{4} BTC geschätzt ({5})
-Teste de alerta do Radar BTC: canal configurado corretamente.	BTC-Radar-Alarmtest: Kanal ist korrekt konfiguriert.
-Radar BTC · {0}\n{1}\n{2}	BTC-Radar · {0}\n{1}\n{2}
-Radar BTC · {0}	BTC-Radar · {0}
+Teste de alerta do StomperBTC: canal configurado corretamente.	BTC-Radar-Alarmtest: Kanal ist korrekt konfiguriert.
+StomperBTC · {0}\n{1}\n{2}	BTC-Radar · {0}\n{1}\n{2}
+StomperBTC · {0}	BTC-Radar · {0}
 Celular: 	Handy: 
 Windows: 	Windows: 
 notificações bloqueadas ou indisponíveis	Benachrichtigungen blockiert oder nicht verfügbar
 Telegram: 	Telegram: 
-Radar BTC: {0}	BTC-Radar: {0}
+StomperBTC: {0}	BTC-Radar: {0}
 E-mail: 	E-Mail: 
 nenhum canal configurado	kein Kanal konfiguriert
 alerta {0}: {1}	Alarm {0}: {1}
@@ -1145,7 +1145,7 @@ Mostrar notificação no celular	Benachrichtigung auf dem Handy anzeigen
 Mostrar notificação na bandeja do Windows	Benachrichtigung in der Windows-Taskleiste anzeigen
 Continuar monitorando com o app fechado	Überwachung auch bei geschlossener App fortsetzen
 Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.	Hält Verbindungen und Warnungen im Hintergrund aktiv, mit einer dauerhaften Benachrichtigung. Verbraucht mehr Akku und Daten; schalte es aus, wenn du es nicht brauchst.
-Permita notificações do Radar BTC nas configurações do Android.	Erlaube Benachrichtigungen von Radar BTC in den Android-Einstellungen.
+Permita notificações do StomperBTC nas configurações do Android.	Erlaube Benachrichtigungen von StomperBTC in den Android-Einstellungen.
 O que avisar	Was gemeldet wird
 Zona: distância ≤ %	Zone: Abstand ≤ %
 Zona: tamanho ≥ BTC	Zone: Größe ≥ BTC
@@ -1322,7 +1322,7 @@ Página	Seite
 ◂ ▸ deslize para o lado para ver todas as colunas	◂ ▸ zur Seite wischen, um alle Spalten zu sehen
 Menos filtros ▴	Weniger Filter ▴
 Mais filtros ▾ · {0}	Mehr Filter ▾ · {0}
-libere "Instalar apps desconhecidos" para o Radar BTC, volte e toque em Atualizar agora de novo	Aktivieren Sie "Unbekannte Apps installieren" für den BTC-Radar, kehren Sie zurück und tippen Sie erneut auf „Jetzt aktualisieren“
+libere "Instalar apps desconhecidos" para o StomperBTC, volte e toque em Atualizar agora de novo	Aktivieren Sie "Unbekannte Apps installieren" für den BTC-Radar, kehren Sie zurück und tippen Sie erneut auf „Jetzt aktualisieren“
 Dados públicos não permitem identificar participantes individuais.	Öffentliche Daten erlauben keine Identifizierung einzelner Teilnehmer.
 @echo off	@echo off
 timeout /t {0} /nobreak >nul	timeout /t {0} /nobreak >nul

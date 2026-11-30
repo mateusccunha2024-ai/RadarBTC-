@@ -1,4 +1,4 @@
-# Radar BTC · Italian · gerado do código-fonte (docs/I18N.md)
+# StomperBTC · Italian · gerado do código-fonte (docs/I18N.md)
 Tabela de ETFs não encontrada	Tabela de ETF não encontrada
 th, td	th, td
 Total	Total
@@ -26,7 +26,7 @@ Aparelho	Dispositivo
 banco indisponível: {0}	database non disponibile: {0}
 falha de gravação: {0}	errore di scrittura: {0}
 Histórico: {0}	Cronologia: {0}
-Radar BTC monitorando	Radar BTC in monitoraggio
+StomperBTC monitorando	StomperBTC in monitoraggio
 Conexões e alertas ativos em segundo plano	Connessioni e avvisi attivi in background
 DIVERGÊNCIA DE ALTA	DIVERGENZA RIALZISTA
 DIVERGÊNCIA DE BAIXA	DIVERGENZA RIBASSISTA
@@ -549,25 +549,25 @@ HTTP {0} 	HTTP {0}
 {0}: fechado pelo servidor ({1} {2})	{0}: chiuso dal server ({1} {2})
 Tentar de novo	Riprova
 CPU do processo	CPU del processo
-Radar BTC	Radar BTC
+StomperBTC	StomperBTC
 Windows	Windows
-O Radar BTC já está aberto.	Il Radar BTC è già aperto.
-Iniciando Radar BTC V8 (Java {0})	Avvio di Radar BTC V8 (Java {0})
+O StomperBTC já está aberto.	Il StomperBTC è già aperto.
+Iniciando StomperBTC V8 (Java {0})	Avvio di StomperBTC V8 (Java {0})
 Encerrado	Chiuso
-BTC Orderflow Terminal V8 — Radar BTC	BTC Orderflow Terminal V8 — Radar BTC
+BTC Orderflow Terminal V8 — StomperBTC	BTC Orderflow Terminal V8 — StomperBTC
 [app] {0}	[app] {0}
 acima (shorts a liquidar)	sopra (short da liquidare)
 abaixo (longs a liquidar)	sotto (long da liquidare)
 zone|{0}	zona|{0}
 Preço {0} a {1}% da zona {2} {3} com ~{4} BTC estimados ({5})	Prezzo {0} a {1}% dalla zona {2} {3} con ~{4} BTC stimati ({5})
-Teste de alerta do Radar BTC: canal configurado corretamente.	Test di avviso del Radar BTC: canale configurato correttamente.
-Radar BTC · {0}\n{1}\n{2}	Radar BTC · {0}\n{1}\n{2}
-Radar BTC · {0}	Radar BTC · {0}
+Teste de alerta do StomperBTC: canal configurado corretamente.	Test di avviso del StomperBTC: canale configurato correttamente.
+StomperBTC · {0}\n{1}\n{2}	StomperBTC · {0}\n{1}\n{2}
+StomperBTC · {0}	StomperBTC · {0}
 Celular: 	Cellulare: 
 Windows: 	Windows: 
 notificações bloqueadas ou indisponíveis	notifiche bloccate o non disponibili
 Telegram: 	Telegram: 
-Radar BTC: {0}	Radar BTC: {0}
+StomperBTC: {0}	StomperBTC: {0}
 E-mail: 	E-mail: 
 nenhum canal configurado	nessun canale configurato
 alerta {0}: {1}	avviso {0}: {1}
@@ -1145,7 +1145,7 @@ Mostrar notificação no celular	Mostra notifica sul cellulare
 Mostrar notificação na bandeja do Windows	Mostra notifica nella barra di Windows
 Continuar monitorando com o app fechado	Continua a monitorare con l'app chiusa
 Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.	Mantiene connessioni e avvisi attivi in background, con una notifica fissa. Consuma più batteria e dati; disattivalo quando non serve.
-Permita notificações do Radar BTC nas configurações do Android.	Consenti le notifiche di Radar BTC nelle impostazioni di Android.
+Permita notificações do StomperBTC nas configurações do Android.	Consenti le notifiche di StomperBTC nelle impostazioni di Android.
 O que avisar	Cosa avvisare
 Zona: distância ≤ %	Zona: distanza ≤ %
 Zona: tamanho ≥ BTC	Zona: dimensione ≥ BTC
@@ -1322,7 +1322,7 @@ Página	Pagina
 ◂ ▸ deslize para o lado para ver todas as colunas	◂ ▸ scorri lateralmente per vedere tutte le colonne
 Menos filtros ▴	Meno filtri ▴
 Mais filtros ▾ · {0}	Più filtri ▾ · {0}
-libere "Instalar apps desconhecidos" para o Radar BTC, volte e toque em Atualizar agora de novo	consenti "Installa app sconosciute" per il Radar BTC, torna indietro e tocca di nuovo Aggiorna ora
+libere "Instalar apps desconhecidos" para o StomperBTC, volte e toque em Atualizar agora de novo	consenti "Installa app sconosciute" per il StomperBTC, torna indietro e tocca di nuovo Aggiorna ora
 Dados públicos não permitem identificar participantes individuais.	I dati pubblici non consentono di identificare i singoli partecipanti.
 @echo off	@echo off
 timeout /t {0} /nobreak >nul	timeout /t {0} /nobreak >nul

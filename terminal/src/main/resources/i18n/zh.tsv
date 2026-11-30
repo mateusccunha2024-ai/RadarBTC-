@@ -1,4 +1,4 @@
-# Radar BTC · Simplified Chinese · gerado do código-fonte (docs/I18N.md)
+# StomperBTC · Simplified Chinese · gerado do código-fonte (docs/I18N.md)
 Tabela de ETFs não encontrada	ETF 表格未找到
 th, td	th, td
 Total	总计
@@ -26,7 +26,7 @@ Aparelho	设备
 banco indisponível: {0}	数据库不可用: {0}
 falha de gravação: {0}	写入失败: {0}
 Histórico: {0}	历史: {0}
-Radar BTC monitorando	BTC 雷达监控中
+StomperBTC monitorando	BTC 雷达监控中
 Conexões e alertas ativos em segundo plano	后台活动的连接与提醒
 DIVERGÊNCIA DE ALTA	看涨背离
 DIVERGÊNCIA DE BAIXA	看跌背离
@@ -549,25 +549,25 @@ HTTP {0} 	HTTP {0}
 {0}: fechado pelo servidor ({1} {2})	{0}: 服务器已关闭连接 ({1} {2})
 Tentar de novo	重试
 CPU do processo	进程 CPU
-Radar BTC	BTC 雷达
+StomperBTC	BTC 雷达
 Windows	Windows
-O Radar BTC já está aberto.	BTC 雷达已经打开。
-Iniciando Radar BTC V8 (Java {0})	正在启动 BTC 雷达 V8 (Java {0})
+O StomperBTC já está aberto.	BTC 雷达已经打开。
+Iniciando StomperBTC V8 (Java {0})	正在启动 BTC 雷达 V8 (Java {0})
 Encerrado	已结束
-BTC Orderflow Terminal V8 — Radar BTC	BTC Orderflow Terminal V8 — BTC 雷达
+BTC Orderflow Terminal V8 — StomperBTC	BTC Orderflow Terminal V8 — BTC 雷达
 [app] {0}	[app] {0}
 acima (shorts a liquidar)	上方 (空头待平仓)
 abaixo (longs a liquidar)	下方 (多头待平仓)
 zone|{0}	zone|{0}
 Preço {0} a {1}% da zona {2} {3} com ~{4} BTC estimados ({5})	价格 {0} 距离{2} {3}区 {1}%，预计约 {4} BTC ({5})
-Teste de alerta do Radar BTC: canal configurado corretamente.	BTC 雷达警报测试: 通知渠道配置正确。
-Radar BTC · {0}\n{1}\n{2}	BTC 雷达 · {0}\n{1}\n{2}
-Radar BTC · {0}	BTC 雷达 · {0}
+Teste de alerta do StomperBTC: canal configurado corretamente.	BTC 雷达警报测试: 通知渠道配置正确。
+StomperBTC · {0}\n{1}\n{2}	BTC 雷达 · {0}\n{1}\n{2}
+StomperBTC · {0}	BTC 雷达 · {0}
 Celular: 	手机: 
 Windows: 	Windows: 
 notificações bloqueadas ou indisponíveis	通知已被阻止或不可用
 Telegram: 	Telegram: 
-Radar BTC: {0}	BTC 雷达: {0}
+StomperBTC: {0}	BTC 雷达: {0}
 E-mail: 	电子邮件: 
 nenhum canal configurado	未配置任何渠道
 alerta {0}: {1}	警报 {0}: {1}
@@ -1144,7 +1144,7 @@ Mostrar notificação no celular	在手机上显示通知
 Mostrar notificação na bandeja do Windows	在 Windows 任务栏显示通知
 Continuar monitorando com o app fechado	应用关闭时继续监控
 Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.	在后台保持连接和提醒处于活动状态，并显示一个常驻通知。会耗费更多电量和流量；不需要时请关闭。
-Permita notificações do Radar BTC nas configurações do Android.	请在 Android 设置中允许 Radar BTC 发送通知。
+Permita notificações do StomperBTC nas configurações do Android.	请在 Android 设置中允许 StomperBTC 发送通知。
 O que avisar	提醒内容
 Zona: distância ≤ %	区域：距离 ≤ %
 Zona: tamanho ≥ BTC	区域：规模 ≥ BTC
@@ -1321,7 +1321,7 @@ Página	页面
 ◂ ▸ deslize para o lado para ver todas as colunas	◂ ▸ 左右滑动以查看所有列
 Menos filtros ▴	收起筛选 ▴
 Mais filtros ▾ · {0}	更多筛选 ▾ · {0}
-libere "Instalar apps desconhecidos" para o Radar BTC, volte e toque em Atualizar agora de novo	请为 Radar BTC 开启“安装未知应用”权限，然后返回并再次点击“立即更新”
+libere "Instalar apps desconhecidos" para o StomperBTC, volte e toque em Atualizar agora de novo	请为 StomperBTC 开启“安装未知应用”权限，然后返回并再次点击“立即更新”
 Dados públicos não permitem identificar participantes individuais.	公开数据无法识别单个参与者。
 @echo off	@echo off
 timeout /t {0} /nobreak >nul	timeout /t {0} /nobreak >nul
