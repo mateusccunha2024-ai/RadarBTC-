@@ -95,7 +95,7 @@ object Platform {
         if (!app.packageManager.canRequestPackageInstalls()) {
             app.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + app.packageName))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            throw IllegalStateException("libere \"Instalar apps desconhecidos\" para o Radar BTC, volte e toque em Atualizar agora de novo")
+            throw IllegalStateException("libere \"Instalar apps desconhecidos\" para o StomperBTC, volte e toque em Atualizar agora de novo")
         }
         val pi = app.packageManager.packageInstaller
         val id = pi.createSession(android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL))
