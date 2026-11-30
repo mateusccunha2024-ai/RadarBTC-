@@ -329,7 +329,7 @@ private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, 
         // Marca: um losango no dourado do acento — um dos poucos lugares onde ele aparece.
         Box(Modifier.size(10.dp).rotate(45f).background(Q.Accent, RoundedCornerShape(2.dp)))
         Spacer(Modifier.width(10.dp))
-        T("Radar BTC", Q.Text, 15, bold = true)
+        T("StomperBTC", Q.Text, 15, bold = true)
         Spacer(Modifier.width(22.dp))
         // O preço é o dado mais importante do app: o maior texto da tela, com a variação de 24 h ao lado.
         T(px(s.price), flashColor(s.price, Q.Text, Q.Buy, Q.Sell), 28, bold = true, monoFont = true)
@@ -383,7 +383,7 @@ private fun CompactTopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: 
     val roomy = maxWidth >= 380.dp * UiScale.font
     Column(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 10.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (roomy) { T("Radar BTC", Q.Text, 14, bold = true); Spacer(Modifier.width(10.dp)) }
+            if (roomy) { T("StomperBTC", Q.Text, 14, bold = true); Spacer(Modifier.width(10.dp)) }
             T(px(s.price), Q.Text, 18, bold = true, monoFont = true, modifier = Modifier.padding(end = 8.dp))
             Spacer(Modifier.weight(1f))
             val live = s.liveCount()
