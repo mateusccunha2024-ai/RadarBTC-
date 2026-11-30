@@ -1,3 +1,5 @@
+[Reading 146 lines from start (total: 146 lines, 0 remaining)]
+
 # Jarvis — assistente de IA do Radar BTC
 
 Painel aberto pelo botão **Jarvis · IA** no topo (PC: ao lado das abas; celular: tela cheia).
@@ -133,25 +135,14 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
 - **Validação:** somente strings curtas dentro da chave JSON `searches`, sem URLs, comandos ou duplicatas, são aceitas; no máximo 3 entram na fila. Texto livre, JSON inválido ou campos inesperados geram zero sugestões.
 - **Cadência:** no modo “Aprender sem parar”, o professor é chamado a cada 6 rodadas (aproximadamente 2 h, com o intervalo atual de 20 min), além do botão “Revisar pesquisas agora”.
 - **Limite do termo “treinar”:** isto é curadoria e ampliação da fila/memória de pesquisa. Não altera automaticamente os pesos do Qwen3 nem faz fine-tuning/LoRA; o ajuste fino continua sendo uma tarefa separada.
-## Provedor DeepSeek opcional
-
-- O chat pode usar `deepseek-flash` pela API oficial OpenAI-compatible (`https://api.deepseek.com/chat/completions`). O modo thinking fica desativado por padrao para reduzir latencia e custo.
-- A chave e lida exclusivamente da variavel de ambiente `DEEPSEEK_API_KEY`. Nao e armazenada em Preferences, logs, arquivos do repositorio ou no Git.
-- No painel de configuracoes, `Usar DeepSeek quando houver chave` habilita o provedor remoto. Sem chave detectada, o Jarvis continua usando o modelo local; desligar o controle tambem forca o modo local.
-- Para responder, a API recebe a pergunta, ate quatro mensagens recentes e os fatos ja selecionados pelo RadarBTC. O app continua responsavel pela coleta dos dados, ferramentas, calculos e validacao numerica. Respostas com numeros nao sustentados pelos fatos sao descartadas e o app responde com os dados disponiveis.
-- O planejador de ferramentas tambem pode usar DeepSeek. A pesquisa autonoma e o professor Ollama permanecem locais.
-- O uso da API e cobrado por token e exige saldo na conta DeepSeek. Nao ha chamadas remotas enquanto a chave nao estiver configurada ou o controle estiver desligado.
-- Nao inclua a chave em commits, prints, arquivos `.env` versionados ou logs. Configure-a como variavel de ambiente do usuario no Windows e reinicie o RadarBTC para que o processo herde a variavel.
 
 ## Limpeza das configuracoes do Jarvis
 
 A tela de configuracoes nao exibe mais o painel de prova, seletor de modelo do microfone, formulario de regras de risco, lista editavel do scanner, botao de limpar conversa nem creditos do rodape. O microfone da barra de conversa, os modelos de voz, as regras internas de risco e o scanner em si nao sao removidos do codigo funcional.
 
-## StomperBTC desktop: aprendizado local + DeepSeek de fallback
 
-- O Jarvis desktop tenta primeiro os fatos em tempo real, a memória local e o modelo local (llama.cpp). O Ollama em `127.0.0.1:11434` atua como professor local: revisa manchetes já coletadas e sugere consultas; os resultados pesquisados, com fonte e data, é que entram na memória.
-- A DeepSeek API só é acionada quando o modelo local não está disponível ou não consegue produzir uma resposta suficiente. Quando há fatos do app, a resposta externa passa pela mesma checagem de fundamentação numérica; sem fatos, somente perguntas educacionais gerais podem receber conhecimento externo, sempre marcado como não verificado. Perguntas sobre dados atuais sem fonte local devem ser recusadas.
-- Respostas externas sem fonte local são guardadas como conhecimento provisório, identificadas como não verificadas e nunca contadas como conhecimento confirmado.
-- A chave é inserida no campo mascarado abaixo da conversa do Jarvis. No Windows, é cifrada com DPAPI para o usuário atual antes de ser persistida nas Preferences do perfil. Não usar variável de ambiente, não registrar a chave em logs e não incluir segredos no Git.
-- O painel não possui mais aba de configurações do Jarvis. Permanecem a conversa e o mapa; a chave DeepSeek é o único campo de credencial visível no chat.
-- O Jarvis desktop não inicia sincronização automática com o cérebro Supabase; memória, pesquisas e feedback permanecem locais. A chamada à DeepSeek é a única saída de IA externa e só ocorre como fallback.
+## Cérebro local Ollama e pesquisa na internet
+- Ollama em 127.0.0.1:11434 é o único modelo generativo do Jarvis desktop: conversa, planejamento de ferramentas, curadoria e resumos.
+- Quando faltam fatos, o Jarvis pesquisa fontes públicas na internet (RSS/Google News), salva manchetes, fonte, link e data na memória local e entrega os fatos ao Ollama.
+- O aprendizado contínuo organiza memória e recuperação de informações verificáveis; não altera automaticamente os pesos do modelo.
+- Sem Ollama disponível, o terminal continua respondendo com dados e regras locais. Não há fallback para provedores pagos.

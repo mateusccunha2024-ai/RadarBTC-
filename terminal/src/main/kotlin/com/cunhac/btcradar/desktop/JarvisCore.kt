@@ -1,3 +1,5 @@
+[Reading 843 lines from start (total: 843 lines, 0 remaining)]
+
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.runtime.getValue
@@ -408,7 +410,8 @@ object Jarvis {
      */
     fun prepare() = scope.launch {
         if (VOICE_ENABLED && !Platform.isMobile) runCatching { JarvisVoiceStudio.ready() }
-        val item = JarvisSettings.llmItem
+        if (Platform.isMobile) {
+            val item = JarvisSettings.llmItem
         if (item == null) { runCatching { JarvisNative.unloadLlm() }; loadedLlm = null }
         brain = when {
             item == null -> BrainState.OFF
@@ -425,12 +428,23 @@ object Jarvis {
         }
         // Erro de outro modelo não fica na tela depois da troca (antes o erro do 7B continuava aparecendo com o 0,5B).
         if (brain != BrainState.ERROR) brainError = null
+        } else {
+            brain = if (JarvisLocalTeacher.available()) BrainState.READY else BrainState.IDLE
+            brainError = null
+        }
         voiceReady = JarvisModels.installed(JarvisModels.VOICE) && !crashed("voice")
         micReady = JarvisModels.installed(JarvisSettings.micItem) && !crashed("mic-${JarvisSettings.micItem.id}")
         crashedList = listCrashed()
         JarvisCrash.check()
         // Modo seguro: o app fechou com o painel aberto da última vez. Nada roda sozinho ao abrir.
         if (JarvisCrash.safeMode) return@launch
+        if (!Platform.isMobile) {
+            if (!SettingsStore.b("jv.learn.ollama.migrated", false)) {
+                SettingsStore.put("jv.learn.on", true)
+                SettingsStore.put("jv.learn.ollama.migrated", true)
+            }
+            JarvisLearner.resumeIfOn()
+        }
         // Uma vez: tira da memória conceitos aprendidos antes do filtro de relevância (músicas, filmes…).
         if (!SettingsStore.b("jv.cur.purge17", false)) { runCatching { JarvisCuriosity.purgeIrrelevant() }; SettingsStore.put("jv.cur.purge17", true) }
         // Pesquisa de conhecimento local: não sincroniza dados com a nuvem.
@@ -563,7 +577,7 @@ object Jarvis {
      * (a IA local já responde direto no idioma pedido). Sem internet, fica no original com um aviso.
      */
     private fun inReplyLang(m: JarvisMsg): JarvisMsg {
-        if (replyLang == I18n.lang.code || m.engine == "IA local" || m.engine == "DeepSeek" || m.engine == "idioma") return m
+        if (replyLang == I18n.lang.code || m.engine == "IA local" || m.engine == "Ollama local" || m.engine == "idioma") return m
         val t = runCatching { I18n.translateNow(m.text, replyLang) }.getOrNull()
         if (t.isNullOrBlank()) { notice = L("Sem internet para traduzir a resposta para o") + " " + L(JarvisLanguage.label(replyLang)) + "."; return m }
         return m.copy(text = t)
@@ -696,14 +710,15 @@ object Jarvis {
         facts += JarvisMemory.asFacts(q)
         facts += runCatching { JarvisSkills.run(q) }.getOrDefault(emptyList())
         JarvisFacts.symbol(q)?.let { s -> ScoreBook.fact(s)?.let { facts += it } }
+        // If app data and local memory do not answer, search public internet sources before composing.
+        if (facts.isEmpty() || JarvisText.fold(q).let { it.contains("noticia") || it.contains("hoje") || it.contains("agora") || it.contains("recente") }) {
+            val webFacts = runCatching { JarvisResearch.searchNow(q) }.getOrDefault(emptyList())
+            facts += webFacts.filter { n -> facts.none { it.text == n.text } }
+        }
         var card: TradeCard? = null
-        // Primeiro tenta resolver tudo localmente: o DeepSeek é fallback, nunca substitui o Ollama/IA local.
-        var ai = ensureBrain()
+        val ai = JarvisLocalTeacher.available()
         if (ai) {
-            val calls = runCatching {
-                JarvisTools.parse(JarvisNative.complete(plannerPrompt(q), 60, 0.1f, listOf("<|im_end|>", "<|im_start|>")))
-            }.getOrElse { emptyList() }
-            if (noteLlmCrash()) ai = false
+            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.complete(plannerPrompt(q), 80, 0.1f)) }.getOrElse { emptyList() }
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
                 facts += f.filter { n -> facts.none { it.text == n.text } }
@@ -711,53 +726,15 @@ object Jarvis {
             }
         }
         if (facts.isEmpty()) { JarvisSkills.noteUnknown(q); JarvisResearch.enqueue(q) }
-        // Assunto perguntado primeiro; num "o que é…", o conceito aprendido (Wikipedia) vem antes de tudo.
         val ordered = JarvisChat.focus(facts, topics).let { f -> if (JarvisChat.asksConcept(q)) f.sortedBy { if (it.text.startsWith("Conceito")) 0 else 1 } else f }
         val used = ordered.take(56)
         if (ai && used.isNotEmpty()) {
             for (strict in listOf(false, true)) {
-                val text = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
-                if (text.isNotBlank() && Grounding.ungrounded(text, used.map { it.text }).isEmpty())
-                    return FactsAnswer(text, used, "IA local", card)
-            }
-            if (noteLlmCrash()) ai = false
-        }
-
-        // Só chama a API quando a resposta local não foi suficiente ou o modelo local está indisponível.
-        if (JarvisDeepSeek.configured) {
-            val external = runCatching {
-                llmAnswer(q, used, strict = true, useDeepSeek = true, allowGeneralKnowledge = used.isEmpty())
-            }.onFailure { error ->
-                notice = "DeepSeek indisponível: ${error.message?.take(140) ?: "erro de rede"}"
-            }.getOrNull()
-            if (!external.isNullOrBlank()) {
-                if (used.isNotEmpty() && Grounding.ungrounded(external, used.map { it.text }).isNotEmpty()) {
-                    notice = "A resposta externa não passou pela validação dos dados do StomperBTC."
-                } else {
-                    if (used.isEmpty()) {
-                        val provisional = Knowledge(
-                            id = "deepseek-${System.currentTimeMillis()}",
-                            text = external.take(1800),
-                            source = "DeepSeek · conhecimento externo não verificado",
-                            url = "",
-                            timeMs = System.currentTimeMillis(),
-                            topic = q.take(120),
-                            sources = setOf("DeepSeek"),
-                            kind = "provisorio"
-                        )
-                        JarvisMemory.add(provisional)
-                        JarvisMemory.save()
-                    }
-                    return FactsAnswer(
-                        external,
-                        used,
-                        if (used.isEmpty()) "DeepSeek (conhecimento externo não verificado)" else "DeepSeek (fallback validado)",
-                        card
-                    )
-                }
+                val answer = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
+                if (answer.isNotBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
+                    return FactsAnswer(answer, used, "Ollama local", card)
             }
         }
-
         val fallback = ruleAnswer(used, topics)
         return FactsAnswer(
             fallback,
@@ -772,11 +749,10 @@ object Jarvis {
         "<|im_start|>user\n" + q.take(400) + "<|im_end|>\n<|im_start|>assistant\n"
 
     /** Resumo curto de manchetes (pesquisa diária). */
-    fun summarize(topic: String, headlines: List<String>): String {
+    suspend fun summarize(topic: String, headlines: List<String>): String {
         val p = "<|im_start|>system\nSummarize these headlines about \"$topic\" in 1 or 2 short sentences in ${langName()}. Use only what the headlines say; do not add numbers that are not in them.<|im_end|>\n" +
             "<|im_start|>user\n" + headlines.joinToString("\n") { "- $it" } + "<|im_end|>\n<|im_start|>assistant\n"
-        return runCatching { JarvisNative.complete(p, 120, 0.2f, listOf("<|im_end|>", "<|im_start|>")).trim() }
-            .getOrElse { noteLlmCrash(); throw it }
+        return JarvisLocalTeacher.complete(p, 120, 0.2f)
     }
 
     private fun langName() = when (I18n.lang.code) {
@@ -784,27 +760,23 @@ object Jarvis {
         "ru" -> "Russian"; "zh" -> "Simplified Chinese"; "ja" -> "Japanese"; "ko" -> "Korean"; else -> "Brazilian Portuguese"
     }
 
-    private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false, useDeepSeek: Boolean = false, allowGeneralKnowledge: Boolean = false): String {
+    private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false): String {
         val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
         val sys = """You are JARVIS, the voice assistant inside the "StomperBTC" app (a Bitcoin order-flow terminal that also covers US stocks).
 Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst: 2 to 5 short sentences, no markdown, no lists.
-${if (allowGeneralKnowledge) "For general educational questions only, you may use general knowledge, but clearly state that it is external and not independently verified. Never invent current prices, market conditions, recent news, dates, statistics or sources. If asked for live or recent information and FACTS do not contain it, say you cannot verify it." else "Use ONLY the FACTS below. Never invent prices, numbers, probabilities, news, dates or sources. If the facts do not answer the question, say you don't have that data now and suggest the app tab that shows it."}
+Use ONLY the FACTS below, including public web research results. Never invent current prices, news, numbers, dates or sources. If facts are insufficient, say you cannot verify the answer.
 You never place orders and never promise profits; trading involves risk. Do not give financial advice; describe what the data shows.
 ${if (strict) "IMPORTANT: copy every number exactly as written in the FACTS; do not compute, round or estimate new numbers." else ""}
 Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDefault("")}
 FACTS:
 """ + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
-        if (useDeepSeek) {
-            val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
-            return JarvisDeepSeek.complete(sys, history, 300, if (strict) 0.1 else 0.25)
-        }
         val prompt = buildString {
             append("<|im_start|>system\n").append(sys).append("<|im_end|>\n")
             hist.forEach { m -> append(if (m.user) "<|im_start|>user\n" else "<|im_start|>assistant\n").append(m.text.take(600)).append("<|im_end|>\n") }
             append("<|im_start|>user\n").append(q.take(800)).append("<|im_end|>\n<|im_start|>assistant\n")
         }
-        return JarvisNative.complete(prompt, 260, if (strict) 0.1f else 0.3f, listOf("<|im_end|>", "<|im_start|>")).trim()
+        return JarvisLocalTeacher.complete(prompt, 260, if (strict) 0.1f else 0.25f).trim()
     }
 
     private fun ruleAnswer(facts: List<Fact>, topics: Set<Topic> = emptySet()): String {

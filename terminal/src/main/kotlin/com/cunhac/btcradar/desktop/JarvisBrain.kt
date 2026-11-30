@@ -1,3 +1,5 @@
+[Reading 983 lines from start (total: 983 lines, 0 remaining)]
+
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.runtime.getValue
@@ -439,6 +441,20 @@ object JarvisResearch {
         return (listOf("Bitcoin" to "bitcoin price", "Fed e juros" to "Federal Reserve rates") + q + syms + skills).distinctBy { it.second }.take(16)
     }
 
+    suspend fun searchNow(question: String): List<Fact> = withContext(Dispatchers.IO) {
+        val query = question.trim().take(180)
+        if (query.length < 3) return@withContext emptyList()
+        val news = runCatching { MacroSources.parseRss(Net.getText(MacroSources.gnewsUrl(query)), "Google News", "Google News") }
+            .getOrDefault(emptyList()).filter { System.currentTimeMillis() - it.timeMs < 604800000L }.take(8)
+        val facts = news.map { n ->
+            JarvisMemory.add(Knowledge("web" + Integer.toHexString((n.title+n.source+n.url).hashCode()), n.title,
+                n.source.ifBlank { "Google News" }, n.url, n.timeMs, query, setOf(n.source.ifBlank { "Google News" }), "news"))
+            Fact(n.title + " [data: " + java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale("pt","BR")).format(java.util.Date(n.timeMs)) + "]",
+                n.source.ifBlank { "Google News" })
+        }
+        if (facts.isNotEmpty()) JarvisMemory.save()
+        facts
+    }
     suspend fun run(force: Boolean = false, withSummaries: Boolean = true): Int = withContext(Dispatchers.IO) {
         if (running || (!force && !due())) return@withContext 0
         running = true
