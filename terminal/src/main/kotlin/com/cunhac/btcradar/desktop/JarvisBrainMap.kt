@@ -210,7 +210,7 @@ fun JarvisBrainMap(modifier: Modifier, onOpen: (JarvisView) -> Unit) {
                 "curiosidade" -> LearnSwitch()
                 "raciocinio" -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (sel.state == SkillState.ERROR) MiniButton("Tentar de novo", on = true) { Jarvis.retryCrashed() }
-                    MiniButton("Escolher o modelo") { onOpen(JarvisView.SETTINGS) }
+                    MiniButton("Voltar à conversa") { onOpen(JarvisView.CHAT) }
                 }
                 "pesquisa" -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MiniButton(if (JarvisResearch.running) "Pesquisando…" else "Pesquisar agora", on = true) {
@@ -222,9 +222,9 @@ fun JarvisBrainMap(modifier: Modifier, onOpen: (JarvisView) -> Unit) {
                     if (VOICE_ENABLED) MiniButton(if (JarvisSettings.voiceOn) "Desligar a voz" else "Ligar a voz", on = !JarvisSettings.voiceOn) {
                         JarvisSettings.useVoiceOn(!JarvisSettings.voiceOn); if (!JarvisSettings.voiceOn) Jarvis.stopVoice()
                     }
-                    if (sel.state == SkillState.MISSING) MiniButton("Baixar em ⚙") { onOpen(JarvisView.SETTINGS) }
+                    if (sel.state == SkillState.MISSING) MiniButton("Ver no chat") { onOpen(JarvisView.CHAT) }
                 }
-                "audicao", "habilidades", "nuvem" -> MiniButton("Abrir em ⚙") { onOpen(JarvisView.SETTINGS) }
+                "audicao", "habilidades", "nuvem" -> MiniButton("Voltar à conversa") { onOpen(JarvisView.CHAT) }
                 "prova" -> if (ctx != null) MiniButton(if (JarvisEval.running) "Rodando a prova…" else "Rodar a prova", on = true) {
                     if (!JarvisEval.running) scope.launch { runCatching { JarvisEval.run(ctx) } }
                 }
@@ -342,3 +342,5 @@ private fun BrainCanvas(regions: List<BrainRegion>, selected: String, onSelect: 
         }
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

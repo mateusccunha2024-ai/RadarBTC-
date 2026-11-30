@@ -49,6 +49,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,9 +82,8 @@ private val SUGGESTIONS = listOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    // Telas do painel: conversa, mapa do cérebro (habilidades) e configurações
+    // Telas disponíveis: conversa e mapa. As configurações do Jarvis foram removidas do painel.
     var view by remember { mutableStateOf(JarvisUi.initialView) }
-    val settings = view == JarvisView.SETTINGS
     androidx.compose.runtime.DisposableEffect(Unit) {
         JarvisCrash.panelOpened()
         onDispose { JarvisCrash.panelClosed() }
@@ -110,14 +110,11 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
             }
             MiniButton("Mapa", on = view == JarvisView.MAP) { view = if (view == JarvisView.MAP) JarvisView.CHAT else JarvisView.MAP }
             Spacer(Modifier.width(4.dp))
-            MiniButton("⚙", on = settings) { view = if (settings) JarvisView.CHAT else JarvisView.SETTINGS }
-            Spacer(Modifier.width(4.dp))
             MiniButton("✕") { onClose() }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Hud.Holo, Color.Transparent))))
         BrainErrorBar()
-        if (settings) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) { JarvisSettingsView(Modifier.weight(1f).fillMaxWidth()) }
-        else if (view == JarvisView.MAP) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) {
+        if (view == JarvisView.MAP) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) {
             JarvisBrainMap(Modifier.weight(1f).fillMaxWidth()) { view = it }
         }
         else {
@@ -141,6 +138,7 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
                     MiniButton("OK") { Jarvis.notice = null }
                 }
             }
+            DeepSeekKeyRow()
             InputRow(ctx)
         }
     }
@@ -514,6 +512,50 @@ private fun ScanView(ctx: AppContext, rows: List<ScanRow>) {
     }
 }
 
+// ------------------------------------------------------------------ chave DeepSeek (campo único, sem tela de configurações)
+
+@Composable
+private fun DeepSeekKeyRow() {
+    var keyText by remember { mutableStateOf("") }
+    var connected by remember { mutableStateOf(JarvisDeepSeek.configured) }
+    var status by remember { mutableStateOf(if (connected) "DeepSeek conectada" else "IA local ativa · DeepSeek opcional") }
+    Row(
+        Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.weight(1f).background(Q.Panel2).border(1.dp, if (connected) Q.Buy else Q.Line)
+                .padding(horizontal = 8.dp, vertical = 7.dp)
+        ) {
+            if (keyText.isEmpty()) T(
+                if (connected) "DeepSeek conectada · cole outra chave para substituir" else "Cole sua chave da DeepSeek API…",
+                Q.Muted, 11
+            )
+            BasicTextField(
+                value = keyText,
+                onValueChange = { keyText = it.take(300) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                textStyle = TextStyle(color = Q.Text, fontSize = 12.sp),
+                cursorBrush = SolidColor(Q.Accent),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        MiniButton("Salvar") {
+            val ok = JarvisDeepSeek.saveApiKey(keyText)
+            connected = ok || JarvisDeepSeek.configured
+            status = when {
+                ok -> "Chave salva com proteção do Windows"
+                keyText.isBlank() && connected -> "DeepSeek conectada"
+                else -> "Chave inválida ou não foi possível proteger no Windows"
+            }
+            if (ok) keyText = ""
+        }
+    }
+    T(status, if (connected) Q.Buy else Q.Muted, 10, modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp), tr = false)
+}
+
 // ------------------------------------------------------------------ entrada de texto e microfone
 
 @Composable
@@ -574,7 +616,7 @@ private fun JarvisSettingsView(modifier: Modifier) {
                     else -> "aguardando chave do Windows"
                 })
                 Toggle("Usar DeepSeek quando houver chave", JarvisDeepSeek.enabled) { JarvisDeepSeek.useEnabled(it) }
-                Footnote("Opcional. Configure DEEPSEEK_API_KEY nas variaveis de ambiente do Windows e reinicie o StomperBTC. Com a chave, o DeepSeek atende o chat e planeja consultas; sem ela, o Jarvis usa a IA local. Perguntas, historico curto e fatos selecionados pelo app sao enviados a API DeepSeek. A chave nao e salva no app nem no codigo.")
+                Footnote("Opcional. Cole a chave no campo abaixo da conversa. O Windows protege a chave com DPAPI. O modelo local sempre tenta responder primeiro; a DeepSeek só entra como fallback quando necessário.")
                 Footnote("A IA recebe só os dados que o app já mostra e é instruída a não inventar números. Sem a IA, o assistente responde com os próprios dados do app.")
             }
         }
@@ -765,3 +807,5 @@ private fun VoiceStudioBox() {
             "O VoiceStudio é AGPL-3.0 e o modelo OmniVoice é só para uso pessoal, não comercial. Sem placa de vídeo, cada frase pode levar vários segundos.")
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

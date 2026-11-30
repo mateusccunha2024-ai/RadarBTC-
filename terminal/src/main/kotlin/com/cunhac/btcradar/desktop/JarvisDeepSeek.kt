@@ -18,8 +18,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Provedor opcional de IA remota para o chat do Jarvis.
- * A chave é lida somente de DEEPSEEK_API_KEY (variável de ambiente):
- * nunca é gravada em Preferences, logs, arquivos do projeto ou no Git.
+ * A chave é fornecida no campo do chat e armazenada cifrada pelo Windows DPAPI (CurrentUser).
+ * Nunca é gravada em texto puro, logs, arquivos do projeto ou no Git.
  *
  * O DeepSeek recebe somente a pergunta, o histórico curto e os fatos que o RadarBTC
  * já selecionou para responder. O roteamento de ferramentas, os cálculos e a validação
@@ -30,13 +30,37 @@ object JarvisDeepSeek {
     const val MODEL = "deepseek-flash"
     private val media = "application/json; charset=utf-8".toMediaType()
 
-    val enabled: Boolean
-        get() = SettingsStore.b("jv.deepseek.enabled", true)
+    val enabled: Boolean get() = true
 
+    /**
+     * A chave fica cifrada com Windows DPAPI (CurrentUser) antes de ser gravada
+     * nas Preferences do usuário. O texto puro nunca vai para disco, logs ou Git.
+     */
     val apiKey: String?
-        get() = System.getenv("DEEPSEEK_API_KEY")?.trim()?.takeIf { it.length >= 20 }
+        get() = runCatching {
+            val encoded = SettingsStore.s("jv.deepseek.key.dpapi", "")
+            if (encoded.isBlank() || !System.getProperty("os.name", "").contains("win", true)) return@runCatching null
+            val encrypted = java.util.Base64.getDecoder().decode(encoded)
+            com.sun.jna.platform.win32.Crypt32Util.cryptUnprotectData(encrypted).toString(Charsets.UTF_8)
+                .trim().takeIf { it.length >= 20 }
+        }.getOrNull()
 
     val configured: Boolean get() = enabled && apiKey != null
+
+    fun saveApiKey(value: String): Boolean {
+        val clean = value.trim()
+        if (clean.length !in 20..300 || !clean.startsWith("sk-")) return false
+        if (!System.getProperty("os.name", "").contains("win", true)) return false
+        return runCatching {
+            val encrypted = com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(clean.toByteArray(Charsets.UTF_8))
+            SettingsStore.put("jv.deepseek.key.dpapi", java.util.Base64.getEncoder().encodeToString(encrypted))
+            apiKey == clean
+        }.getOrDefault(false)
+    }
+
+    fun clearApiKey() {
+        SettingsStore.put("jv.deepseek.key.dpapi", "")
+    }
 
     fun useEnabled(value: Boolean) {
         SettingsStore.put("jv.deepseek.enabled", value)
@@ -49,7 +73,7 @@ object JarvisDeepSeek {
         temperature: Double,
     ): String = withContext(Dispatchers.IO) {
         val key = apiKey ?: throw IOException(
-            "Chave ausente. Configure DEEPSEEK_API_KEY nas variáveis de ambiente do Windows e reinicie o RadarBTC."
+            "Cole sua chave da DeepSeek no campo abaixo da conversa do Jarvis."
         )
         val payload = buildJsonObject {
             put("model", MODEL)
@@ -100,3 +124,5 @@ object JarvisDeepSeek {
         answer
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

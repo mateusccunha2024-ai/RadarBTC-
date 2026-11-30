@@ -186,6 +186,7 @@ object JarvisMemory {
     fun asFacts(q: String): List<Fact> = search(q, 4).map { k ->
         val d = java.text.SimpleDateFormat("dd/MM", BR).format(java.util.Date(k.timeMs))
         if (k.kind == "conceito") return@map Fact("Conceito (Wikipedia): ${k.text}", k.url.ifBlank { k.source })
+        if (k.kind == "provisorio") return@map Fact("Conhecimento externo provisório, não verificado ($d): ${k.text}", k.source)
         Fact("Memória ($d, ${k.confirmations} ${if (k.confirmations == 1) "fonte" else "fontes"}): ${k.text}", k.source)
     }
 
@@ -331,7 +332,6 @@ object JarvisFeedback {
         }
         JarvisExamples.invalidate()
         if (ok) { good++; SettingsStore.put("jv.fb.good", good) } else { bad++; SettingsStore.put("jv.fb.bad", bad); JarvisResearch.enqueue(question) }
-        CloudBrain.queueFeedback(question, answer, engine, ok)
     }
 
     /** Exemplos aprovados no formato de conversa (para o ajuste fino semanal). Devolve o arquivo gerado. */
@@ -465,7 +465,6 @@ object JarvisResearch {
             SettingsStore.put("jv.res.queue", "")
             lastMs = System.currentTimeMillis(); SettingsStore.put("jv.res.last", lastMs.toString())
             lastAdded = added
-            CloudBrain.sync()
         } finally { running = false }
         added
     }
@@ -968,3 +967,5 @@ object JarvisCuriosity {
         } finally { running = false }
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
