@@ -96,22 +96,34 @@ object JarvisLocalTeacher {
         }
         false
     }
-    suspend fun complete(prompt: String, maxTokens: Int = 260, temperature: Float = 0.2f): String =
+    /** Chat local estruturado. think=false impede o Qwen de gastar tokens com raciocínio interno. */
+    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f): String =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
-                put("model", model); put("prompt", prompt); put("stream", false); put("think", false)
+                put("model", model)
+                put("stream", false)
+                put("think", false)
                 put("options", buildJsonObject {
                     put("num_predict", maxTokens.coerceIn(32, 512))
-                    put("temperature", temperature.coerceIn(0f, 1f)); put("top_p", 0.8); put("num_ctx", 4096)
+                    put("temperature", temperature.coerceIn(0f, 1f))
+                    put("top_p", 0.8)
+                    put("num_ctx", 4096)
+                })
+                put("messages", buildJsonArray {
+                    add(buildJsonObject { put("role", "system"); put("content", systemPrompt) })
+                    history.forEach { (role, content) ->
+                        add(buildJsonObject { put("role", role); put("content", content) })
+                    }
                 })
             }.toString()
-            val req = Request.Builder().url("http://127.0.0.1:11434/api/generate").post(payload.toRequestBody(JSON)).build()
-            val raw = ollamaClient.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) throw java.io.IOException("Ollama HTTP " + r.code)
-                r.body?.string() ?: throw java.io.IOException("Ollama response empty")
+            val request = Request.Builder().url("http://127.0.0.1:11434/api/chat")
+                .post(payload.toRequestBody(JSON)).build()
+            val raw = ollamaClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP " + response.code)
+                response.body?.string() ?: throw java.io.IOException("Ollama returned an empty response")
             }
-            Net.parse(raw).jsonObject["response"]?.jsonPrimitive?.contentOrNull?.trim()
-                ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama response empty")
+            Net.parse(raw).jsonObject["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.trim()
+                ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama returned an empty response")
         }
     suspend fun planResearch(): Int = withContext(Dispatchers.IO) {
         if (!enabled) { state = State.OFF; return@withContext 0 }
