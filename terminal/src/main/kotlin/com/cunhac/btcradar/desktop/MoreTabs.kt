@@ -357,7 +357,7 @@ fun AlertsTab(ctx: AppContext, s: TerminalState) {
                         Toggle("Continuar monitorando com o app fechado", bg) { bg = it; Platform.setBackground(it) }
                         Footnote("Mantém as conexões e os alertas ativos em segundo plano, com uma notificação fixa. Usa mais bateria e dados; desligue quando não precisar.")
                     }
-                    if (Platform.isMobile && !Platform.notifySupported) Footnote("Permita notificações do Radar BTC nas configurações do Android.")
+                    if (Platform.isMobile && !Platform.notifySupported) Footnote("Permita notificações do StomperBTC nas configurações do Android.")
                     // Testar o canal na hora e pausar tudo por 1 hora (momentos de muita volatilidade).
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlineButton("Testar alerta agora") { ctx.alerts.test() }
