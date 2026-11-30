@@ -344,7 +344,7 @@ object JarvisFeedback {
             val facts = (o["facts"] as? JsonArray)?.joinToString("\n") { "- " + it.jsonPrimitive.content } ?: ""
             buildJsonObject {
                 put("messages", buildJsonArray {
-                    add(buildJsonObject { put("role", "system"); put("content", "You are JARVIS inside Radar BTC. Use only these FACTS:\n$facts") })
+                    add(buildJsonObject { put("role", "system"); put("content", "You are JARVIS inside StomperBTC. Use only these FACTS:\n$facts") })
                     add(buildJsonObject { put("role", "user"); put("content", o["q"]?.jsonPrimitive?.content ?: "") })
                     add(buildJsonObject { put("role", "assistant"); put("content", o["a"]?.jsonPrimitive?.content ?: "") })
                 })
