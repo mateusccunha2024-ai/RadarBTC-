@@ -21,7 +21,7 @@ jobs:
   build:
     needs: compat
     # Runner x64 Windows Server 2025, base 10.0.26100 (Windows 11 24H2 family).
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
             throw "O instalador deste projeto exige Windows x64."
           }
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -64,46 +64,57 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $dist = "desktop/build/compose/binaries/main/app/RadarBTC"
+          $app = Join-Path $dist "app"
+          $runtime = Join-Path $dist "runtime"
           if (!(Test-Path $dist -PathType Container)) {
             throw "Diretório da distribuição não encontrado: $dist"
           }
 
-          # O Compose/jpackage pode variar a estrutura interna entre versões.
-          # Localizamos os arquivos no pacote, em vez de assumir subpastas fixas.
-          $exe = Get-ChildItem $dist -Filter "RadarBTC.exe" -File -Recurse | Select-Object -First 1
-          $cfg = Get-ChildItem $dist -Filter "RadarBTC.cfg" -File -Recurse | Select-Object -First 1
-          $java = Get-ChildItem $dist -File -Recurse | Where-Object { $_.Name -in @("java.exe", "javaw.exe") } | Select-Object -First 1
-          $jars = @(Get-ChildItem $dist -Filter "*.jar" -File -Recurse)
-          $native = @(Get-ChildItem $dist -Filter "jllama.dll" -File -Recurse)
-
+          # O jpackage usa launcher nativo RadarBTC.exe e runtime modular via DLLs,
+          # sem exigir java.exe/javaw.exe separado nessa imagem.
+          $exe = Join-Path $dist "RadarBTC.exe"
+          $cfg = Join-Path $app "RadarBTC.cfg"
+          $runtimeMarkers = @(
+            (Join-Path $runtime "release"),
+            (Join-Path $runtime "lib/modules"),
+            (Join-Path $runtime "bin/java.dll"),
+            (Join-Path $runtime "bin/jli.dll"),
+            (Join-Path $runtime "bin/server/jvm.dll")
+          )
           $missing = @()
-          if ($null -eq $exe) { $missing += "RadarBTC.exe" }
-          if ($null -eq $cfg) { $missing += "RadarBTC.cfg" }
-          if ($null -eq $java) { $missing += "runtime Java (java.exe/javaw.exe)" }
-          if ($jars.Count -eq 0) { $missing += "bibliotecas JAR" }
-          if ($native.Count -lt 2) { $missing += "bibliotecas nativas IA AVX/SSE (jllama.dll)" }
-
-          if ($missing.Count -gt 0) {
-            Write-Host "Estrutura encontrada na distribuição:"
-            Get-ChildItem $dist -Force | Select-Object Mode, Name, Length | Format-Table -AutoSize
-            Write-Host "Arquivos relacionados a runtime/configuração:"
-            Get-ChildItem $dist -File -Recurse |
-              Where-Object { $_.Name -match "java(w)?\.exe$|RadarBTC\.cfg$|jllama\.dll$" } |
-              Select-Object -First 80 FullName
-            throw ("Pacote incompleto. Itens não encontrados: " + ($missing -join ", "))
+          if (!(Test-Path $exe -PathType Leaf)) { $missing += "launcher RadarBTC.exe" }
+          if (!(Test-Path $cfg -PathType Leaf)) { $missing += "RadarBTC.cfg" }
+          foreach ($marker in $runtimeMarkers) {
+            if (!(Test-Path $marker -PathType Leaf)) { $missing += $marker }
           }
 
+          $jars = @(Get-ChildItem $app -Filter "*.jar" -File -Recurse)
+          if ($jars.Count -eq 0) { $missing += "bibliotecas JAR dentro de app/" }
+
+          # As duas variantes da biblioteca nativa são adicionadas pelo job compat
+          # e devem chegar ao app-image como recursos do aplicativo.
+          $native = @(Get-ChildItem $dist -Filter "jllama.dll" -File -Recurse)
+          if ($native.Count -lt 2) { $missing += "bibliotecas nativas IA AVX/SSE (jllama.dll)" }
+
           $msi = Get-ChildItem "desktop/build/compose/binaries/main/msi" -Filter "*.msi" -File | Select-Object -First 1
-          if ($null -eq $msi -or $msi.Length -eq 0) {
-            throw "O instalador MSI não foi gerado."
+          if ($null -eq $msi -or $msi.Length -eq 0) { $missing += "instalador MSI" }
+
+          if ($missing.Count -gt 0) {
+            Write-Host "Estrutura do pacote:"
+            Get-ChildItem $dist -Force | Select-Object Mode, Name, Length | Format-Table -AutoSize
+            Write-Host "Marcadores Java encontrados:"
+            foreach ($marker in $runtimeMarkers) { Write-Host ("{0}: {1}" -f $marker,(Test-Path $marker)) }
+            Write-Host "DLLs nativas encontradas:"
+            Get-ChildItem $dist -Filter "*.dll" -File -Recurse | Where-Object {$_.Name -match "jllama|llama"} | Select-Object -First 80 FullName,Length | Format-Table -AutoSize
+            throw ("Validação do pacote falhou. Itens ausentes: " + ($missing -join ", "))
           }
 
           Write-Host "Validação concluída:"
-          Write-Host " - Executável: $($exe.FullName)"
-          Write-Host " - Configuração: $($cfg.FullName)"
-          Write-Host " - Runtime: $($java.FullName)"
+          Write-Host " - Launcher: $exe"
+          Write-Host " - Configuração: $cfg"
+          Write-Host " - Runtime Java modular: 5 marcadores presentes"
           Write-Host " - Bibliotecas JAR: $($jars.Count)"
-          Write-Host " - Bibliotecas nativas IA: $($native.Count)"
+          Write-Host " - Bibliotecas nativas IA AVX/SSE: $($native.Count)"
           Write-Host " - MSI: $($msi.Name) ($($msi.Length) bytes)"
 
       - name: Preparar arquivos
