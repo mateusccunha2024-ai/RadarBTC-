@@ -97,12 +97,13 @@ object JarvisLocalTeacher {
         false
     }
     /** Chat local estruturado. think=false impede o Qwen de gastar tokens com raciocínio interno. */
-    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f): String =
+    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f, jsonMode: Boolean = false): String =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("model", model)
                 put("stream", false)
                 put("think", false)
+                if (jsonMode) put("format", "json")
                 put("options", buildJsonObject {
                     put("num_predict", maxTokens.coerceIn(32, 512))
                     put("temperature", temperature.coerceIn(0f, 1f))
@@ -125,6 +126,20 @@ object JarvisLocalTeacher {
             Net.parse(raw).jsonObject["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.trim()
                 ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama returned an empty response")
         }
+    suspend fun chatJsonField(
+        systemPrompt: String,
+        history: List<Pair<String, String>>,
+        field: String,
+        maxTokens: Int = 260,
+        temperature: Float = 0.2f
+    ): String {
+        require(field == "answer" || field == "summary")
+        val strictSystem = systemPrompt + "\nReturn ONLY valid JSON with one string field named \"" + field +
+            "\". Put only the final result in that field. Never include analysis or reasoning."
+        val raw = chat(strictSystem, history, maxTokens, temperature, jsonMode = true)
+        return Net.parse(raw).jsonObject[field]?.jsonPrimitive?.contentOrNull?.trim()
+            ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama did not return the expected JSON field")
+    }
     suspend fun planResearch(): Int = withContext(Dispatchers.IO) {
         if (!enabled) { state = State.OFF; return@withContext 0 }
         val headlines = JarvisMemory.all()

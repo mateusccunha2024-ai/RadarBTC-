@@ -746,7 +746,7 @@ object Jarvis {
     suspend fun summarize(topic: String, headlines: List<String>): String {
         val system = "Summarize these headlines about \"" + topic + "\" in 1 or 2 short sentences in " + langName() +
             ". Use only what the headlines say; do not add numbers that are not in them."
-        return JarvisLocalTeacher.chat(system, listOf("user" to headlines.joinToString("\n") { "- " + it }), 120, 0.2f)
+        return JarvisLocalTeacher.chatJsonField(system, listOf("user" to headlines.joinToString("\n") { "- " + it }), "summary", 120, 0.2f)
     }
     private fun langName() = when (I18n.lang.code) {
         "pt" -> "Brazilian Portuguese"; "en" -> "English"; "es" -> "Spanish"; "fr" -> "French"; "de" -> "German"; "it" -> "Italian"
@@ -765,7 +765,7 @@ FACTS:
 """ + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
         val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
-        return JarvisLocalTeacher.chat(sys, history, 260, if (strict) 0.1f else 0.25f).trim()
+        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 260, if (strict) 0.1f else 0.25f).trim()
     }
 
 
