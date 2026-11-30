@@ -1,5 +1,3 @@
-[Reading 104 lines from start (total: 104 lines, 0 remaining)]
-
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {

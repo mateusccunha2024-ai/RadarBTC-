@@ -1,5 +1,3 @@
-[Reading 185 lines from start (total: 185 lines, 0 remaining)]
-
 package com.cunhac.btcradar.desktop
 
 import com.cunhac.btcradar.engine.HistorySink
