@@ -153,15 +153,15 @@ class AlertEngine(private val hub: Hub, private val heat: HeatLoader) {
     /** Envia uma mensagem de teste pelos canais ligados (mesmo sem eventos). */
     fun test() {
         val c = config.value
-        scope.launch { dispatch(MarketAlert(AlertKind.LIQ_EXTREME, "test", "Teste de alerta do Radar BTC: canal configurado corretamente."), c, force = true) }
+        scope.launch { dispatch(MarketAlert(AlertKind.LIQ_EXTREME, "test", "Teste de alerta do StomperBTC: canal configurado corretamente."), c, force = true) }
     }
 
     private fun dispatch(a: MarketAlert, c: AlertConfig, force: Boolean = false) {
-        val text = "Radar BTC · ${L(a.kind.label)}\n${L(a.text)}\n${hhmmss(a.timeMs)}"
+        val text = "StomperBTC · ${L(a.kind.label)}\n${L(a.text)}\n${hhmmss(a.timeMs)}"
         val results = ArrayList<String>()
         var ok = true
         if (c.deviceOn || force) {
-            val ok = runCatching { Platform.notify("Radar BTC · ${L(a.kind.label)}", L(a.text)) }.getOrDefault(false)
+            val ok = runCatching { Platform.notify("StomperBTC · ${L(a.kind.label)}", L(a.text)) }.getOrDefault(false)
             results += (if (Platform.isMobile) "Celular: " else "Windows: ") + if (ok) "notificado" else "notificações bloqueadas ou indisponíveis"
         }
         if (c.telegramOn || (force && c.telegramToken.isNotBlank())) {
@@ -170,7 +170,7 @@ class AlertEngine(private val hub: Hub, private val heat: HeatLoader) {
             ok = ok && r.isSuccess
         }
         if (c.mailOn || (force && c.smtpUser.isNotBlank())) {
-            val r = runCatching { mail(c, "Radar BTC: ${a.kind.label}", text) }
+            val r = runCatching { mail(c, "StomperBTC: ${a.kind.label}", text) }
             results += "E-mail: " + (r.exceptionOrNull()?.message?.take(80) ?: "enviado")
             ok = ok && r.isSuccess
         }
