@@ -1,5 +1,3 @@
-[Reading 260 lines from start (total: 260 lines, 0 remaining)]
-
 package com.cunhac.btcradar.desktop
 
 import android.app.Notification

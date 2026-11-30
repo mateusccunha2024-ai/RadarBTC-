@@ -1,5 +1,3 @@
-[Reading 843 lines from start (total: 843 lines, 0 remaining)]
-
 package com.cunhac.btcradar.desktop
 
 import androidx.compose.runtime.getValue

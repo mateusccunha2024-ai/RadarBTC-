@@ -1,5 +1,3 @@
-[Reading 146 lines from start (total: 146 lines, 0 remaining)]
-
 # Jarvis — assistente de IA do Radar BTC
 
 Painel aberto pelo botão **Jarvis · IA** no topo (PC: ao lado das abas; celular: tela cheia).
