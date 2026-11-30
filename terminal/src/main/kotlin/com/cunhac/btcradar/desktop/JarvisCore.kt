@@ -697,21 +697,13 @@ object Jarvis {
         facts += runCatching { JarvisSkills.run(q) }.getOrDefault(emptyList())
         JarvisFacts.symbol(q)?.let { s -> ScoreBook.fact(s)?.let { facts += it } }
         var card: TradeCard? = null
-        val useDeepSeek = JarvisDeepSeek.configured
-        var ai = useDeepSeek || ensureBrain()
+        // Primeiro tenta resolver tudo localmente: o DeepSeek é fallback, nunca substitui o Ollama/IA local.
+        var ai = ensureBrain()
         if (ai) {
             val calls = runCatching {
-                val raw = if (useDeepSeek) JarvisDeepSeek.complete(
-                    system = "You plan which tools to call before answering a question in a trading app. Tools:\n" + JarvisTools.HELP +
-                        "\nReply ONLY with up to 3 lines, each exactly 'tool arguments', or the single word NONE.",
-                    messages = listOf("user" to q.take(400)), maxTokens = 80, temperature = 0.1
-                ) else JarvisNative.complete(plannerPrompt(q), 60, 0.1f, listOf("<|im_end|>", "<|im_start|>"))
-                JarvisTools.parse(raw)
-            }.getOrElse { error ->
-                if (useDeepSeek) notice = "DeepSeek could not plan the tool calls: ${error.message?.take(120) ?: "erro de rede"}"
-                emptyList()
-            }
-            if (!useDeepSeek && noteLlmCrash()) ai = false
+                JarvisTools.parse(JarvisNative.complete(plannerPrompt(q), 60, 0.1f, listOf("<|im_end|>", "<|im_start|>")))
+            }.getOrElse { emptyList() }
+            if (noteLlmCrash()) ai = false
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
                 facts += f.filter { n -> facts.none { it.text == n.text } }
@@ -724,17 +716,55 @@ object Jarvis {
         val used = ordered.take(56)
         if (ai && used.isNotEmpty()) {
             for (strict in listOf(false, true)) {
-                val text = runCatching { llmAnswer(q, used, strict, useDeepSeek) }.getOrElse { error ->
-                    if (useDeepSeek) notice = "DeepSeek unavailable: ${error.message?.take(140) ?: "erro de rede"}"
-                    null
-                } ?: break
+                val text = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
                 if (text.isNotBlank() && Grounding.ungrounded(text, used.map { it.text }).isEmpty())
-                    return FactsAnswer(text, used, if (useDeepSeek) "DeepSeek" else "IA local", card)
+                    return FactsAnswer(text, used, "IA local", card)
             }
-            if (!useDeepSeek && noteLlmCrash()) return FactsAnswer(ruleAnswer(used, topics), used, "dados do app (a IA fechou; o app continuou aberto)", card)
-            return FactsAnswer(ruleAnswer(used, topics), used, "dados do app (a IA citou um número fora dos dados)", card)
+            if (noteLlmCrash()) ai = false
         }
-        return FactsAnswer(ruleAnswer(used, topics), used, "dados do app", card)
+
+        // Só chama a API quando a resposta local não foi suficiente ou o modelo local está indisponível.
+        if (JarvisDeepSeek.configured) {
+            val external = runCatching {
+                llmAnswer(q, used, strict = true, useDeepSeek = true, allowGeneralKnowledge = used.isEmpty())
+            }.onFailure { error ->
+                notice = "DeepSeek indisponível: ${error.message?.take(140) ?: "erro de rede"}"
+            }.getOrNull()
+            if (!external.isNullOrBlank()) {
+                if (used.isNotEmpty() && Grounding.ungrounded(external, used.map { it.text }).isNotEmpty()) {
+                    notice = "A resposta externa não passou pela validação dos dados do StomperBTC."
+                } else {
+                    if (used.isEmpty()) {
+                        val provisional = Knowledge(
+                            id = "deepseek-${System.currentTimeMillis()}",
+                            text = external.take(1800),
+                            source = "DeepSeek · conhecimento externo não verificado",
+                            url = "",
+                            timeMs = System.currentTimeMillis(),
+                            topic = q.take(120),
+                            sources = setOf("DeepSeek"),
+                            kind = "provisorio"
+                        )
+                        JarvisMemory.add(provisional)
+                        JarvisMemory.save()
+                    }
+                    return FactsAnswer(
+                        external,
+                        used,
+                        if (used.isEmpty()) "DeepSeek (conhecimento externo não verificado)" else "DeepSeek (fallback validado)",
+                        card
+                    )
+                }
+            }
+        }
+
+        val fallback = ruleAnswer(used, topics)
+        return FactsAnswer(
+            fallback,
+            used,
+            if (used.isEmpty()) "dados do app (sem conhecimento suficiente)" else "dados do app",
+            card
+        )
     }
 
     private fun plannerPrompt(q: String) = "<|im_start|>system\nYou plan which tools to call before answering a question in a trading app. Tools:\n" +
@@ -754,11 +784,11 @@ object Jarvis {
         "ru" -> "Russian"; "zh" -> "Simplified Chinese"; "ja" -> "Japanese"; "ko" -> "Korean"; else -> "Brazilian Portuguese"
     }
 
-    private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false, useDeepSeek: Boolean = false): String {
+    private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false, useDeepSeek: Boolean = false, allowGeneralKnowledge: Boolean = false): String {
         val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
         val sys = """You are JARVIS, the voice assistant inside the "StomperBTC" app (a Bitcoin order-flow terminal that also covers US stocks).
 Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst: 2 to 5 short sentences, no markdown, no lists.
-Use ONLY the FACTS below. Never invent prices, numbers, probabilities, news, dates or sources. If the facts do not answer the question, say you don't have that data now and suggest the app tab that shows it.
+${if (allowGeneralKnowledge) "For general educational questions only, you may use general knowledge, but clearly state that it is external and not independently verified. Never invent current prices, market conditions, recent news, dates, statistics or sources. If asked for live or recent information and FACTS do not contain it, say you cannot verify it." else "Use ONLY the FACTS below. Never invent prices, numbers, probabilities, news, dates or sources. If the facts do not answer the question, say you don't have that data now and suggest the app tab that shows it."}
 You never place orders and never promise profits; trading involves risk. Do not give financial advice; describe what the data shows.
 ${if (strict) "IMPORTANT: copy every number exactly as written in the FACTS; do not compute, round or estimate new numbers." else ""}
 Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDefault("")}

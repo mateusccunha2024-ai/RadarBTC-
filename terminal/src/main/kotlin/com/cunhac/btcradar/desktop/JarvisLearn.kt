@@ -53,7 +53,6 @@ object JarvisLearner {
     /** Na abertura do app: se estava ligado, volta a aprender (menos em modo seguro). */
     fun resumeIfOn() {
         runCatching { JarvisTune.dailyIfDue() }
-        runCatching { CloudBrain.startAuto() }
         if (!on) return
         runCatching { JarvisCrash.check() }
         if (!JarvisCrash.safeMode) start()

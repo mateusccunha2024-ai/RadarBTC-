@@ -63,6 +63,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // DPAPI do Windows para guardar a chave DeepSeek cifrada no perfil do usuário.
+    implementation("net.java.dev.jna:jna-platform:5.14.0")
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("org.xerial:sqlite-jdbc:3.46.1.3")
     // Alertas por e-mail (SMTP)
