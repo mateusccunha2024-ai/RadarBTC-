@@ -147,7 +147,6 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
 
 A tela de configuracoes nao exibe mais o painel de prova, seletor de modelo do microfone, formulario de regras de risco, lista editavel do scanner, botao de limpar conversa nem creditos do rodape. O microfone da barra de conversa, os modelos de voz, as regras internas de risco e o scanner em si nao sao removidos do codigo funcional.
 
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
 ## StomperBTC desktop: aprendizado local + DeepSeek de fallback
 
 - O Jarvis desktop tenta primeiro os fatos em tempo real, a memória local e o modelo local (llama.cpp). O Ollama em `127.0.0.1:11434` atua como professor local: revisa manchetes já coletadas e sugere consultas; os resultados pesquisados, com fonte e data, é que entram na memória.
@@ -156,5 +155,3 @@ A tela de configuracoes nao exibe mais o painel de prova, seletor de modelo do m
 - A chave é inserida no campo mascarado abaixo da conversa do Jarvis. No Windows, é cifrada com DPAPI para o usuário atual antes de ser persistida nas Preferences do perfil. Não usar variável de ambiente, não registrar a chave em logs e não incluir segredos no Git.
 - O painel não possui mais aba de configurações do Jarvis. Permanecem a conversa e o mapa; a chave DeepSeek é o único campo de credencial visível no chat.
 - O Jarvis desktop não inicia sincronização automática com o cérebro Supabase; memória, pesquisas e feedback permanecem locais. A chamada à DeepSeek é a única saída de IA externa e só ocorre como fallback.
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
