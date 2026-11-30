@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $os = Get-CimInstance Win32_OperatingSystem
-          Write-Host "Build do RadarBTC para Windows 10/11 x64"
+          Write-Host "Build do StomperBTC para Windows 10/11 x64"
           Write-Host "Runner: $($os.Caption) | versão $($os.Version) | build $($os.BuildNumber)"
           if ([Environment]::Is64BitOperatingSystem -ne $true) {
             throw "O instalador deste projeto exige Windows x64."
@@ -69,17 +69,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $dist = "desktop/build/compose/binaries/main/app/RadarBTC"
+          $dist = "desktop/build/compose/binaries/main/app/StomperBTC"
           $app = Join-Path $dist "app"
           $runtime = Join-Path $dist "runtime"
           if (!(Test-Path $dist -PathType Container)) {
             throw "Diretório da distribuição não encontrado: $dist"
           }
 
-          # O jpackage usa launcher nativo RadarBTC.exe e runtime modular via DLLs,
+          # O jpackage usa launcher nativo StomperBTC.exe e runtime modular via DLLs,
           # sem exigir java.exe/javaw.exe separado nessa imagem.
-          $exe = Join-Path $dist "RadarBTC.exe"
-          $cfg = Join-Path $app "RadarBTC.cfg"
+          $exe = Join-Path $dist "StomperBTC.exe"
+          $cfg = Join-Path $app "StomperBTC.cfg"
           $runtimeMarkers = @(
             (Join-Path $runtime "release"),
             (Join-Path $runtime "lib/modules"),
@@ -88,8 +88,8 @@ jobs:
             (Join-Path $runtime "bin/server/jvm.dll")
           )
           $missing = @()
-          if (!(Test-Path $exe -PathType Leaf)) { $missing += "launcher RadarBTC.exe" }
-          if (!(Test-Path $cfg -PathType Leaf)) { $missing += "RadarBTC.cfg" }
+          if (!(Test-Path $exe -PathType Leaf)) { $missing += "launcher StomperBTC.exe" }
+          if (!(Test-Path $cfg -PathType Leaf)) { $missing += "StomperBTC.cfg" }
           foreach ($marker in $runtimeMarkers) {
             if (!(Test-Path $marker -PathType Leaf)) { $missing += $marker }
           }
@@ -129,9 +129,9 @@ jobs:
           $ErrorActionPreference = "Stop"
           $n = "${{github.run_number}}"
           $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi -File | Select-Object -First 1
-          Copy-Item $msi.FullName "RadarBTC-Windows10-11-x64-instalador-$n.msi"
-          Compress-Archive -Path desktop/build/compose/binaries/main/app/RadarBTC -DestinationPath "RadarBTC-Windows10-11-x64-portatil-$n.zip"
-          if (!(Test-Path "RadarBTC-Windows10-11-x64-portatil-$n.zip") -or (Get-Item "RadarBTC-Windows10-11-x64-portatil-$n.zip").Length -eq 0) {
+          Copy-Item $msi.FullName "StomperBTC-Windows10-11-x64-instalador-$n.msi"
+          Compress-Archive -Path desktop/build/compose/binaries/main/app/StomperBTC -DestinationPath "StomperBTC-Windows10-11-x64-portatil-$n.zip"
+          if (!(Test-Path "StomperBTC-Windows10-11-x64-portatil-$n.zip") -or (Get-Item "StomperBTC-Windows10-11-x64-portatil-$n.zip").Length -eq 0) {
             throw "A versão portátil não foi gerada corretamente."
           }
 
@@ -139,7 +139,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-${{github.run_number}}
-          name: Radar BTC Windows 10/11 x64 (build ${{github.run_number}})
+          name: StomperBTC Windows 10/11 x64 (build ${{github.run_number}})
           body: |
             Instalador MSI e versão portátil para Windows 10/11 de 64 bits (x64).
             Aplicativo desktop completo com runtime Java incluído, dependências do app e bibliotecas nativas IA AVX/SSE.
@@ -147,8 +147,8 @@ jobs:
             Build validado no runner Windows Server 2025 x64 (base 10.0.26100).
             Commit ${{github.sha}}.
           files: |
-            RadarBTC-Windows10-11-x64-instalador-${{github.run_number}}.msi
-            RadarBTC-Windows10-11-x64-portatil-${{github.run_number}}.zip
+            StomperBTC-Windows10-11-x64-instalador-${{github.run_number}}.msi
+            StomperBTC-Windows10-11-x64-portatil-${{github.run_number}}.zip
           make_latest: false
 
       - name: Reportar erro
