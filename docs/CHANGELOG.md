@@ -1,7 +1,7 @@
 # Changelog
 
 ## V8 — atualização 32 (2026-11-30) · Hub compartilhado e prioridade do J.A.R.V.I.S.
-- **Order Book do mapa:** passa a consumir snapshots vivos do Hub compartilhado para Binance, Bybit, OKX e Hyperliquid; remove consultas REST duplicadas de livro a cada 30 s.
+- **Order Book do mapa:** passa a consumir snapshots vivos do Hub compartilhado para Binance, Bybit e OKX; remove consultas REST duplicadas de livro a cada 30 s. Hyperliquid continua no Hub, mas BTC-USD não entra na escada USDT sem conversão explícita.
 - **Validade dos feeds:** livros inválidos, desconectados ou com mais de 15 s são excluídos da evidência estimada.
 - **J.A.R.V.I.S.:** conversas interativas podem interromper a curadoria de pesquisas em segundo plano; todas as inferências locais usam o mesmo limitador.
 - **Mapa:** legenda distingue liquidações estimadas por OI, book observável e zonas Stop Loss estimadas; intensidade visual usa transparência, sem inventar BTC em stops.
