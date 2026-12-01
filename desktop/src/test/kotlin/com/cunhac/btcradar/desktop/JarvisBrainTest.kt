@@ -67,6 +67,23 @@ class JarvisBrainTest {
         assertTrue("roteamento $ok/$total; erros: $misses", ok >= total - 2)
     }
 
+    @Test fun generalQuestionsUseLocalIntentWithoutWebSearch() {
+        val question = "Why do leaves change color?"
+        val topics = JarvisFacts.topics(question)
+        assertTrue("pergunta geral não deve virar notícia: $topics", Topic.NEWS !in topics)
+        assertTrue(JarvisIntentRouter.isGeneralKnowledgeQuestion(question, topics))
+        assertTrue(!JarvisIntentRouter.shouldSearchWeb(question, topics, factsEmpty = true))
+    }
+
+    @Test fun currentAndMarketQuestionsKeepFreshDataIntent() {
+        val currentQuestion = "What is the latest Bitcoin ETF flow today?"
+        val topics = JarvisFacts.topics(currentQuestion)
+        assertTrue(JarvisResearch.requiresFreshSearch(currentQuestion))
+        assertTrue(JarvisIntentRouter.shouldSearchWeb(currentQuestion, topics, factsEmpty = true))
+        assertTrue(JarvisIntentRouter.isMarketIntent("How is the Bitcoin market reacting?", emptySet()))
+    }
+
+
     // ------------------------------------------------------------------ curiosidade e proteção contra fechamento
 
     @Test fun curiosityFindsNewRecurringNames() {
