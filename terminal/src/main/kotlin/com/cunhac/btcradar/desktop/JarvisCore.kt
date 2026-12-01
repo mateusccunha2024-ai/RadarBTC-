@@ -98,7 +98,8 @@ object JarvisIntentRouter {
     private val marketWords = listOf(
         "mercado", "market", "analis", "analysis", "analyze", "outlook", "forecast", "previs",
         "cenario", "scenario", "tendencia", "trend", "vai subir", "vai cair", "going up", "going down",
-        "bullish", "bearish", "subida", "queda", "drop", "rise", "movimento do btc", "liquidez", "liquidity"
+        "bullish", "bearish", "subida", "queda", "drop", "rise", "movimento do btc", "liquidez", "liquidity",
+        "stop loss", "stop-loss", "stoploss", "stops", "buy-side", "sell-side", "captura de stop", "captura de stops", "sweep", "varredura"
     )
 
     fun isMarketIntent(q: String, topics: Set<Topic>): Boolean {
@@ -111,7 +112,7 @@ object JarvisIntentRouter {
 
     fun shouldSearchWeb(q: String, topics: Set<Topic>, factsEmpty: Boolean): Boolean =
         Topic.NEWS in topics || JarvisResearch.requiresFreshSearch(q) ||
-            (factsEmpty && isMarketIntent(q, topics) && topics.any { it in setOf(Topic.PRICE, Topic.MACRO, Topic.ETF, Topic.DERIV) })
+            (factsEmpty && isMarketIntent(q, topics))
 }
 
 object JarvisFacts {
@@ -124,7 +125,7 @@ object JarvisFacts {
         Topic.BOOK to listOf("livro", "book", "ofertas", "spread", "profundidade", "depth", "bid", "ask", "orderbook"),
         Topic.WALLS to listOf("parede", "wall", "muro", "iceberg", "absorc", "absorption", "suporte", "resistencia", "support", "resistance"),
         Topic.FLOW to listOf("fluxo", "flow", "cvd", "delta", "agressor", "comprador", "vendedor", "buyer", "seller", "pressao", "pressure", "sinal", "signal", "divergen"),
-        Topic.LIQ to listOf("liquidac", "liquidat", "ima", "magnet", "zona", "heatmap", "liquida", "stop loss", "stop-loss", "sweep", "varredura"),
+        Topic.LIQ to listOf("liquidac", "liquidat", "ima", "magnet", "zona", "heatmap", "liquida", "stop loss", "stop-loss", "stoploss", "stops", "buy-side", "sell-side", "captura de stop", "captura de stops", "sweep", "varredura"),
         Topic.DERIV to listOf("funding", "financiamento", "open interest", "interesse aberto", "contratos", " oi"),
         Topic.ETF to listOf("etf", "blackrock", "ibit", "fbtc", "fidelity"),
         Topic.MACRO to listOf("macro", "fed", "juro", "rate", "inflac", "inflation", "cpi", "dolar", "dollar", "dxy", "treasury", "yield", "titulo",
