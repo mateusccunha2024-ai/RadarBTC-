@@ -4,11 +4,13 @@ on:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md', '**/LEIA-ME.txt']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', '**/LEIA-ME.txt']
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}
@@ -16,15 +18,22 @@ concurrency:
 
 jobs:
   compat:
+    permissions:
+      contents: write
     uses: ./.github/workflows/llama-compat.yml
 
   build:
     needs: compat
+    permissions:
+      contents: write
+      issues: write
     # Runner x64 Windows Server 2025, base 10.0.26100 (Windows 11 24H2 family).
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # actions/checkout v4
+        with:
+          persist-credentials: false
 
       - name: Registrar ambiente-alvo
         shell: pwsh
@@ -36,12 +45,12 @@ jobs:
             throw "O instalador deste projeto exige Windows x64."
           }
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # actions/setup-java v5
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # setup-gradle v4.4.3
         with:
           gradle-version: "8.9"
 
@@ -136,7 +145,8 @@ jobs:
           }
 
       - name: Publicar em Releases
-        uses: softprops/action-gh-release@v2
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # action-gh-release v2
         with:
           tag_name: windows-${{github.run_number}}
           name: StomperBTC Windows 10/11 x64 (build ${{github.run_number}})
@@ -152,7 +162,7 @@ jobs:
           make_latest: false
 
       - name: Reportar erro
-        if: failure()
+        if: failure() && github.event_name != 'pull_request'
         shell: bash
         env:
           GH_TOKEN: "${{github.token}}"
