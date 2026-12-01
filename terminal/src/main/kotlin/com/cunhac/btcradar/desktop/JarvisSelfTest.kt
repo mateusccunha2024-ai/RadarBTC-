@@ -49,6 +49,11 @@ object JarvisSelfTest {
 
             Jarvis.prepare().join()
             log("prepare: cérebro=${Jarvis.brain} voz=${Jarvis.voiceReady} mic=${Jarvis.micReady} desligados=${Jarvis.crashedList}")
+            val localReady = Jarvis.ensureBrain()
+            log("IA local carregada: $localReady estado=${Jarvis.brain} erro=${Jarvis.brainError?.take(200)}")
+            if (!localReady || Jarvis.brain != BrainState.READY) {
+                error("IA local não carregou: estado=${Jarvis.brain}, erro=${Jarvis.brainError}")
+            }
             delay(8_000) // dá tempo para os dados ao vivo chegarem
 
             askAndCheck("Como está o BTC agora?", "pergunta inicial")
