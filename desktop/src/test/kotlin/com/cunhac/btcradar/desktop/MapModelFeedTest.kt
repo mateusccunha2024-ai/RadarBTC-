@@ -1,0 +1,66 @@
+package com.cunhac.btcradar.desktop
+
+import com.cunhac.btcradar.data.model.Exchange
+import com.cunhac.btcradar.engine.BookView
+import com.cunhac.btcradar.engine.ConnState
+import com.cunhac.btcradar.engine.Level
+import com.cunhac.btcradar.engine.StatusRow
+import com.cunhac.btcradar.engine.TerminalState
+import com.cunhac.btcradar.engine.Venue
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MapModelFeedTest {
+    private fun book(venue: Venue, updatedAt: Long, valid: Boolean = true) = BookView(
+        venue = venue,
+        valid = valid,
+        bids = listOf(Level(100_000.0, 0.75)),
+        asks = listOf(Level(100_001.0, 0.50)),
+        bidLevels = 1,
+        askLevels = 1,
+        lastUpdateMs = updatedAt,
+        latencyMs = 10,
+        lastSeq = 42,
+        resyncs = 0,
+        note = "ok",
+    )
+
+    private fun status(venue: Venue, state: ConnState = ConnState.LIVE) =
+        StatusRow(venue, "book", state, 0, 1, 0, null)
+
+    @Test
+    fun onlyFreshValidLiveBooksAreIncludedAndBtcSizesArePreserved() {
+        val now = 100_000L
+        val snapshot = TerminalState(
+            books = mapOf(
+                Venue.BINANCE to book(Venue.BINANCE, now - 1_000),
+                Venue.BYBIT to book(Venue.BYBIT, now - 16_000),
+                Venue.OKX to book(Venue.OKX, now - 1_000, valid = false),
+                Venue.HYPERLIQUID to book(Venue.HYPERLIQUID, now - 2_000),
+            ),
+            statuses = listOf(
+                status(Venue.BINANCE),
+                status(Venue.BYBIT),
+                status(Venue.OKX),
+                status(Venue.HYPERLIQUID),
+            ),
+        )
+
+        val result = liveMapBooks(snapshot, now)
+
+        assertEquals(listOf(Exchange.BINANCE, Exchange.HYPERLIQUID), result.map { it.exchange })
+        assertEquals(0.75, result.first().bids.first().sizeBtc, 0.0)
+        assertEquals(0.50, result.first().asks.first().sizeBtc, 0.0)
+    }
+
+    @Test
+    fun disconnectedBooksAreNotEvidenceEvenWhenTheirLastSnapshotIsFresh() {
+        val now = 100_000L
+        val snapshot = TerminalState(
+            books = mapOf(Venue.BYBIT to book(Venue.BYBIT, now - 500)),
+            statuses = listOf(status(Venue.BYBIT, ConnState.DOWN)),
+        )
+
+        assertEquals(emptyList<Any>(), liveMapBooks(snapshot, now))
+    }
+}
