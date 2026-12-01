@@ -53,3 +53,19 @@
 ## Validações ainda necessárias
 
 O relatório de latência anterior (58,70 s vs. 42,92 s) não é um benchmark controlado. Para publicar a melhoria como concluída, repetir as medições com hardware e prompts idênticos, recolher first-token e tokens/s, medir CPU/RAM/GPU e executar os jobs Windows e Android na branch final. A comparação com a versão estável deve usar os mesmos casos e várias repetições.
+
+
+## Roteamento de intenção e prioridade local — 2026-11-30
+
+- Perguntas gerais sem intenção de atualidade seguem para o Qwen local quando não há memória/fatos pertinentes; não disparam RSS apenas por estarem sem contexto.
+- Perguntas sobre notícias ou marcadas como atuais ("hoje", "agora", "latest", "today" etc.) continuam forçando pesquisa pública. Perguntas de mercado coletam primeiro dados vivos do Hub e pesquisam quando esses fatos faltam.
+- Perguntas sobre stop loss, stops, BUY-SIDE/SELL-SIDE e sweeps são roteadas para o contexto LIQ do StomperBTC.
+- Consultas interativas ao Ollama têm prioridade sobre a curadoria e os resumos de fundo. As tarefas de fundo compartilham o mesmo mutex e podem ser canceladas/adiadas quando o chat chega.
+- A resposta geral utiliza JSON final, sem expor raciocínio interno e sem alegar pesquisa que não aconteceu.
+
+## Itens não implementados / fora da validação atual
+
+- Streaming progressivo de tokens e botão de cancelar uma conversa já enviada ainda não foram implementados.
+- O benchmark comparável de primeira resposta/primeiro token, CPU, RAM e GPU depende de execução no PC de destino com o mesmo hardware e prompts.
+- A confirmação de Sweep por agressor comprador/vendedor permanece pendente. O sinal de volume relativo não identifica a direção do agressor.
+- A integração de sessões específicas, padrões de consolidação e eventos históricos de sweep/ liquidação confirmada como evidências separadas no score de zona ainda precisa de evolução adicional. O estimador atual prioriza pivôs de candles, máximas/mínimas diárias e livro visível.
