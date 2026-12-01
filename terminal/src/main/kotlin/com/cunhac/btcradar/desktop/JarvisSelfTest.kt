@@ -17,7 +17,7 @@ object JarvisSelfTest {
     fun start(ctx: AppContext) = scope.launch {
         fun log(s: String) = runCatching { FileLog.info("selftest: $s") }
 
-        suspend fun askAndCheck(q: String, tag: String) {
+        suspend fun askAndCheck(q: String, tag: String, requireLocal: Boolean = false) {
             val n = Jarvis.messages.size
             Jarvis.ask(ctx, q)
             var w = 0
@@ -31,6 +31,9 @@ object JarvisSelfTest {
             val r = Jarvis.messages.lastOrNull()
             if (r == null || r.user || r.text.isBlank()) {
                 error("$tag: resposta vazia para '$q'")
+            }
+            if (requireLocal && r.engine != "IA local") {
+                error("$tag: resposta não usou a IA nativa (motor=${r.engine})")
             }
             log("$tag '$q': ${w}s motor=${r.engine} cérebro=${Jarvis.brain} erro=${Jarvis.brainError?.take(200)} resposta=${r.text.take(160).replace('\n', ' ')}")
         }
@@ -56,7 +59,7 @@ object JarvisSelfTest {
             }
             delay(8_000) // dá tempo para os dados ao vivo chegarem
 
-            askAndCheck("Como está o BTC agora?", "pergunta inicial")
+            askAndCheck("Como está o BTC agora?", "pergunta inicial", requireLocal = true)
             askAndCheck("Plano de trade BTC", "pergunta de trade")
             askAndCheck("Onde estão as paredes?", "pergunta de liquidez")
             if (Jarvis.brain != BrainState.READY) {
@@ -70,7 +73,7 @@ object JarvisSelfTest {
 
             Jarvis.retryCrashed()
             delay(2_000)
-            askAndCheck("Onde estão as paredes?", "depois de Tentar de novo")
+            askAndCheck("Onde estão as paredes?", "depois de Tentar de novo", requireLocal = true)
 
             val v = Jarvis.ensureVoice()
             log("voz carregou: $v")
