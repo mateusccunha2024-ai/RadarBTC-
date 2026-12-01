@@ -21,7 +21,7 @@ class ScreenshotTest {
         val db = SqliteHistory()
         hub.history = db
         hub.start()
-        val ctx = AppContext(hub, db, MapModel(CoroutineScope(Dispatchers.Default)))
+        val ctx = AppContext(hub, db, MapModel(CoroutineScope(Dispatchers.Default), hub))
         ctx.macro.start()
         Thread.sleep(90_000)
         val out = File("build/screens").apply { mkdirs() }
