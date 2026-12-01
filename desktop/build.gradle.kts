@@ -54,7 +54,7 @@ fun fetchDep(name: String, url: String): File {
                 lastFailure = e
                 tmp.delete()
                 if (attempt < 5) {
-                    logger.warn("Falha ao baixar $name (tentativa $attempt/5): ${e.message}. Tentando novamente.")
+                    logger.warn("Falha ao baixar $name (tentativa $attempt/5; ${e.javaClass.simpleName}). Tentando novamente.")
                     Thread.sleep(2_000L * attempt)
                 }
             }
