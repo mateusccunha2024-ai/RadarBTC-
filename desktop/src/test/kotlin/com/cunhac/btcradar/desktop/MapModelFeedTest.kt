@@ -8,6 +8,7 @@ import com.cunhac.btcradar.engine.StatusRow
 import com.cunhac.btcradar.engine.TerminalState
 import com.cunhac.btcradar.engine.Venue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class MapModelFeedTest {
@@ -29,7 +30,7 @@ class MapModelFeedTest {
         StatusRow(venue, "book", state, 0, 1, 0, null)
 
     @Test
-    fun onlyFreshValidLiveBooksAreIncludedAndBtcSizesArePreserved() {
+    fun onlyFreshValidUsdtBooksAreIncludedAndBtcSizesArePreserved() {
         val now = 100_000L
         val snapshot = TerminalState(
             books = mapOf(
@@ -48,7 +49,9 @@ class MapModelFeedTest {
 
         val result = liveMapBooks(snapshot, now)
 
-        assertEquals(listOf(Exchange.BINANCE, Exchange.HYPERLIQUID), result.map { it.exchange })
+        assertEquals(listOf(Exchange.BINANCE), result.map { it.exchange })
+        // Hyperliquid l2Book is BTC-USD; it must not be treated as BTC-USDT without FX normalization.
+        assertFalse(result.any { it.exchange == Exchange.HYPERLIQUID })
         assertEquals(0.75, result.first().bids.first().sizeBtc, 0.0)
         assertEquals(0.50, result.first().asks.first().sizeBtc, 0.0)
     }
