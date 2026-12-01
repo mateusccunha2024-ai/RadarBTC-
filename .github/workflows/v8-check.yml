@@ -2,7 +2,7 @@ name: Verificar V8
 
 on:
   push:
-    branches: [v8]
+    branches: [v8, feature/stomperbtc-speed-stoploss]
   workflow_dispatch:
 
 permissions:
@@ -99,7 +99,7 @@ jobs:
         run: bash .github/scripts/fetch-llama-compat.sh
       - name: Gerar o app (como no instalador)
         shell: bash
-        run: gradle :desktop:createDistributable --no-daemon -q
+        run: gradle :desktop:packageMsi :desktop:createDistributable --no-daemon -q
       - name: Baixar a IA leve
         shell: bash
         run: curl -sSfL --retry 3 -o "$RUNNER_TEMP/qwen-0.5b.gguf" "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
