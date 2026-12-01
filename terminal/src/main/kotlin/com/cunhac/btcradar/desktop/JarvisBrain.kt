@@ -432,7 +432,7 @@ object JarvisResearch {
         cacheIndex = i.coerceIn(0, 2)
         SettingsStore.put("jv.res.cache", cacheIndex)
     }
-    private fun requiresFreshSearch(q: String): Boolean {
+    fun requiresFreshSearch(q: String): Boolean {
         val f = " " + JarvisText.fold(q) + " "
         return listOf(" agora ", " hoje ", " neste momento ", " ultima noticia", " ultimas noticias",
             " mais recente", " atualizado", " atualizada", " latest ", " right now ", " today ", " current ", " breaking ").any { it in f }
