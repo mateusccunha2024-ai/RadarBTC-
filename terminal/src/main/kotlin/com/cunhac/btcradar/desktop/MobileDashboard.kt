@@ -6,15 +6,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.LiqSide
 import kotlin.math.abs
 import java.text.SimpleDateFormat
@@ -62,9 +63,9 @@ fun MobileDashboard(ctx: AppContext, s: TerminalState, onOpenJarvis: () -> Unit)
         Section("Mercado · BTC/USDT") {
             Column {
                 T("PREÇO AO VIVO", Q.Muted, 10, bold = true)
-                Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     T(s.price?.let { px(it) } ?: "—", Q.Text, 28, bold = true, monoFont = true)
-                    Spacer(Modifier.padding(start = 8.dp))
+                    Spacer(Modifier.width(8.dp))
                     if (change24h != null) {
                         T(pct(change24h), if (change24h >= 0.0) Q.Buy else Q.Sell, 13, bold = true, monoFont = true,
                             modifier = Modifier.padding(bottom = 4.dp))
@@ -75,7 +76,7 @@ fun MobileDashboard(ctx: AppContext, s: TerminalState, onOpenJarvis: () -> Unit)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) {
                         T("EXCHANGES AO VIVO", Q.Muted, 9, bold = true)
-                        T("${s.liveCount()}/3", if (s.liveCount() == 3) Q.Buy else Q.Warn, 16, bold = true, monoFont = true)
+                        T("${s.liveCount()}/${CORE_VENUES.size}", if (s.liveCount() == CORE_VENUES.size) Q.Buy else Q.Warn, 16, bold = true, monoFont = true)
                     }
                     Column(Modifier.weight(1f)) {
                         T("MENSAGENS / SEG.", Q.Muted, 9, bold = true)
