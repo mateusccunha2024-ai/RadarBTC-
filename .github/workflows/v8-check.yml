@@ -142,7 +142,7 @@ jobs:
           # Mesma IA com as bibliotecas compatíveis (PC sem AVX2): precisa carregar e responder também
           foreach ($v in @("avx", "sse")) {
             $o = "$env:RUNNER_TEMP\ia-test-$v.txt"
-            $q = Start-Process -FilePath $exe -ArgumentList @("--jarvis-llm-test", "$env:RUNNER_TEMP\qwen-0.5b.gguf", $o, $v) -PassThru
+            $q = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList @("--jarvis-llm-test", "$env:RUNNER_TEMP\qwen-0.5b.gguf", $o, $v) -PassThru
             if (-not $q.WaitForExit(900000)) { $q.Kill(); Write-Output "TEMPO ESGOTADO ($v)" }
             Write-Output "---- compatível: $v"
             Get-Content $o -ErrorAction SilentlyContinue
