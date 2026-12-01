@@ -39,3 +39,17 @@
 - Windows desktop distributable and MSI compiled successfully (desktop/build/compose/binaries/main/msi/StomperBTC-1.0.0.msi, approximately 123.7 MiB).
 - The MSI icon uses the existing Android launcher foreground artwork; a 128px ICO is included at desktop/src/main/resources/StomperBTC.ico.
 - These are validation builds, not a production release. The stable release was not replaced.
+
+
+## Auditoria de integração — 2026-11-30
+
+- O mapa do terminal (Android e Windows) consome os livros Binance, Bybit, OKX e Hyperliquid do `Hub` central. Candles, histórico de open interest e estatísticas resumidas continuam sendo consultados por REST; o mapa não abre uma segunda consulta REST de Order Book.
+- Um snapshot de livro só entra na estimativa quando o feed reporta `LIVE`, o livro está válido e o timestamp tem até 15 segundos. Ausência ou atraso de fonte reduz a evidência em vez de preencher com dados artificiais.
+- O J.A.R.V.I.S. serializa as inferências do Ollama. A chegada de uma pergunta interativa cancela a chamada da curadoria em segundo plano; a curadoria também verifica a fila antes de iniciar.
+- A escala de fundo das zonas é uma representação visual da intensidade heurística. Confiança e intensidade não são probabilidades calibradas nem quantidade de ordens Stop.
+- Hyperliquid entra somente como evidência de livro quando o canal estiver vivo. Não é atribuída liquidação confirmada a essa fonte.
+- A confirmação do detector de Sweep continua limitada a candle + volume relativo (>= 1,5x a média disponível). Fluxo agressor não é usado como confirmação nesta versão; volume elevado indica participação, não direção nem reversão.
+
+## Validações ainda necessárias
+
+O relatório de latência anterior (58,70 s vs. 42,92 s) não é um benchmark controlado. Para publicar a melhoria como concluída, repetir as medições com hardware e prompts idênticos, recolher first-token e tokens/s, medir CPU/RAM/GPU e executar os jobs Windows e Android na branch final. A comparação com a versão estável deve usar os mesmos casos e várias repetições.
