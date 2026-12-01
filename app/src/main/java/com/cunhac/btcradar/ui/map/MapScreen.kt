@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cunhac.btcradar.data.model.PriceBin
+import com.cunhac.btcradar.domain.StopLossZones
 import com.cunhac.btcradar.ui.components.Chips
 import com.cunhac.btcradar.ui.components.Label
 import com.cunhac.btcradar.ui.components.LoadingOrError
@@ -41,10 +40,12 @@ import com.cunhac.btcradar.ui.theme.Mono
 fun MapScreen(vm: MapViewModel = viewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val stats = s.stats
+    val mapStopZones = if (s.showStopLoss) s.stopZones.filter { z ->
+        (z.side == StopLossZones.Side.BUY_SIDE && s.showBuySide) || (z.side == StopLossZones.Side.SELL_SIDE && s.showSellSide)
+    }.filter { z -> when (s.confidenceIndex) { 1 -> z.confidence != StopLossZones.Confidence.LOW; 2 -> z.confidence == StopLossZones.Confidence.HIGH; else -> true } } else emptyList()
     if (stats == null) { LoadingOrError(s.loading, s.error) { vm.start() }; return }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        // Cabeçalho: preço e métricas do perpétuo
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(12.dp))
         Label("BTC/USDT perpétuo")
         Row(verticalAlignment = Alignment.Bottom) {
@@ -59,46 +60,97 @@ fun MapScreen(vm: MapViewModel = viewModel()) {
             Stat("OI Binance", fmtUsd(stats.openInterestBtc * stats.price))
         }
 
-        // Ímãs: para onde a liquidez tende a puxar
-        Spacer(Modifier.height(16.dp))
-        Label("Zonas de atração")
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(12.dp))
+        Label("Zonas de atração · liquidações estimadas")
         s.magnets.forEach { m ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (m.above) "▲ ${fmtPrice(m.bin.mid)}" else "▼ ${fmtPrice(m.bin.mid)}",
-                    color = if (m.above) C.Up else C.Down, style = Mono, fontSize = 14.sp)
-                Text("${fmtPct(m.distancePct, 1)} · ${fmtUsd(m.bin.liqUsd)} em liquidações", color = C.Muted, fontSize = 13.sp)
+                    color = if (m.above) C.Up else C.Down, style = Mono, fontSize = 13.sp)
+                Text("${fmtPct(m.distancePct, 1)} · ${fmtUsd(m.bin.liqUsd)}", color = C.Muted, fontSize = 12.sp)
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        Chips(listOf("±2%", "±5%", "±10%"), s.rangeIndex) { vm.setRange(it) }
         Spacer(Modifier.height(10.dp))
+        Label("Período de análise")
+        Chips(listOf("15m", "1h", "4h"), s.intervalIndex) { vm.setInterval(it) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()) {
+            Label("Stop Loss provável · estimativa")
+            Text(if (s.showStopLoss) "ATIVO" else "OCULTO", color = C.Muted, fontSize = 10.sp)
+        }
+        Text("BUY-SIDE acima: vermelho · SELL-SIDE abaixo: verde · stops estimados, não ordens confirmadas", color = C.Muted, fontSize = 10.sp)
+        Chips(listOf("Stop Loss ON", "Stop Loss OFF"), if (s.showStopLoss) 0 else 1) {
+            vm.setStopLossVisible(it == 0)
+        }
+        if (s.showStopLoss) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chips(listOf("BUY-SIDE ON", "BUY-SIDE OFF"), if (s.showBuySide) 0 else 1) {
+                    vm.setBuySideVisible(it == 0)
+                }
+                Chips(listOf("SELL-SIDE ON", "SELL-SIDE OFF"), if (s.showSellSide) 0 else 1) {
+                    vm.setSellSideVisible(it == 0)
+                }
+            }
+            Chips(listOf("Sensibilidade baixa", "Normal", "Alta"), s.sensitivityIndex) { vm.setSensitivity(it) }
+            Spacer(Modifier.height(4.dp))
+            Chips(listOf("Confiança: todas", "Média+", "Alta"), s.confidenceIndex) { vm.setConfidence(it) }
+            Chips(listOf("Sweeps ON", "Sweeps OFF"), if (s.showSweeps) 0 else 1) { vm.setSweepsVisible(it == 0) }
+            val visibleZones = s.stopZones.filter {
+                (it.side == StopLossZones.Side.BUY_SIDE && s.showBuySide) ||
+                    (it.side == StopLossZones.Side.SELL_SIDE && s.showSellSide)
+            }.filter { z -> when (s.confidenceIndex) { 1 -> z.confidence != StopLossZones.Confidence.LOW; 2 -> z.confidence == StopLossZones.Confidence.HIGH; else -> true } }.take(4)
+            if (visibleZones.isEmpty()) {
+                Text("Evidência insuficiente nesta faixa de preço.", color = C.Muted, fontSize = 11.sp)
+            } else visibleZones.forEach { z ->
+                val above = z.side == StopLossZones.Side.BUY_SIDE
+                val color = if (above) C.Down else C.Up
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text((if (above) "BUY-SIDE" else "SELL-SIDE") + "  ${fmtPrice(z.low)}–${fmtPrice(z.high)}",
+                            color = color, style = Mono, fontSize = 11.sp)
+                        Text("${z.confidence.name} · ${z.evidenceCount} evidências · ${(z.intensity * 100).toInt()}% intensidade",
+                            color = C.Muted, fontSize = 10.sp)
+                    }
+                    Text(fmtPct(z.distancePct, 2), color = color, fontSize = 11.sp)
+                }
+            }
+            if (s.showSweeps) s.sweeps.takeLast(2).forEach { e ->
+                val label = when (e.kind) {
+                    StopLossZones.SweepKind.BUY_SIDE_SWEEP -> "Possível sweep BUY-SIDE"
+                    StopLossZones.SweepKind.SELL_SIDE_SWEEP -> "Possível sweep SELL-SIDE"
+                    StopLossZones.SweepKind.BREAKOUT_UNCONFIRMED -> "Rompimento sem confirmação"
+                }
+                Text("$label · ${fmtPrice(e.price)} · fluxo não confirmado", color = C.Muted, fontSize = 10.sp)
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Chips(listOf("±2%", "±5%", "±10%"), s.rangeIndex) { vm.setRange(it) }
+        Spacer(Modifier.height(8.dp))
         Row {
+            Text("SL", color = C.Muted, fontSize = 11.sp, modifier = Modifier.width(24.dp))
             Text("Preço", color = C.Muted, fontSize = 11.sp, modifier = Modifier.width(64.dp))
             Text("Liquidações est.", color = C.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
             Text("Book (${s.booksOk.joinToString { it.label }})", color = C.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
         }
-        Ladder(s.bins, stats.price)
+        Ladder(s.bins, stats.price, mapStopZones)
     }
 }
 
 @Composable
-private fun Ladder(bins: List<PriceBin>, price: Double) {
+private fun Ladder(bins: List<PriceBin>, price: Double, zones: List<StopLossZones.Zone>) {
     val maxLiq = (bins.maxOfOrNull { it.liqUsd } ?: 0.0).coerceAtLeast(1.0)
     val maxBook = (bins.maxOfOrNull { it.bookUsd } ?: 0.0).coerceAtLeast(1.0)
-    val current = bins.indexOfFirst { it.contains(price) }
-    val list = rememberLazyListState()
-    LaunchedEffect(current, bins.size) { if (current > 6) list.scrollToItem(current - 6) }
-
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-        items(bins, key = { it.low }) { b ->
+    Column(Modifier.fillMaxWidth()) {
+        bins.forEach { b ->
             val isNow = b.contains(price)
+            val stopZone = zones.firstOrNull { b.mid >= it.low && b.mid <= it.high }
             Row(
-                Modifier.fillMaxWidth().height(18.dp)
-                    .background(if (isNow) C.Line else C.Bg),
+                Modifier.fillMaxWidth().height(18.dp).background(if (isNow) C.Line else C.Bg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(if (stopZone == null) "" else "●", color = if (stopZone?.side == StopLossZones.Side.BUY_SIDE) C.Down else C.Up, fontSize = 9.sp, modifier = Modifier.width(24.dp))
                 Text(fmtPrice(b.low), style = Mono, fontSize = 11.sp,
                     color = if (isNow) C.Accent else C.Muted, modifier = Modifier.width(64.dp))
                 Bar((b.liqUsd / maxLiq).toFloat(), if (b.low >= price) C.Up else C.Down, Modifier.weight(1f))

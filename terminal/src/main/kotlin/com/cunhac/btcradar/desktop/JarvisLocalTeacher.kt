@@ -69,6 +69,14 @@ object JarvisLocalTeacher {
     private fun startServerIfNeeded() {
         if (Platform.isMobile) return
         val local = System.getenv("LOCALAPPDATA") ?: return
+        val apiAlreadyRunning = runCatching {
+            val connection = java.net.URL("http://127.0.0.1:11434/api/version").openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 400
+            connection.readTimeout = 400
+            connection.requestMethod = "GET"
+            try { connection.responseCode in 200..299 } finally { connection.disconnect() }
+        }.getOrDefault(false)
+        if (apiAlreadyRunning) return
         val exe = java.io.File(local, "Programs/Ollama/ollama.exe")
         if (!exe.isFile) return
         runCatching {
@@ -101,6 +109,7 @@ object JarvisLocalTeacher {
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("model", model)
+                put("keep_alive", "30m")
                 put("stream", false)
                 put("think", false)
                 if (jsonMode) put("format", "json")
@@ -165,6 +174,7 @@ object JarvisLocalTeacher {
                 headlines.joinToString("\n")
             val payload = buildJsonObject {
                 put("model", model)
+                put("keep_alive", "30m")
                 put("stream", false)
                 put("format", "json")
                 // Qwen3 tende a gastar tempo com raciocínio longo. Para curadoria simples, resposta direta basta.

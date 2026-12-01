@@ -99,7 +99,7 @@ object JarvisFacts {
         Topic.BOOK to listOf("livro", "book", "ofertas", "spread", "profundidade", "depth", "bid", "ask", "orderbook"),
         Topic.WALLS to listOf("parede", "wall", "muro", "iceberg", "absorc", "absorption", "suporte", "resistencia", "support", "resistance"),
         Topic.FLOW to listOf("fluxo", "flow", "cvd", "delta", "agressor", "comprador", "vendedor", "buyer", "seller", "pressao", "pressure", "sinal", "signal", "divergen"),
-        Topic.LIQ to listOf("liquidac", "liquidat", "ima", "magnet", "zona", "heatmap", "liquida"),
+        Topic.LIQ to listOf("liquidac", "liquidat", "ima", "magnet", "zona", "heatmap", "liquida", "stop loss", "stop-loss", "sweep", "varredura"),
         Topic.DERIV to listOf("funding", "financiamento", "open interest", "interesse aberto", "contratos", " oi"),
         Topic.ETF to listOf("etf", "blackrock", "ibit", "fbtc", "fidelity"),
         Topic.MACRO to listOf("macro", "fed", "juro", "rate", "inflac", "inflation", "cpi", "dolar", "dollar", "dxy", "treasury", "yield", "titulo",
@@ -201,6 +201,28 @@ object JarvisFacts {
             }
             ctx.map.state.value.magnets.forEach { m ->
                 out += Fact("Zona ímã estimada ${if (m.above) "acima" else "abaixo"}: ${px(m.bin.low)}–${px(m.bin.high)} (${pct(m.distancePct)}), ${usdM(m.bin.liqUsd)} estimados", "Mapa de liquidez (estimativa)")
+            }
+        }
+        if (Topic.LIQ in t) {
+            val snap = com.cunhac.btcradar.domain.StopLossZones.snapshot()
+            when {
+                snap == null -> out += Fact("Snapshot de Stop Loss ainda indisponível. Não há evidência suficiente para apontar zonas atuais.", "Status do mapa")
+                System.currentTimeMillis() - snap.updatedAt > 90_000L ->
+                    out += Fact("Snapshot de Stop Loss desatualizado (mais de 90 segundos). Não tratar as zonas anteriores como atuais.", "Status do mapa")
+                else -> {
+                    snap.zones.take(8).forEach { z ->
+                        val side = if (z.side == com.cunhac.btcradar.domain.StopLossZones.Side.BUY_SIDE) "BUY-SIDE acima (stops potenciais de vendidos)" else "SELL-SIDE abaixo (stops potenciais de comprados)"
+                        out += Fact("Stop Loss estimado — $side: faixa ${px(z.low)}–${px(z.high)}, distância ${pct(z.distancePct)}, confiança ${z.confidence.name}, intensidade ${num(z.intensity * 100, 0)}%, ${z.evidenceCount} evidências. Não são ordens Stop observadas nem volume confirmado.", "Modelo estrutural + evidência do Order Book")
+                    }
+                    snap.sweeps.takeLast(5).forEach { e ->
+                        val label = when (e.kind) {
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.BUY_SIDE_SWEEP -> "possível varredura BUY-SIDE"
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.SELL_SIDE_SWEEP -> "possível varredura SELL-SIDE"
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.BREAKOUT_UNCONFIRMED -> "rompimento sem confirmação"
+                        }
+                        out += Fact("Evento de liquidez: $label em ${px(e.price)}. Fluxo agressor não confirmou o evento.", "Detector por candles (não confirmado)")
+                    }
+                }
             }
         }
         if (Topic.ETF in t) {
@@ -725,7 +747,7 @@ object Jarvis {
         }
         if (facts.isEmpty()) { JarvisSkills.noteUnknown(q); JarvisResearch.enqueue(q) }
         val ordered = JarvisChat.focus(facts, topics).let { f -> if (JarvisChat.asksConcept(q)) f.sortedBy { if (it.text.startsWith("Conceito")) 0 else 1 } else f }
-        val used = ordered.take(56)
+        val used = ordered.take(28)
         if (ai && used.isNotEmpty()) {
             for (strict in listOf(false, true)) {
                 val answer = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
@@ -762,10 +784,10 @@ You never place orders and never promise profits; trading involves risk. Do not 
 ${if (strict) "IMPORTANT: copy every number exactly as written in the FACTS; do not compute, round or estimate new numbers." else ""}
 Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDefault("")}
 FACTS:
-""" + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
-        val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
-        val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
-        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 260, if (strict) 0.1f else 0.25f).trim()
+""" + facts.joinToString("\n") { "- ${it.text.take(360)} [${it.source.take(100)}]" }.ifBlank { "- (no data loaded yet)" }
+        val hist = messages.takeLast(5).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(2)
+        val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(360) } + ("user" to q.take(800))
+        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 160, if (strict) 0.1f else 0.25f).trim()
     }
 
 
