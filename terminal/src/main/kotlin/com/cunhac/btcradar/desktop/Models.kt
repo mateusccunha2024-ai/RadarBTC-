@@ -56,11 +56,12 @@ data class MapState(
  * com timestamp antigo não entra no cálculo de evidência de Stop Loss.
  */
 fun liveMapBooks(snapshot: TerminalState, nowMs: Long = System.currentTimeMillis()): List<OrderBookSnapshot> {
+    // Hyperliquid publica BTC-USD (não BTC-USDT). Não misturar a cotação na escada USDT
+    // até existir uma fonte explícita e timestampada de conversão USD/USDT.
     val sources = listOf(
         Venue.BINANCE to Exchange.BINANCE,
         Venue.BYBIT to Exchange.BYBIT,
         Venue.OKX to Exchange.OKX,
-        Venue.HYPERLIQUID to Exchange.HYPERLIQUID,
     )
     return sources.mapNotNull { (venue, exchange) ->
         val book = snapshot.books[venue] ?: return@mapNotNull null
@@ -130,8 +131,14 @@ class MapModel(private val scope: CoroutineScope, private val hub: Hub) {
     fun setConfidence(i: Int) { state.update { it.copy(confidenceIndex = i.coerceIn(0, 2)) } }
     fun setInterval(i: Int) { state.update { it.copy(intervalIndex = i.coerceIn(intervals.indices)) }; start() }
 
-    private fun livePrice(snapshot: TerminalState): Double? =
-        snapshot.price?.takeIf { it > 0.0 && it.isFinite() && snapshot.statuses.any { s -> s.state == ConnState.LIVE } }
+    private fun livePrice(snapshot: TerminalState): Double? {
+        // O mapa é denominado em USDT: ancora o preço no BTCUSDT da Binance, não na média
+        // do Hub, que também contém feeds BTC-USD (Hyperliquid/Coinbase).
+        val binance = liveMapBooks(snapshot).firstOrNull { it.exchange == Exchange.BINANCE } ?: return null
+        val bid = binance.bids.firstOrNull()?.price ?: return null
+        val ask = binance.asks.firstOrNull()?.price ?: return null
+        return ((bid + ask) / 2.0).takeIf { it > 0.0 && it.isFinite() }
+    }
 
     private suspend fun refresh() {
         try {
