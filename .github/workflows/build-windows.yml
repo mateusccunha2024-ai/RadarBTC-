@@ -19,13 +19,13 @@ concurrency:
 jobs:
   compat:
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/llama-compat.yml
 
   build:
     needs: compat
     permissions:
-      contents: write
+      contents: read
     # Runner x64 Windows Server 2025, base 10.0.26100 (Windows 11 24H2 family).
     runs-on: windows-2022
     timeout-minutes: 45
@@ -67,8 +67,8 @@ jobs:
       - name: Empacotar aplicativo completo (.msi e portátil)
         shell: bash
         env:
-          JARVIS_CLOUD_URL: ${{secrets.JARVIS_CLOUD_URL}}
-          JARVIS_CLOUD_KEY: ${{secrets.JARVIS_CLOUD_KEY}}
+          JARVIS_CLOUD_URL: ${{ github.event_name != 'pull_request' && secrets.JARVIS_CLOUD_URL || '' }}
+          JARVIS_CLOUD_KEY: ${{ github.event_name != 'pull_request' && secrets.JARVIS_CLOUD_KEY || '' }}
         run: |
           set -o pipefail
           gradle :desktop:packageMsi :desktop:createDistributable --no-daemon 2>&1 | tee build.log
@@ -143,8 +143,28 @@ jobs:
             throw "A versão portátil não foi gerada corretamente."
           }
 
+      - name: Upload dos pacotes para o job de publicação
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact v4
+        with:
+          name: windows-release
+          path: |
+            StomperBTC-Windows10-11-x64-instalador-${{github.run_number}}.msi
+            StomperBTC-Windows10-11-x64-portatil-${{github.run_number}}.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # actions/download-artifact v4
+        with:
+          name: windows-release
+          path: dist
       - name: Publicar em Releases
-        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # action-gh-release v2
         with:
           tag_name: windows-${{github.run_number}}
@@ -156,8 +176,8 @@ jobs:
             Build validado no runner Windows Server 2025 x64 (base 10.0.26100).
             Commit ${{github.sha}}.
           files: |
-            StomperBTC-Windows10-11-x64-instalador-${{github.run_number}}.msi
-            StomperBTC-Windows10-11-x64-portatil-${{github.run_number}}.zip
+            dist/StomperBTC-Windows10-11-x64-instalador-${{github.run_number}}.msi
+            dist/StomperBTC-Windows10-11-x64-portatil-${{github.run_number}}.zip
           make_latest: false
 
   report-failure:
