@@ -129,9 +129,12 @@ jobs:
       - name: Testar a IA em processo separado pelo RadarBTC.exe
         shell: pwsh
         run: |
-          $exe = "desktop/build/compose/binaries/main/app/RadarBTC/RadarBTC.exe"
+          $exe = Join-Path (Get-Location) "desktop/build/compose/binaries/main/app/StomperBTC/StomperBTC.exe"
+          if (!(Test-Path $exe -PathType Leaf)) {
+            throw "Launcher StomperBTC.exe não encontrado no pacote: $exe"
+          }
           $out = "$env:RUNNER_TEMP\ia-test.txt"
-          $p = Start-Process -FilePath $exe -ArgumentList @("--jarvis-llm-test", "$env:RUNNER_TEMP\qwen-0.5b.gguf", $out) -PassThru
+          $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList @("--jarvis-llm-test", "$env:RUNNER_TEMP\qwen-0.5b.gguf", $out) -PassThru
           if (-not $p.WaitForExit(600000)) { $p.Kill(); Write-Output "TEMPO ESGOTADO" }
           Get-Content $out -ErrorAction SilentlyContinue
           Get-Content "$env:TEMP\radarbtc-ia-test\ia-processo.log" -Tail 15 -ErrorAction SilentlyContinue
