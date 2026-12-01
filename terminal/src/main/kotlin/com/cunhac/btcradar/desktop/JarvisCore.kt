@@ -732,7 +732,7 @@ object Jarvis {
             for (strict in listOf(false, true)) {
                 val answer = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
                 if (answer.isNotBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
-                    return FactsAnswer(answer, used, "Ollama local", card)
+                    return FactsAnswer(answer, used, if (Platform.isMobile) "IA local" else "Ollama local", card)
             }
         }
         val fallback = ruleAnswer(used, topics)
