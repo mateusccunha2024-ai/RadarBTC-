@@ -145,7 +145,7 @@ object JarvisLocalTeacher {
         }
     }
     /** Chat local estruturado. think=false impede o Qwen de gastar tokens com raciocínio interno. */
-    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f, jsonMode: Boolean = false): String =
+    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f, jsonMode: Boolean = false, priority: Boolean = true): String =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("model", model)
@@ -169,23 +169,30 @@ object JarvisLocalTeacher {
             val request = Request.Builder().url("http://127.0.0.1:11434/api/chat")
                 .post(payload.toRequestBody(JSON)).build()
             val startedNs = System.nanoTime()
-            // A conversa tem prioridade: interrompe a curadoria em andamento antes de ocupar o lock.
-            interactivePending.incrementAndGet()
-            researchCall?.cancel()
+            // Perguntas do usuário preemptam curadoria/resumos. Tarefas de fundo cedem quando há chat na fila.
+            if (priority) {
+                interactivePending.incrementAndGet()
+                researchCall?.cancel()
+            }
             val raw = try {
                 inferenceMutex.withLock {
+                    if (!priority && interactivePending.get() > 0) throw java.util.concurrent.CancellationException("Chat prioritário na fila")
+                    val call = ollamaClient.newCall(request)
+                    if (!priority) researchCall = call
                     try {
-                        ollamaClient.newCall(request).execute().use { response ->
+                        call.execute().use { response ->
                             if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP " + response.code)
                             response.body?.string() ?: throw java.io.IOException("Ollama returned an empty response")
                         }
                     } catch (e: Exception) {
                         availabilityCheckedAt = 0L
                         throw e
+                    } finally {
+                        if (researchCall === call) researchCall = null
                     }
                 }
             } finally {
-                interactivePending.decrementAndGet()
+                if (priority) interactivePending.decrementAndGet()
             }
             val response = Net.parse(raw).jsonObject
             val message = response["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.trim()
@@ -207,12 +214,13 @@ object JarvisLocalTeacher {
         history: List<Pair<String, String>>,
         field: String,
         maxTokens: Int = 260,
-        temperature: Float = 0.2f
+        temperature: Float = 0.2f,
+        priority: Boolean = true
     ): String {
         require(field == "answer" || field == "summary")
         val strictSystem = systemPrompt + "\nReturn ONLY valid JSON with one string field named \"" + field +
             "\". Put only the final result in that field. Never include analysis or reasoning."
-        val raw = chat(strictSystem, history, maxTokens, temperature, jsonMode = true)
+        val raw = chat(strictSystem, history, maxTokens, temperature, jsonMode = true, priority = priority)
         return Net.parse(raw).jsonObject[field]?.jsonPrimitive?.contentOrNull?.trim()
             ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama did not return the expected JSON field")
     }
