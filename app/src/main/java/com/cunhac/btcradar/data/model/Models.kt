@@ -2,7 +2,7 @@ package com.cunhac.btcradar.data.model
 
 import java.time.LocalDate
 
-enum class Exchange(val label: String) { BINANCE("Binance"), BYBIT("Bybit"), OKX("OKX") }
+enum class Exchange(val label: String) { BINANCE("Binance"), BYBIT("Bybit"), OKX("OKX"), HYPERLIQUID("Hyperliquid") }
 
 /** Lado da POSIÇÃO que foi liquidada. */
 enum class Side { LONG, SHORT }
