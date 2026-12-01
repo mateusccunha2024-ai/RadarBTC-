@@ -36,12 +36,20 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Preparar assinatura
+      - name: Preparar assinatura oficial (obrigatória fora de PR)
         if: github.event_name != 'pull_request'
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/radarbtc.p12"
+          set -euo pipefail
+          if [ -z "${KS_B64:-}" ] || [ -z "${KS_PASSWORD:-}" ] || [ -z "${KS_ALIAS:-}" ]; then
+            echo "::error::Keystore, senha ou alias de assinatura não configurado. Release oficial bloqueada."
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/radarbtc.p12"
+          test -s "$RUNNER_TEMP/radarbtc.p12"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/radarbtc.p12" >> "$GITHUB_ENV"
 
       - name: Compilar APK assinado
