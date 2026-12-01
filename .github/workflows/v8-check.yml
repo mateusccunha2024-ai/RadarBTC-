@@ -87,7 +87,7 @@ jobs:
   # Jarvis no Windows de verdade: o RadarBTC.exe abre a IA num processo separado, ela responde, cai e o app continua.
   compat:
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/llama-compat.yml
 
   windows-ia:
