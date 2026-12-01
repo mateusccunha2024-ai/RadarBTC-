@@ -55,7 +55,7 @@ data class MapState(
  * Converte somente livros vivos do Hub compartilhado. Livro inválido, desconectado ou
  * com timestamp antigo não entra no cálculo de evidência de Stop Loss.
  */
-internal fun liveMapBooks(snapshot: TerminalState, nowMs: Long = System.currentTimeMillis()): List<OrderBookSnapshot> {
+fun liveMapBooks(snapshot: TerminalState, nowMs: Long = System.currentTimeMillis()): List<OrderBookSnapshot> {
     val sources = listOf(
         Venue.BINANCE to Exchange.BINANCE,
         Venue.BYBIT to Exchange.BYBIT,
