@@ -8,3 +8,16 @@
 /captures/
 .cxx/
 /.deps/
+
+# Credenciais, arquivos de ambiente e artefatos locais sensíveis
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
+# Builds locais dos módulos
+/desktop/build/

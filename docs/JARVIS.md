@@ -69,7 +69,7 @@ AGPL-3.0, roda à parte (não é embutido); pesos OmniVoice CC-BY-NC. Só http/h
 | Avaliações | 👍 vira exemplo de treino (Exportar exemplos de treino → `treino-jarvis.jsonl`, formato de conversa); 👎 vira pesquisa do dia seguinte. |
 | Habilidades | Receitas de dados (palavras + buscas no Google News), nunca código. Uma palavra que aparece em 3 perguntas sem resposta vira proposta; o catálogo da nuvem também chega desligado. Só funcionam depois de "Aprovar". |
 | Prova | 40 perguntas fixas: roteamento (assunto e ativo), perguntas com dados e respostas da IA com números conferidos. Nota 0–100 com histórico. O teste automático exige pelo menos 38/40 no roteamento. |
-| Cérebro na nuvem | Supabase: login anônimo por aparelho, tabelas `jv_knowledge`, `jv_scores`, `jv_feedback` (cada aparelho só lê e grava as próprias linhas, RLS) e `jv_skills` (catálogo só leitura). Endereço e chave pública vêm dos segredos do GitHub no build (`JARVIS_CLOUD_URL`, `JARVIS_CLOUD_KEY`); a chave secreta nunca sai do servidor. |
+| Cérebro na nuvem | Supabase: login anônimo por aparelho. `jv_knowledge`, `jv_scores` e `jv_feedback` são isoladas por `user_id = auth.uid()`; `jv_skills` é um catálogo ativo somente leitura. A chave embutida no app precisa ser apenas publicável/anon — nunca `service_role`. Como usuários anônimos assumem a role `authenticated`, essa role não é uma identidade de grupo confiável. |
 | IA forte no PC | Qwen2.5 7B Instruct Q4_K_M (4,4 GB, Apache 2.0), para PCs com 16 GB de RAM. |
 
 O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (precisa de GPU); os exemplos já saem prontos no formato certo.
@@ -118,13 +118,13 @@ O ajuste fino semanal do modelo com os exemplos aprovados ainda é manual (preci
   `weak()` (ativos com 8+ planos disparados e 70%+ no stop) e `JarvisEval.routing()` (histórico `jv.tune.rhist`, erros `jv.tune.miss`).
 - Uso: `JarvisTune.adjust(p)` nas respostas do Time Machine e aviso de `isWeak(symbol)`. Botão "Ajustar agora" no painel.
 
-## Cérebro compartilhado e aprendizado diário (atualização 20)
-- `CloudBrain.startAuto()` (chamado na abertura): `sync()` a cada 15 min, sempre ligado. `pullShared()` traz de outros aparelhos
-  `jv_knowledge` (incremental por `seen_at`, marca em `jv.cloud.pull`), `jv_scores` com resultado (`ScoreBook.mergeShared`) e
-  `jv_feedback` com ok=true (`JarvisExamples.setShared`). SQL de leitura compartilhada: `docs/supabase/cerebro-compartilhado.sql`.
-- `JarvisExamples.promptBlock(q)`: até 2 exemplos aprovados (locais + compartilhados) com 2+ palavras em comum entram no system prompt.
-- Treino de pesos (LoRA) continua fora: não há GPU grátis automatizável sem conta extra (ex.: Kaggle).
+## Sincronização na nuvem e isolamento por aparelho
 
+- O cliente usa login anônimo do Supabase por aparelho. O backup e a sincronização de `jv_knowledge`, `jv_scores` e `jv_feedback` devem permanecer restritos ao `user_id = auth.uid()`.
+- A role Postgres `authenticated` também é usada por usuários anônimos; portanto, `TO authenticated` não representa um grupo privado de aparelhos.
+- O caminho antigo `pullShared()` não concede acesso por si só: as políticas RLS devem impedir a leitura de linhas de outros usuários. A leitura compartilhada entre aparelhos fica desativada até existir login de proprietário ou grupo confiável, com claims `app_metadata` emitidas no servidor.
+- Não aplicar políticas globais `USING (true)` em tabelas que armazenam perguntas, respostas, memória ou placares. A política restritiva e os privilégios mínimos estão em `docs/supabase/rls-hardening.sql`; a checagem está em `docs/supabase/verify-rls-hardening.sql`.
+- O aprendizado local, os exemplos aprovados, o placar e o backup individual do aparelho continuam separados do compartilhamento entre dispositivos.
 
 ## Professor local com Ollama (atualização 30)
 - **Escopo:** o professor não atende conversas nem fornece sinais de trade. Ele lê somente manchetes que o Jarvis já guardou e pode sugerir até 3 consultas complementares, que voltam para a fila normal de pesquisa. Os resultados continuam precisando de fonte, data e validação do Jarvis.

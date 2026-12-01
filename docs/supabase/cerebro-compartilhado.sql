@@ -1,13 +1,16 @@
--- Atualização 20: cérebro na nuvem compartilhado entre todos os aparelhos do Mateus.
--- Rodar uma vez no Supabase (SQL Editor). Cada aparelho continua gravando só as próprias linhas;
--- a leitura passa a ser de todos os aparelhos logados (login anônimo do app).
-alter table jv_feedback add column if not exists created_at timestamptz not null default now();
-
-drop policy if exists "compartilhado: ler conhecimento" on jv_knowledge;
-create policy "compartilhado: ler conhecimento" on jv_knowledge for select to authenticated using (true);
-
-drop policy if exists "compartilhado: ler placar" on jv_scores;
-create policy "compartilhado: ler placar" on jv_scores for select to authenticated using (true);
-
-drop policy if exists "compartilhado: ler avaliacoes" on jv_feedback;
-create policy "compartilhado: ler avaliacoes" on jv_feedback for select to authenticated using (true);
+-- ARQUIVO LEGADO — NÃO EXECUTE.
+--
+-- A versão anterior deste script criava políticas SELECT com USING (true) para
+-- jv_knowledge, jv_scores e jv_feedback. Como o aplicativo usa login anônimo por
+-- aparelho (role Postgres authenticated), isso permitiria que qualquer aparelho
+-- autenticado lesse registros dos demais aparelhos.
+--
+-- O banco de produção foi inspecionado em 2026-12-01 e essas políticas globais não
+-- estavam aplicadas. As políticas atuais por auth.uid() já isolavam as linhas.
+--
+-- Use docs/supabase/rls-hardening.sql para aplicar a barreira RESTRICTIVE por
+-- proprietário e revogar TRUNCATE/privilégios desnecessários.
+-- Use docs/supabase/verify-rls-hardening.sql para verificar depois.
+--
+-- O compartilhamento entre aparelhos só deve voltar com uma identidade/grupo
+-- autenticado e emitido pelo servidor; nunca com USING (true) em sessões anônimas.
