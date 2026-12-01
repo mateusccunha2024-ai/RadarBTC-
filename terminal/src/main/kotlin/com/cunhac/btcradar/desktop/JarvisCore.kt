@@ -714,8 +714,10 @@ object Jarvis {
             facts += webFacts.filter { n -> facts.none { it.text == n.text } }
         }
         var card: TradeCard? = null
-        val ai = JarvisLocalTeacher.available()
-        if (ai) {
+        // Android usa o motor nativo llama.cpp; desktop usa o Ollama local quando instalado.
+        val ai = if (Platform.isMobile) ensureBrain() else JarvisLocalTeacher.available()
+        // O planejador de ferramentas atual usa a API de chat do Ollama e, portanto, só roda no desktop.
+        if (ai && !Platform.isMobile) {
             val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\n" + JarvisTools.HELP + "\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
@@ -765,6 +767,18 @@ FACTS:
 """ + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
         val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
+        if (Platform.isMobile) {
+            // Qwen2.5-Instruct usa o formato im_start/im_end. A inferência ocorre no processo :jarvis.
+            val prompt = buildString {
+                append("<|im_start|>system\n").append(sys).append("<|im_end|>\n")
+                history.forEach { (role, content) ->
+                    append("<|im_start|>").append(role).append('\n')
+                    append(content).append("<|im_end|>\n")
+                }
+                append("<|im_start|>assistant\n")
+            }
+            return JarvisNative.complete(prompt, 260, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
+        }
         return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 260, if (strict) 0.1f else 0.25f).trim()
     }
 
