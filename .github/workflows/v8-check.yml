@@ -1,6 +1,8 @@
 name: Verificar V8
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [v8]
   workflow_dispatch:
@@ -11,7 +13,7 @@ permissions:
 jobs:
   check:
     permissions:
-      contents: write
+      contents: read
     timeout-minutes: 40
     runs-on: ubuntu-latest
     steps:
@@ -57,10 +59,14 @@ jobs:
           sudo apt-get install -y -qq fonts-noto-cjk > /dev/null 2>&1 || true
           set -o pipefail
           gradle :desktop:test --tests '*ScreenshotTest*' --rerun-tasks --no-daemon -q 2>&1 | tail -n 20
-          cd desktop/build/screens
-          git init -q && git checkout -q -b screens
-          git add . && git -c user.name=ci -c user.email=ci@local commit -qm "capturas ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
+      - name: Guardar capturas como artefato (sem escrita no repositório)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact v4
+        with:
+          name: v8-screenshots
+          path: desktop/build/screens/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Relatório
         if: always()
@@ -138,7 +144,7 @@ jobs:
   # Jarvis num emulador Android: abrir o painel e usar a IA, a voz e o microfone de verdade.
   android-smoke:
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -166,17 +172,19 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash .github/scripts/android-smoke.sh
-      - name: Guardar o resultado (ramo android-smoke)
+      - name: Guardar logs e capturas do Android como artefato
         if: always()
-        run: |
-          mkdir -p smoke && cd smoke
-          git init -q && git checkout -q -b android-smoke
-          git add . && git -c user.name=ci -c user.email=ci@local commit -qm "android ${{ github.run_number }}" || exit 0
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-smoke
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact v4
+        with:
+          name: v8-android-smoke
+          path: smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+
 
   report-failure:
     needs: [check, compat, windows-ia, android-smoke]
-    if: failure()
+    if: failure() && github.event_name != 'pull_request'
     permissions:
       actions: read
       issues: write
