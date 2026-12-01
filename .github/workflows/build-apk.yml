@@ -86,7 +86,7 @@ jobs:
           make_latest: true
 
   report-failure:
-    needs: build
+    needs: [build, publish-release]
     if: failure() && github.event_name != 'pull_request'
     permissions:
       actions: read
