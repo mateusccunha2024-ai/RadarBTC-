@@ -25,7 +25,7 @@ data class OrderBookSnapshot(
     val asks: List<BookLevel>,
 )
 
-data class Candle(val timeMs: Long, val open: Double, val high: Double, val low: Double, val close: Double)
+data class Candle(val timeMs: Long, val open: Double, val high: Double, val low: Double, val close: Double, val volumeBtc: Double = 0.0)
 
 data class OiPoint(val timeMs: Long, val oiUsd: Double)
 

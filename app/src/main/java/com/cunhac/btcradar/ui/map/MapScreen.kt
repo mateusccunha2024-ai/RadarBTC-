@@ -120,8 +120,10 @@ fun MapScreen(vm: MapViewModel = viewModel()) {
                     StopLossZones.SweepKind.BUY_SIDE_SWEEP -> "Possível sweep BUY-SIDE"
                     StopLossZones.SweepKind.SELL_SIDE_SWEEP -> "Possível sweep SELL-SIDE"
                     StopLossZones.SweepKind.BREAKOUT_UNCONFIRMED -> "Rompimento sem confirmação"
+                    StopLossZones.SweepKind.BREAKOUT_CONFIRMED -> "Rompimento com volume confirmado"
                 }
-                Text("$label · ${fmtPrice(e.price)} · fluxo não confirmado", color = C.Muted, fontSize = 10.sp)
+                    val confirmation = if (e.confirmedByVolume) "volume x" + "%.1f".format(e.volumeRatio) + " · fluxo não confirmado" else "volume/fluxo sem confirmação"
+                    Text(label + " · " + fmtPrice(e.price) + " · " + confirmation, color = C.Muted, fontSize = 10.sp)
             }
         }
 

@@ -630,6 +630,7 @@ private fun IntelligenceSection() {
             KV("Conhecimentos guardados", "${JarvisMemory.size} (${JarvisMemory.confirmed} " + L("confirmados") + ")")
             KV("Última pesquisa", if (JarvisResearch.lastMs == 0L) "—" else java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(JarvisResearch.lastMs)) + " · +" + JarvisResearch.lastAdded)
             Toggle("Pesquisar na internet todo dia (só no Wi-Fi)", JarvisResearch.enabled) { JarvisResearch.useEnabled(it) }
+            Chips("Validade do cache", listOf("2 min", "5 min", "15 min"), JarvisResearch.cacheIndex) { JarvisResearch.useCacheIndex(it) }
             OutlineButton(if (JarvisResearch.running) "Pesquisando…" else "Pesquisar agora", enabled = !JarvisResearch.running) { scope.launch { safely { JarvisResearch.run(force = true) } } }
             Footnote("Busca manchetes recentes (Google News) sobre o BTC, sua lista, as perguntas que ele não soube e as habilidades ligadas. Guarda com fonte e data; algo só conta como confirmado com 2 fontes. Nada do que vem da internet vira instrução para o Jarvis.")
 
@@ -637,6 +638,13 @@ private fun IntelligenceSection() {
             T("Professor local (Ollama)", Q.Accent, 12, bold = true, modifier = Modifier.padding(top = 6.dp))
             KV("Situação", JarvisLocalTeacher.label())
             KV("Modelo", JarvisLocalTeacher.model)
+            KV("Ollama / API local", if (JarvisLocalTeacher.ollamaOnline) "online" else "indisponível / não verificado")
+            KV("Modelo instalado / carregado", (if (JarvisLocalTeacher.modelAvailable) "sim" else "não") + " / " + (if (JarvisLocalTeacher.modelLoaded) "sim" else "não"))
+            JarvisLocalTeacher.lastMetrics?.let { m ->
+                KV("Última geração", num(m.totalMs / 1000.0, 1) + " s · " + num(m.tokensPerSecond, 2) + " tokens/s")
+                KV("Tokens entrada / saída", m.promptTokens.toString() + " / " + m.outputTokens.toString())
+                KV("Tempo de carga", m.loadMs.toString() + " ms")
+            }
             if (JarvisLocalTeacher.lastMs > 0) KV("Última revisão", java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(JarvisLocalTeacher.lastMs)) + " · +" + JarvisLocalTeacher.lastAdded + " buscas")
             Toggle("Usar somente para treinar pesquisas", JarvisLocalTeacher.enabled) { JarvisLocalTeacher.useEnabled(it) }
             OutlineButton(if (JarvisLocalTeacher.state == JarvisLocalTeacher.State.WORKING) "Revisando…" else "Revisar pesquisas agora",

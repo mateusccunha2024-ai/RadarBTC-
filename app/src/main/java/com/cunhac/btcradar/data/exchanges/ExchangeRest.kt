@@ -38,7 +38,7 @@ object Binance {
     /** Velas; interval ex.: "15m". Máx. 1500. */
     suspend fun klines(interval: String, limit: Int): List<Candle> =
         Net.getJson("$BASE/fapi/v1/klines?symbol=BTCUSDT&interval=$interval&limit=$limit").jsonArray.map {
-            Candle(it.lngAt(0), it.dblAt(1), it.dblAt(2), it.dblAt(3), it.dblAt(4))
+            Candle(it.lngAt(0), it.dblAt(1), it.dblAt(2), it.dblAt(3), it.dblAt(4), it.dblAt(5))
         }
 
     /** Histórico de open interest (Binance guarda só os últimos 30 dias, máx. 500 pontos). */

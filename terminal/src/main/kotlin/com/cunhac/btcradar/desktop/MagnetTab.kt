@@ -114,8 +114,10 @@ fun MagnetTab(m: MapModel) {
                             StopLossZones.SweepKind.BUY_SIDE_SWEEP -> "Possível sweep BUY-SIDE"
                             StopLossZones.SweepKind.SELL_SIDE_SWEEP -> "Possível sweep SELL-SIDE"
                             StopLossZones.SweepKind.BREAKOUT_UNCONFIRMED -> "Rompimento sem confirmação"
+                            StopLossZones.SweepKind.BREAKOUT_CONFIRMED -> "Rompimento com volume confirmado"
                         }
-                        T("$label · ${px(event.price)} · fluxo não confirmado", Q.Muted, 10, wrap = true)
+                            val confirmation = if (event.confirmedByVolume) "volume x" + "%.1f".format(event.volumeRatio) + " · fluxo não confirmado" else "volume/fluxo sem confirmação"
+                            T(label + " · " + px(event.price) + " · " + confirmation, Q.Muted, 10, wrap = true)
                     }
                 }
             }

@@ -3,40 +3,39 @@
 ## Implemented
 
 ### Ollama / J.A.R.V.I.S.
-- Ollama remains the only local LLM backend (qwen3:4b); no paid token API or DeepSeek dependency was added.
-- Final answers keep JSON mode and Qwen's think mode disabled.
-- Chat requests use keep_alive=30m, so Ollama retains Qwen after the request. The local API process is checked before attempting to start another ollama serve process.
-- Reduced final-answer token budget from 260 to 160, fact selection from 56 to 28, fact snippets from 600 to 360 characters, and conversational history from four to two messages.
-- The existing asynchronous answer path and intent-based research routing remain in place.
-- Liquidity-specific questions receive the latest shared Stop Loss snapshot from the desktop map, including estimated zones and explicitly unconfirmed sweep events. Snapshots older than 90 seconds are rejected as stale.
+- Ollama remains the only local LLM backend (qwen3:4b); no paid token API or DeepSeek dependency.
+- Chat requests use JSON mode for structured final answers, keep Qwen's think mode disabled, and set keep_alive=30m.
+- Checks the local Ollama API before launching a server, avoiding duplicate ollama serve processes.
+- Reduces final-answer token budget from 260 to 160, fact selection from 56 to 28, fact snippets from 600 to 360 characters, and conversational history from four to two messages.
+- Keeps answer generation asynchronous and uses intent-based research routing.
+- Adds J.A.R.V.I.S. indicators for Ollama/model status, inference duration, research status and memory status.
+- Liquidity questions receive the latest shared Stop Loss snapshot from the desktop map. Snapshots older than 90 seconds are rejected as stale.
 
 ### Stop Loss Liquidity Map
 - Implemented in both Windows desktop and Android map modules.
-- Estimator uses Binance 15m/1h/4h candles, local swing pivots, daily highs/lows, and proximity of public Binance/Bybit/OKX order-book levels.
-- Added BUY-SIDE and SELL-SIDE zones, confidence levels, evidence counts, normalized intensity, distance to spot, and markers directly in the price ladder.
-- Added controls for visibility, BUY-SIDE/SELL-SIDE, sensitivity, confidence, analysis interval, price range, and sweep events.
-- Added a candle-only sweep candidate detector. Events remain explicitly unconfirmed by aggressor flow.
+- Estimates BUY-SIDE and SELL-SIDE zones using Binance 15m/1h/4h candles, swing pivots, equal highs/lows, daily highs/lows and proximity of public Binance/Bybit/OKX order-book levels.
+- Adds markers directly to the price ladder and controls for interval, price range, sensitivity, confidence, side visibility and sweep events.
+- Binance kline base-asset volume is retained as volumeBtc. The sweep detector compares the latest candle with up to 20 previous candles and flags volume participation at 1.5x or greater when enough history exists.
+- Volume-confirmed breakouts are distinguished from possible sweeps. A volume spike confirms participation only; it does not establish aggressor direction or prove a reversal.
 
 ## Data integrity / limitations
 - Public exchange feeds do not expose individual Stop Loss orders. Every zone is an estimate, never a confirmed stop order.
-- The current candle model does not carry executed volume, and the new detector does not yet join aggressor-flow data to each sweep. It never marks a sweep as flow-confirmed.
 - No BTC quantity is assigned to estimated stops.
-- The map reuses existing Binance, Bybit and OKX book connections. Hyperliquid is not wired into this map module yet; no synthetic Hyperliquid data is shown.
-- Confirmed liquidations, order-book liquidity and estimated Stop Loss zones remain separate concepts.
+- The current sweep detector uses candle structure and relative volume. It does not yet confirm events using aggressor trade flow; confirmedByFlow remains false.
+- The map reuses Binance, Bybit and OKX data. Hyperliquid is not wired into this map module yet; no synthetic Hyperliquid data is shown.
+- Confirmed liquidations, observable order-book liquidity and estimated Stop Loss zones remain separate categories.
 
 ## Ollama measurement (indicative, not a controlled A/B test)
 - Ollama: 0.40.19; qwen3:4b Q4_K_M, approximately 3.0 GB.
-- One earlier short JSON test took 58.7 s.
+- An earlier short JSON test took 58.7 s.
 - A later short JSON test with keep-alive took 42.92 s, with 0.01 s reported model-load time, 61 prompt tokens, 24 output tokens and approximately 2.36 generated tokens/s.
 - Prompts and token counts were not identical, so these wall-clock measurements are not a valid apples-to-apples speedup claim.
-- The model remained visible in /api/ps after the keep-alive request, with a future expiry. Inference throughput remains the main bottleneck on this hardware; keep-alive avoids repeated unload/reload cost but does not increase tokens per second by itself.
+- The model remained visible in /api/ps after the keep-alive request with a future expiry. Inference throughput remains the main bottleneck on this hardware; keep-alive avoids unload/reload costs but does not increase tokens per second by itself.
 
 ## Validation
-- Desktop tests: 105 total, 0 failures, 2 skipped.
-- Android unit tests: 6 total, 0 failures, 0 skipped.
-- Android compile and debug APK: successful.
-- Windows desktop runtime image and MSI packaging: successful.
-- Windows MSI: desktop/build/compose/binaries/main/msi/StomperBTC-1.0.0.msi (123.8 MB).
-- Android debug APK: app/build/outputs/apk/debug/app-debug.apk (196 MB).
-- The MSI icon source was the existing Android launcher foreground image; a 256px ICO was generated at desktop/src/main/resources/StomperBTC.ico.
-- These are validation builds, not a production release. No stable release was replaced.
+- Desktop tests: 108 total, 0 failures, 2 skipped.
+- Android unit tests: 8 total, 0 failures, 0 skipped.
+- Android debug APK compiled successfully (app/build/outputs/apk/debug/app-debug.apk, approximately 194.9 MiB).
+- Windows desktop distributable and MSI compiled successfully (desktop/build/compose/binaries/main/msi/StomperBTC-1.0.0.msi, approximately 123.7 MiB).
+- The MSI icon uses the existing Android launcher foreground artwork; a 128px ICO is included at desktop/src/main/resources/StomperBTC.ico.
+- These are validation builds, not a production release. The stable release was not replaced.

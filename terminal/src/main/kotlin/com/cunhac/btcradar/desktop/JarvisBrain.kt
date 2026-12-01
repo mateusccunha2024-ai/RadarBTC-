@@ -423,6 +423,20 @@ object JarvisResearch {
     var running by mutableStateOf(false); private set
     var lastMs by mutableStateOf(SettingsStore.s("jv.res.last", "0").toLongOrNull() ?: 0L); private set
     var lastAdded by mutableIntStateOf(0); private set
+    var cacheIndex by mutableIntStateOf(SettingsStore.i("jv.res.cache", 1).coerceIn(0, 2)); private set
+    private data class CachedSearch(val storedAt: Long, val facts: List<Fact>)
+    private val searchCache = LinkedHashMap<String, CachedSearch>()
+    private val searchCacheLock = Any()
+    private val cacheTtlMs get() = listOf(2L, 5L, 15L)[cacheIndex] * 60_000L
+    fun useCacheIndex(i: Int) {
+        cacheIndex = i.coerceIn(0, 2)
+        SettingsStore.put("jv.res.cache", cacheIndex)
+    }
+    private fun requiresFreshSearch(q: String): Boolean {
+        val f = " " + JarvisText.fold(q) + " "
+        return listOf(" agora ", " hoje ", " neste momento ", " ultima noticia", " ultimas noticias",
+            " mais recente", " atualizado", " atualizada", " latest ", " right now ", " today ", " current ", " breaking ").any { it in f }
+    }
 
     fun useEnabled(v: Boolean) { enabled = v; SettingsStore.put("jv.res.on", v) }
 
@@ -442,6 +456,12 @@ object JarvisResearch {
     suspend fun searchNow(question: String): List<Fact> = withContext(Dispatchers.IO) {
         val query = question.trim().take(180)
         if (query.length < 3) return@withContext emptyList()
+        val key = JarvisText.fold(query).replace(Regex("\\s+"), " ").trim()
+        val now = System.currentTimeMillis()
+        if (!requiresFreshSearch(query)) {
+            val cached = synchronized(searchCacheLock) { searchCache[key] }
+            if (cached != null && now - cached.storedAt <= cacheTtlMs) return@withContext cached.facts
+        }
         val news = runCatching { MacroSources.parseRss(Net.getText(MacroSources.gnewsUrl(query)), "Google News", "Google News") }
             .getOrDefault(emptyList()).filter { System.currentTimeMillis() - it.timeMs < 604800000L }.take(8)
         val facts = news.map { n ->
@@ -451,6 +471,10 @@ object JarvisResearch {
                 n.source.ifBlank { "Google News" })
         }
         if (facts.isNotEmpty()) JarvisMemory.save()
+        synchronized(searchCacheLock) {
+            searchCache[key] = CachedSearch(System.currentTimeMillis(), facts)
+            while (searchCache.size > 64) searchCache.remove(searchCache.keys.first())
+        }
         facts
     }
     suspend fun run(force: Boolean = false, withSummaries: Boolean = true): Int = withContext(Dispatchers.IO) {
@@ -664,6 +688,13 @@ plano <ATIVO> [stop%] [alvoR]   (ex.: plano TSLA 1 3)
 tela <comando>   (muda o app; ex.: tela abre o livro da binance · tela vai para etfs · tela tema claro)"""
 
     private val NAMES = setOf("dados", "memoria", "comparar", "noticias", "plano", "tela")
+
+    /** Planejamento de ferramentas só é necessário para operações compostas como comparar ativos. */
+    fun shouldPlan(question: String): Boolean {
+        val q = " " + JarvisText.fold(question) + " "
+        return listOf(" comparar ", " compare ", " comparacao ", " versus ", " vs ",
+            " diferenca entre ", " correlacao entre ").any { it in q }
+    }
 
     /** Lê as linhas "ferramenta argumentos" que a IA escreveu (no máximo 3; ignora o resto). */
     fun parse(text: String): List<Call> = text.lines().mapNotNull { l ->

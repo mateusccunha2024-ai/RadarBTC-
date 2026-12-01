@@ -219,8 +219,10 @@ object JarvisFacts {
                             com.cunhac.btcradar.domain.StopLossZones.SweepKind.BUY_SIDE_SWEEP -> "possível varredura BUY-SIDE"
                             com.cunhac.btcradar.domain.StopLossZones.SweepKind.SELL_SIDE_SWEEP -> "possível varredura SELL-SIDE"
                             com.cunhac.btcradar.domain.StopLossZones.SweepKind.BREAKOUT_UNCONFIRMED -> "rompimento sem confirmação"
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.BREAKOUT_CONFIRMED -> "rompimento com volume relativo confirmado"
                         }
-                        out += Fact("Evento de liquidez: $label em ${px(e.price)}. Fluxo agressor não confirmou o evento.", "Detector por candles (não confirmado)")
+                            val confirmation = if (e.confirmedByVolume) "volume " + num(e.volumeRatio, 1) + "x a média; fluxo agressor ainda não confirmado" else "volume e fluxo agressor sem confirmação"
+                            out += Fact("Evento de liquidez: " + label + " em " + px(e.price) + ". " + confirmation + ". Isso não confirma reversão.", "Detector de candles e volume (fluxo não confirmado)")
                     }
                 }
             }
@@ -736,9 +738,10 @@ object Jarvis {
             facts += webFacts.filter { n -> facts.none { it.text == n.text } }
         }
         var card: TradeCard? = null
-        val ai = JarvisLocalTeacher.available()
-        if (ai) {
-            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\n" + JarvisTools.HELP + "\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
+        val needsPlanner = JarvisTools.shouldPlan(q)
+        val ai = (facts.isNotEmpty() || needsPlanner) && JarvisLocalTeacher.available()
+        if (ai && needsPlanner) {
+            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\\n" + JarvisTools.HELP + "\\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
                 facts += f.filter { n -> facts.none { it.text == n.text } }
@@ -749,11 +752,9 @@ object Jarvis {
         val ordered = JarvisChat.focus(facts, topics).let { f -> if (JarvisChat.asksConcept(q)) f.sortedBy { if (it.text.startsWith("Conceito")) 0 else 1 } else f }
         val used = ordered.take(28)
         if (ai && used.isNotEmpty()) {
-            for (strict in listOf(false, true)) {
-                val answer = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
-                if (answer.isNotBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
-                    return FactsAnswer(answer, used, "Ollama local", card)
-            }
+            val answer = runCatching { llmAnswer(q, used, strict = true) }.getOrNull()
+            if (!answer.isNullOrBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
+                return FactsAnswer(answer, used, "Ollama local", card)
         }
         val fallback = ruleAnswer(used, topics)
         return FactsAnswer(

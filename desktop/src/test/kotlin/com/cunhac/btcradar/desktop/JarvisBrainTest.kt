@@ -35,6 +35,13 @@ class JarvisBrainTest {
         assertTrue(JarvisTools.parse("I think we should look at the data").isEmpty())
     }
 
+    @Test fun plannerRunsOnlyForExplicitComparisonQuestions() {
+        assertTrue(JarvisTools.shouldPlan("Compare BTC and QQQ"))
+        assertTrue(JarvisTools.shouldPlan("Qual a diferença entre BTC e ouro?"))
+        assertTrue(!JarvisTools.shouldPlan("Como está o BTC agora?"))
+        assertTrue(!JarvisTools.shouldPlan("Onde estão as paredes de compra?"))
+    }
+
     @Test fun correlationOfIdenticalSeriesIsOne() {
         val d = (0 until 40).map { TraderSkill.Daily(it * 86_400_000L, 100.0 + (it % 5) * 1.3 + it * 0.2, 0.0, 0.0) }
         assertEquals(1.0, JarvisTools.correlation(d, d)!!, 1e-9)
