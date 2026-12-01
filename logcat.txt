@@ -1,0 +1,350 @@
+12-01 02:24:21.757  2893  2911 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:21.757  2893  2911 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:24.756  2893  3391 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:24.756  2893  3391 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:25.060  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:25.060  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:25.124  3565  3565 I RadarBTC: [app] Iniciando conexões (Binance, Bybit, OKX, Bitget, Hyperliquid, Coinbase; liquidações também de Gate e Deribit)
+12-01 02:24:25.905  3565  3659 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:24:25.936  3565  3656 I RadarBTC: [Binance] Trades/mark/liquidações (/market): conectado
+12-01 02:24:25.953  3565  3655 I RadarBTC: [Binance] Livro (/public depth@100ms + REST 1000): conectado
+12-01 02:24:25.954  3565  3655 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova conexão
+12-01 02:24:25.993  3565  3663 I RadarBTC: [Gate] Liquidações (futures.public_liquidates): conectado
+12-01 02:24:26.014  3565  3669 I RadarBTC: [Coinbase] Trades (market_trades): conectado
+12-01 02:24:26.038  3565  3667 I RadarBTC: [Hyperliquid] Livro 20 níveis + trades + OI/funding/mark: conectado
+12-01 02:24:26.044  3565  3661 I RadarBTC: [OKX] Livro 400 + trades + OI + funding + mark + liquidações: conectado
+12-01 02:24:26.143  3565  3668 I RadarBTC: [Coinbase] Livro level2 (spot BTC-USD): conectado
+12-01 02:24:26.170  3565  3666 I RadarBTC: [Deribit] Trades com marca de liquidação: conectado
+12-01 02:24:26.174  3565  3660 I RadarBTC: [Bybit] Livro completo (até 10.000 níveis) + RPI + trades + tickers + liquidações: conectado
+12-01 02:24:26.177  3565  3671 I RadarBTC: [Bitget] Livro 15 níveis + trades + funding/mark/OI: conectado
+12-01 02:24:26.185  3565  3664 I RadarBTC: [Bitget] Liquidações (UTA v3 liquidation): conectado
+12-01 02:24:26.391  3565  3677 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 1
+12-01 02:24:26.534  3565  3659 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:24:27.415  3565  3681 I RadarBTC: jarvis: autoajuste dia 1 — planos 0, roteamento 97%, ativos fracos 0
+12-01 02:24:28.505  3565  3658 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 2
+12-01 02:24:29.313   421   421 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-01 02:24:29.950  3565  3681 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:29.952  3565  3676 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:29.953  3565  3659 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.043  3565  3659 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.043  3565  3676 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.046  3565  3681 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.120  3565  3659 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.128  3565  3676 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.149  3565  3700 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.168  3565  3676 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.169  3565  3700 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:30.749  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:30.749  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:30.962  3565  3700 I RadarBTC: alerta SIGNAL_CHANGE: Celular: notificado
+12-01 02:24:31.054  2893  3391 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:31.054  2893  3391 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:32.926  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:32.927  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:32.995  3565  3676 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 3
+12-01 02:24:32.999  3565  3676 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.168  3565  3659 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 4
+12-01 02:24:33.195  3565  3659 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.323  3565  3659 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 5
+12-01 02:24:33.324  3565  3659 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.421  3565  3681 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 6
+12-01 02:24:33.422  3565  3681 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.493  3565  3681 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 7
+12-01 02:24:33.493  3565  3681 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.714  3565  3659 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 8
+12-01 02:24:33.763  3565  3659 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.806  3565  3659 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 9
+12-01 02:24:33.845  3565  3659 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:33.887  3565  3659 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 10
+12-01 02:24:33.888  3565  3659 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:34.048  3565  3681 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 11
+12-01 02:24:34.049  3565  3681 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:34.290  2893  2980 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:34.290  2893  2980 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:34.375  3565  3681 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 12
+12-01 02:24:34.375  3565  3681 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:34.399  3565  3681 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 13
+12-01 02:24:34.399  3565  3681 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:34.449  3565  3659 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 14
+12-01 02:24:34.496  3565  3659 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:24:34.601  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:34.601  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:35.010  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.012  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.132  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.134  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.245  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.263  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.264  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.269  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.272  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.273  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.381  3565  3660 E RadarBTC: [Bybit] inscrição recusada: error:already subscribed,topic:orderbook.1000.BTCUSDT
+12-01 02:24:35.970  3565  3676 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.010  3565  3695 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.011  3565  3698 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.026  3565  3676 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.027  3565  3684 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.029  3565  3688 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.030  3565  3681 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.038  3565  3659 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:36.535  3565  3659 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:24:37.048  2893  3863 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:37.049  2893  3863 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:37.450  3565  3684 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:24:38.104  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:38.104  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:40.916  3565  3677 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:24:44.340  3565  3700 I RadarBTC: jarvis curiosidade: 3 termos novos, aprendeu History
+12-01 02:24:47.451  3565  3688 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:24:47.958  3565  3688 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:24:49.579  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:49.579  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:49.836  2893  4818 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:49.836  2893  4818 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:55.218  5378  5378 I RadarBTC: [app] Iniciando conexões (Binance, Bybit, OKX, Bitget, Hyperliquid, Coinbase; liquidações também de Gate e Deribit)
+12-01 02:24:55.415  5378  5442 I RadarBTC: selftest: inicio (memória livre 2646 MB)
+12-01 02:24:55.798  5378  5410 I RadarBTC: [Binance] Trades/mark/liquidações (/market): conectado
+12-01 02:24:55.800  5378  5411 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:24:55.812  5378  5409 I RadarBTC: [Binance] Livro (/public depth@100ms + REST 1000): conectado
+12-01 02:24:55.813  5378  5409 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova conexão
+12-01 02:24:55.872  5378  5421 I RadarBTC: [Hyperliquid] Livro 20 níveis + trades + OI/funding/mark: conectado
+12-01 02:24:55.905  5378  5418 I RadarBTC: [Gate] Liquidações (futures.public_liquidates): conectado
+12-01 02:24:55.958  5378  5417 I RadarBTC: [OKX] Livro 400 + trades + OI + funding + mark + liquidações: conectado
+12-01 02:24:55.958  5378  5422 I RadarBTC: [Coinbase] Livro level2 (spot BTC-USD): conectado
+12-01 02:24:55.986  5378  5419 I RadarBTC: [Bitget] Liquidações (UTA v3 liquidation): conectado
+12-01 02:24:55.991  5378  5414 I RadarBTC: [Bybit] Livro completo (até 10.000 níveis) + RPI + trades + tickers + liquidações: conectado
+12-01 02:24:55.992  5378  5428 I RadarBTC: [Bitget] Livro 15 níveis + trades + funding/mark/OI: conectado
+12-01 02:24:56.011  5378  5423 I RadarBTC: [Coinbase] Trades (market_trades): conectado
+12-01 02:24:56.093  5378  5420 I RadarBTC: [Deribit] Trades com marca de liquidação: conectado
+12-01 02:24:56.168  5378  5416 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 1
+12-01 02:24:56.346  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:24:57.396  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:24:57.396  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:24:58.286  5378  5443 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 2
+12-01 02:24:58.977  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:58.989  5378  5451 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:58.990  5378  5436 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:58.990  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:58.990  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.129  5378  5446 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.131  5378  5449 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.131  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.135  5378  5451 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.136  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.137  5378  5436 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:24:59.212  5378  5436 I RadarBTC: alerta SIGNAL_CHANGE: Celular: notificado
+12-01 02:24:59.485   421   421 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-01 02:25:00.286  2893  2913 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:25:00.286  2893  2913 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:25:01.016  5378  5416 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.018  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.019  5378  5451 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.020  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.021  5378  5449 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.022  5378  5446 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.022  5378  5445 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:01.022  5378  5411 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:25:02.557  5378  5445 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 3
+12-01 02:25:02.558  5378  5445 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:25:06.351  5378  5445 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:25:06.968  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:25:10.825  5378  5412 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:25:16.970  5378  5445 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:25:17.478  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:25:25.846  5378  5436 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:25:27.479  5378  5416 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:25:27.987  5378  5416 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:25:37.991  5378  5435 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:25:38.510  5378  5416 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:25:40.855  5378  5449 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:25:48.516  5378  5435 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:25:49.025  5378  5416 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:25:55.867  5378  5445 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:25:59.026  5378  5435 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:25:59.573  5378  5435 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:26:00.130  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.145  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.146  5378  5411 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.147  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.148  5378  5446 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.149  5378  5449 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.150  5378  5451 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.153  5378  5436 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.154  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.155  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.158  5378  5445 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:00.161  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.221  5378  5416 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.244  5378  6270 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.247  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.251  5378  5416 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.252  5378  6270 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.260  5378  6270 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.265  5378  5416 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.268  5378  6270 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:26:02.885  6281  6297 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:26:02.885  6281  6297 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:26:09.574  5378  5412 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:26:10.212  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:26:10.888  5378  6271 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:26:20.247  5378  5412 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:26:20.755  5378  5416 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:26:25.903  5378  6271 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:26:30.757  5378  5443 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:26:31.264  5378  5448 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:26:40.965  5378  5443 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:26:41.266  5378  5443 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:26:41.783  5378  6270 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:26:43.210  5378  6270 I RadarBTC: selftest: download llm-0.5b: ok em 107 s
+12-01 02:26:51.784  5378  5443 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:26:52.437  5378  5443 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:26:55.981  5378  5448 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:27:00.416  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.429  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.434  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.436  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.447  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.448  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.463  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:00.468  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.671  5378  5435 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:27:02.915  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.927  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.930  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.933  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.936  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.937  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.939  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:02.942  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:27:03.178  5378  5448 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:27:10.988  5378  5448 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:27:13.179  5378  5441 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:27:13.684  5378  5448 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:27:15.499  6281  6297 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-01 02:27:15.499  6281  6297 E libc    : Access denied finding property "service.adb.tls.port"
+12-01 02:27:23.685  5378  5448 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:27:24.193  5378  5448 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:27:26.015  5378  5435 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:27:34.194  5378  5441 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:27:34.700  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:27:41.021  5378  5441 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:27:44.710  5378  5441 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:27:45.217  5378  5441 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:27:55.218  5378  5441 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:27:55.724  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:27:56.027  5378  5412 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:28:01.566  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:01.566  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:01.590  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:01.594  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:01.596  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.281  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.283  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.285  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.288  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.290  5378  5449 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.291  5378  5435 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.292  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.293  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:03.295  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:28:05.725  5378  5448 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:28:06.291  5378  5442 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:28:11.032  5378  5448 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:28:14.553  5378  5455 I RadarBTC: selftest: download voice-kokoro: ok em 91 s
+12-01 02:28:16.292  5378  6270 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:28:16.811  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:28:26.068  5378  5412 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:28:26.812  5378  5412 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:28:27.318  5378  5412 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:28:37.320  5378  5449 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:28:37.826  5378  5449 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:28:41.074  5378  5412 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:28:47.827  5378  5442 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:28:48.333  5378  5442 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:28:55.234  5378  5442 I RadarBTC: selftest: download mic-tiny: ok em 40 s
+12-01 02:28:55.236  5378  5455 I RadarBTC: selftest: prepare: cérebro=IDLE voz=true mic=true desligados=[]
+12-01 02:28:56.084  5378  5455 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:28:58.334  5378  5455 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:28:58.841  5378  5448 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:29:03.072  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:03.075  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:03.077  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:03.078  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:03.079  5378  6271 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:03.084  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.766  5378  5455 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.768  5378  5442 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.769  5378  5416 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.769  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.770  5378  5436 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.771  5378  6271 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.771  5378  5449 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.771  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:04.772  5378  5443 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:06.431  5378  5436 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:06.432  5378  5448 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:06.433  5378  5412 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:06.433  5378  6271 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:06.434  5378  5449 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:08.842  5378  5443 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:29:09.349  5378  6271 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:29:10.239  5378  6271 I RadarBTC: selftest: pergunta 'Como está o BTC agora?': 7s motor=dados do app cérebro=IDLE erro=null resposta=Preço do BTC agora: US$ 60.256,6. Variação do BTC desde que o app abriu (4 min): +0,15%. Funding Bybit: +0,0043%. Funding Hyperliquid: +0,0013%. Funding OKX: -0
+12-01 02:29:11.090  5378  5448 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:29:12.241  5378  6271 I RadarBTC: selftest: pergunta 'Plano de trade BTC': 2s motor=app cérebro=IDLE erro=null resposta=BTC rompeu a abertura de 15 minutos em 59.664,0. Mas o trade de hoje já bateu no stop (59.498,8, 00:40 UTC). O setup acabou: não há entrada agora.
+12-01 02:29:13.242  5378  6271 I RadarBTC: selftest: pergunta 'Onde estão as paredes?': 1s motor=dados do app cérebro=IDLE erro=null resposta=Parede de compra (suporte): 60.112,4 na Bybit, 132,9 BTC, a -0,22% do preço. Parede de compra (suporte): 60.100,3 na Bybit, 114,1 BTC, a -0,24% do preço. Parede
+12-01 02:29:19.350  5378  6271 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:29:19.856  5378  6271 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:29:22.249  5378  5411 I RadarBTC: selftest: depois da queda da IA 'Como está o BTC agora?': 7s motor=dados do app cérebro=IDLE erro=null resposta=Preço do BTC agora: US$ 60.240,0. Variação do BTC desde que o app abriu (4 min): +0,12%. Funding Bybit: +0,0043%. Fundin
+12-01 02:29:25.251  5378  5446 I RadarBTC: selftest: depois de Tentar de novo 'Onde estão as paredes?': 1s motor=dados do app cérebro=IDLE erro=null resposta=Parede de compra (suporte): 60.076,1 na Bybit, 117,1 BTC, a -0,26% do preço. Parede de compra (suporte): 60.100,3 na Byb
+12-01 02:29:26.096  5378  6271 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:29:27.200  5378  5446 I RadarBTC: selftest: voz carregou: true
+12-01 02:29:29.154  5378  5446 I RadarBTC: selftest: voz falou: ok
+12-01 02:29:29.836  5378  5446 I RadarBTC: selftest: microfone carregou: true
+12-01 02:29:29.837  5378  5446 I RadarBTC: selftest: fim ok (memória livre 2025 MB)
+12-01 02:29:29.857  5378  5446 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:29:30.363  5378  6271 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:29:38.060  6572  6572 I RadarBTC: [app] Iniciando conexões (Binance, Bybit, OKX, Bitget, Hyperliquid, Coinbase; liquidações também de Gate e Deribit)
+12-01 02:29:38.469  6572  6648 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:29:38.648  6572  6605 I RadarBTC: [Binance] Trades/mark/liquidações (/market): conectado
+12-01 02:29:38.653  6572  6604 I RadarBTC: [Binance] Livro (/public depth@100ms + REST 1000): conectado
+12-01 02:29:38.654  6572  6604 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova conexão
+12-01 02:29:38.657  6572  6617 I RadarBTC: [Hyperliquid] Livro 20 níveis + trades + OI/funding/mark: conectado
+12-01 02:29:38.722  6572  6614 I RadarBTC: [Gate] Liquidações (futures.public_liquidates): conectado
+12-01 02:29:38.755  6572  6615 I RadarBTC: [Bitget] Liquidações (UTA v3 liquidation): conectado
+12-01 02:29:38.762  6572  6618 I RadarBTC: [Coinbase] Livro level2 (spot BTC-USD): conectado
+12-01 02:29:38.769  6572  6612 I RadarBTC: [OKX] Livro 400 + trades + OI + funding + mark + liquidações: conectado
+12-01 02:29:38.782  6572  6620 I RadarBTC: [Bitget] Livro 15 níveis + trades + funding/mark/OI: conectado
+12-01 02:29:38.839  6572  6619 I RadarBTC: [Coinbase] Trades (market_trades): conectado
+12-01 02:29:38.847  6572  6608 I RadarBTC: [Bybit] Livro completo (até 10.000 níveis) + RPI + trades + tickers + liquidações: conectado
+12-01 02:29:38.855  6572  6616 I RadarBTC: [Deribit] Trades com marca de liquidação: conectado
+12-01 02:29:38.971  6572  6646 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 1
+12-01 02:29:39.162  6572  6606 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:29:41.085  6572  6606 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 2
+12-01 02:29:41.266  6572  6641 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:41.268  6572  6613 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:41.268  6572  6607 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:41.269  6572  6631 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:41.270  6572  6611 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:41.271  6572  6632 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:41.273  6572  6606 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.888  6572  6641 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.894  6572  6648 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.894  6572  6632 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.895  6572  6611 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.895  6572  6613 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.896  6572  6607 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.897  6572  6631 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.900  6572  6642 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.901  6572  6631 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:42.909   421   421 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-01 02:29:42.919  6572  6631 I RadarBTC: alerta SIGNAL_CHANGE: Celular: notificado
+12-01 02:29:44.495  6572  6606 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:44.496  6572  6631 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:44.497  6572  6607 I RadarBTC: alerta WALL_PULLED: Celular: notificado
+12-01 02:29:45.284  6572  6631 W RadarBTC: [Bybit] livro completo indisponível (HTTP 403 em https://api.bybit.com/v5/market/full_orderbook?category=linear&symbol=BTCUSDT); tentativa 3
+12-01 02:29:45.285  6572  6631 W RadarBTC: [Bybit] voltando ao livro de 1000 níveis
+12-01 02:29:49.164  6572  6607 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
+12-01 02:29:49.711  6572  6646 E RadarBTC: [Binance] snapshot REST indisponível: HTTP 451 em https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000
+12-01 02:29:53.475  6572  6607 W RadarBTC: [Binance] open interest REST falhou: HTTP 451 em https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT
+12-01 02:29:59.713  6572  6607 W RadarBTC: [Binance] Livro inválido, reconstruindo: nova tentativa de snapshot
