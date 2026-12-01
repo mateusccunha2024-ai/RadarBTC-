@@ -40,6 +40,8 @@ object JarvisLocalTeacher {
     private val JSON = "application/json".toMediaType()
     private val availabilityMutex = Mutex()
     private val inferenceMutex = Mutex()
+    private val interactivePending = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var researchCall: okhttp3.Call? = null
     @Volatile private var availabilityCheckedAt = 0L
     @Volatile private var availabilityValue = false
     data class Metrics(val totalMs: Long, val loadMs: Long, val promptTokens: Int, val outputTokens: Int, val tokensPerSecond: Double)
@@ -167,16 +169,23 @@ object JarvisLocalTeacher {
             val request = Request.Builder().url("http://127.0.0.1:11434/api/chat")
                 .post(payload.toRequestBody(JSON)).build()
             val startedNs = System.nanoTime()
-            val raw = inferenceMutex.withLock {
-                try {
-                    ollamaClient.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP " + response.code)
-                        response.body?.string() ?: throw java.io.IOException("Ollama returned an empty response")
+            // A conversa tem prioridade: interrompe a curadoria em andamento antes de ocupar o lock.
+            interactivePending.incrementAndGet()
+            researchCall?.cancel()
+            val raw = try {
+                inferenceMutex.withLock {
+                    try {
+                        ollamaClient.newCall(request).execute().use { response ->
+                            if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP " + response.code)
+                            response.body?.string() ?: throw java.io.IOException("Ollama returned an empty response")
+                        }
+                    } catch (e: Exception) {
+                        availabilityCheckedAt = 0L
+                        throw e
                     }
-                } catch (e: Exception) {
-                    availabilityCheckedAt = 0L
-                    throw e
                 }
+            } finally {
+                interactivePending.decrementAndGet()
             }
             val response = Net.parse(raw).jsonObject
             val message = response["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.trim()
@@ -218,6 +227,7 @@ object JarvisLocalTeacher {
 
         state = State.WORKING
         lastError = null
+        var plannedCall: okhttp3.Call? = null
         try {
             val systemPrompt = """
                 Você é o módulo local de curadoria de pesquisas do J.A.R.V.I.S. do RadarBTC.
@@ -256,10 +266,23 @@ object JarvisLocalTeacher {
             val request = Request.Builder().url(ENDPOINT)
                 .post(payload.toRequestBody(JSON))
                 .build()
-            val raw = ollamaClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP ${response.code}")
-                response.body?.string() ?: throw java.io.IOException("Ollama retornou resposta vazia")
+            val raw = inferenceMutex.withLock {
+                // Se uma conversa chegou enquanto a curadoria aguardava o lock, ela vence a fila.
+                if (interactivePending.get() > 0) null else {
+                    val call = ollamaClient.newCall(request)
+                    plannedCall = call
+                    researchCall = call
+                    try {
+                        call.execute().use { response ->
+                            if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP ${response.code}")
+                            response.body?.string() ?: throw java.io.IOException("Ollama retornou resposta vazia")
+                        }
+                    } finally {
+                        if (researchCall === call) researchCall = null
+                    }
+                }
             }
+            if (raw == null) { state = State.IDLE; return@withContext 0 }
             val answer = Net.parse(raw).jsonObject["message"]?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
             val queries = parseSuggestions(answer)
             queries.forEach { JarvisResearch.enqueue(it) }
@@ -271,6 +294,11 @@ object JarvisLocalTeacher {
             FileLog.info("jarvis professor local: revisão concluída; ${queries.size} buscas aprovadas")
             queries.size
         } catch (e: Exception) {
+            if (plannedCall?.isCanceled() == true || interactivePending.get() > 0) {
+                state = State.IDLE
+                lastError = null
+                return@withContext 0
+            }
             state = if ((e.message ?: "").contains("Connect", ignoreCase = true)) State.UNAVAILABLE else State.ERROR
             lastError = (e.message ?: e.javaClass.simpleName).take(140)
             FileLog.info("jarvis professor local: erro na revisão: ${lastError}")
