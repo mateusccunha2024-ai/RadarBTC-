@@ -181,7 +181,7 @@ jobs:
           make_latest: false
 
   report-failure:
-    needs: [compat, build]
+    needs: [compat, build, publish-release]
     if: failure() && github.event_name != 'pull_request'
     permissions:
       actions: read
