@@ -104,7 +104,7 @@ fun MagnetTab(m: MapModel) {
                             T(if (buySide) "▲" else "▼", if (buySide) Q.Sell else Q.Buy, 13, modifier = Modifier.width(18.dp))
                             Column(Modifier.weight(1f)) {
                                 T("${px(z.low)}–${px(z.high)}", Q.Text, 13, bold = true, monoFont = true)
-                                T("${z.confidence.name} · ${z.evidenceCount} evidências · ${(z.intensity * 100).toInt()}% intensidade", Q.Muted, 10)
+                                T("${z.confidence.name} · ${z.evidenceCount} evidências · ${(z.intensity * 100).toInt()}% intensidade · ${pct(z.distancePct, 2)} do preço", Q.Muted, 10)
                             }
                             T(pct(z.distancePct, 2), if (buySide) Q.Sell else Q.Buy, 11, monoFont = true)
                         }
@@ -140,6 +140,12 @@ fun MagnetTab(m: MapModel) {
                     Chips("Confiança", listOf("Todas", "Média+", "Alta"), s.confidenceIndex) { m.setConfidence(it) }
                     Chips("Sweeps", listOf("ON", "OFF"), if (s.showSweeps) 0 else 1) { m.setSweepsVisible(it == 0) }
                     T("BUY-SIDE acima: vermelho · SELL-SIDE abaixo: verde · stops estimados, não ordens confirmadas", Q.Muted, 10, wrap = true)
+                    LegendSwatch(Q.HeatHigh, "Liq. estimadas (OI)")
+                    LegendSwatch(Q.Sell, "BUY-SIDE estimado")
+                    LegendSwatch(Q.Buy, "SELL-SIDE estimado")
+                    LegendSwatch(Q.Sell.copy(alpha = 0.35f), "Ask visível")
+                    LegendSwatch(Q.Buy.copy(alpha = 0.35f), "Bid visível")
+                    T("Liquidações reais confirmadas: aba Radar. Fundo dos stops = intensidade estimada.", Q.Muted, 10, wrap = true)
                     T("menos", Q.Muted, 11)
                     Row { (0..5).forEach { Box(Modifier.width(18.dp).height(10.dp).background(heat(it / 5f))) } }
                     T("mais BTC estimado", Q.Muted, 11)
@@ -161,6 +167,15 @@ fun MagnetTab(m: MapModel) {
 }
 
 @Composable
+private fun LegendSwatch(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(9.dp).height(9.dp).background(color))
+        Spacer(Modifier.width(5.dp))
+        T(label, Q.Muted, 10)
+    }
+}
+
+@Composable
 private fun MagnetLadder(bins: List<PriceBin>, price: Double, zones: List<StopLossZones.Zone>) {
     val maxLiq = (bins.maxOfOrNull { it.liqUsd } ?: 0.0).coerceAtLeast(1.0)
     val maxBook = (bins.maxOfOrNull { it.bookUsd } ?: 0.0).coerceAtLeast(1.0)
@@ -172,7 +187,11 @@ private fun MagnetLadder(bins: List<PriceBin>, price: Double, zones: List<StopLo
             val now = b.contains(price)
             val stopZone = zones.firstOrNull { b.mid >= it.low && b.mid <= it.high }
             val f = (b.liqUsd / maxLiq).toFloat()
-            Row(Modifier.fillMaxWidth().height(20.dp).background(if (now) Q.Panel2 else Q.Panel), verticalAlignment = Alignment.CenterVertically) {
+            val rowBackground = stopZone?.let { zone ->
+                val color = if (zone.side == StopLossZones.Side.BUY_SIDE) Q.Sell else Q.Buy
+                color.copy(alpha = 0.08f + 0.22f * zone.intensity.toFloat().coerceIn(0f, 1f))
+            } ?: if (now) Q.Panel2 else Q.Panel
+            Row(Modifier.fillMaxWidth().height(20.dp).background(rowBackground), verticalAlignment = Alignment.CenterVertically) {
                 T(if (stopZone == null) "" else "●", if (stopZone?.side == StopLossZones.Side.BUY_SIDE) Q.Sell else Q.Buy, 10, modifier = Modifier.width(20.dp.f))
                 T((if (now) "▶ " else "") + px(b.low), if (now) Q.Accent else Q.Muted, 11, monoFont = true, modifier = Modifier.width(96.dp.f))
                 Box(Modifier.weight(1.4f).fillMaxHeight().padding(vertical = 2.dp)) {
