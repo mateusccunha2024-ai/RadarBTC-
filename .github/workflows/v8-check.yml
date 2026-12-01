@@ -12,7 +12,6 @@ jobs:
   check:
     permissions:
       contents: write
-      issues: write
     timeout-minutes: 40
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +44,9 @@ jobs:
         if: success()
         continue-on-error: true
         env: { LIVE: "1" }
-        run: gradle :desktop:test --tests '*LiveSmokeTest*' --rerun-tasks --no-daemon -q 2>&1 | tail -n 5
+        run: |
+          set -o pipefail
+          gradle :desktop:test --tests '*LiveSmokeTest*' --rerun-tasks --no-daemon -q 2>&1 | tail -n 5
 
       - name: Capturas de tela (dados reais)
         if: success()
@@ -54,6 +55,7 @@ jobs:
         run: |
           # Fontes de chinês, japonês e coreano para as capturas dos idiomas asiáticos (Windows e Android já têm).
           sudo apt-get install -y -qq fonts-noto-cjk > /dev/null 2>&1 || true
+          set -o pipefail
           gradle :desktop:test --tests '*ScreenshotTest*' --rerun-tasks --no-daemon -q 2>&1 | tail -n 20
           cd desktop/build/screens
           git init -q && git checkout -q -b screens
@@ -80,7 +82,7 @@ jobs:
             echo
             cat desktop/build/live-report.md 2>/dev/null || echo "(teste ao vivo não gerou relatório)"
           } > report.md
-          gh issue create --title "Verificação V8 #${{ github.run_number }}" --body-file report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
 
   # Jarvis no Windows de verdade: o RadarBTC.exe abre a IA num processo separado, ela responde, cai e o app continua.
   compat:
@@ -171,3 +173,27 @@ jobs:
           git init -q && git checkout -q -b android-smoke
           git add . && git -c user.name=ci -c user.email=ci@local commit -qm "android ${{ github.run_number }}" || exit 0
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-smoke
+
+  report-failure:
+    needs: [check, compat, windows-ia, android-smoke]
+    if: failure()
+    permissions:
+      actions: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abrir issue com os logs das verificações
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed > failed.log || true
+          {
+            echo "Verificação V8 #${{ github.run_number }} falhou no commit ${{ github.sha }}."
+            echo "Execução: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo '---'
+            grep -E "^e: |error:|FAILED|What went wrong|TEMPO ESGOTADO|FALHA" -A3 failed.log | head -n 150 || true
+            tail -n 80 failed.log || true
+            echo '---'
+          } > report.md
+          gh issue create --title "Verificação V8 com falha #${{ github.run_number }}" --body-file report.md
