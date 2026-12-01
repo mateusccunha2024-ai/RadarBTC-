@@ -43,11 +43,11 @@
 
 ## Auditoria de integração — 2026-11-30
 
-- O mapa do terminal (Android e Windows) consome os livros Binance, Bybit, OKX e Hyperliquid do `Hub` central. Candles, histórico de open interest e estatísticas resumidas continuam sendo consultados por REST; o mapa não abre uma segunda consulta REST de Order Book.
+- O mapa do terminal (Android e Windows) consome os livros USDT de Binance, Bybit e OKX do `Hub` central. Hyperliquid permanece no Hub/fluxo, mas seu livro BTC-USD não é agregado à escada USDT até haver conversão USD/USDT explícita e timestampada. Candles, histórico de open interest e estatísticas resumidas continuam sendo consultados por REST; o mapa não abre uma segunda consulta REST de Order Book.
 - Um snapshot de livro só entra na estimativa quando o feed reporta `LIVE`, o livro está válido e o timestamp tem até 15 segundos. Ausência ou atraso de fonte reduz a evidência em vez de preencher com dados artificiais.
 - O J.A.R.V.I.S. serializa as inferências do Ollama. A chegada de uma pergunta interativa cancela a chamada da curadoria em segundo plano; a curadoria também verifica a fila antes de iniciar.
 - A escala de fundo das zonas é uma representação visual da intensidade heurística. Confiança e intensidade não são probabilidades calibradas nem quantidade de ordens Stop.
-- Hyperliquid entra somente como evidência de livro quando o canal estiver vivo. Não é atribuída liquidação confirmada a essa fonte.
+- Hyperliquid permanece como feed público do Hub e do fluxo agressor, mas o livro BTC-USD é excluído da agregação Stop Loss USDT enquanto não houver uma conversão USD/USDT explícita e timestampada. Não é atribuída liquidação confirmada a essa fonte.
 - A confirmação do detector de Sweep continua limitada a candle + volume relativo (>= 1,5x a média disponível). Fluxo agressor não é usado como confirmação nesta versão; volume elevado indica participação, não direção nem reversão.
 
 ## Validações ainda necessárias
