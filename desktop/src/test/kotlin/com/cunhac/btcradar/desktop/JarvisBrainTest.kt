@@ -81,6 +81,12 @@ class JarvisBrainTest {
         assertTrue(JarvisResearch.requiresFreshSearch(currentQuestion))
         assertTrue(JarvisIntentRouter.shouldSearchWeb(currentQuestion, topics, factsEmpty = true))
         assertTrue(JarvisIntentRouter.isMarketIntent("How is the Bitcoin market reacting?", emptySet()))
+        assertTrue(JarvisIntentRouter.shouldSearchWeb("Analyze BTC market structure", emptySet(), factsEmpty = true))
+
+        val stopsQuestion = "Where is the largest likely concentration of stops?"
+        val stopTopics = JarvisFacts.topics(stopsQuestion)
+        assertTrue(Topic.LIQ in stopTopics)
+        assertTrue(JarvisIntentRouter.isMarketIntent(stopsQuestion, stopTopics))
     }
 
 
