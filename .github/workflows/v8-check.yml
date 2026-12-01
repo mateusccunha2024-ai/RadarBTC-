@@ -114,6 +114,12 @@ jobs:
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: bash .github/scripts/fetch-llama-compat.sh
+      - name: Gerar ícone oficial do StomperBTC
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate_windows_icon.py
+
       - name: Gerar o app (como no instalador)
         shell: bash
         run: gradle :desktop:createDistributable --no-daemon -q
