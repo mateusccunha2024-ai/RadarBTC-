@@ -24,7 +24,7 @@ object RadarCore {
         hub.history = db
         hub.logSink = { FileLog.write(it) }
         hub.start()
-        AppContext(hub, db, MapModel(scope)).also { it.alerts.start(); it.macro.start(); runCatching { JarvisLearner.resumeIfOn() }; runCatching { com.cunhac.btcradar.RadarWidget.startLive(Platform.app, it) } }
+        AppContext(hub, db, MapModel(scope, hub)).also { it.alerts.start(); it.macro.start(); runCatching { JarvisLearner.resumeIfOn() }; runCatching { com.cunhac.btcradar.RadarWidget.startLive(Platform.app, it) } }
     }
     fun ensureStarted() { ctx }
 }
