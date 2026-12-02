@@ -89,6 +89,32 @@ data class Fact(val text: String, val source: String)
 
 enum class Topic { PRICE, BOOK, WALLS, FLOW, LIQ, DERIV, ETF, MACRO, NEWS, CALENDAR, HOURS, STATUS, HELP, SUMMARY, TRADE, SCAN }
 
+/**
+ * Roteia sem chamar a internet por padrão: contexto de mercado usa os feeds locais,
+ * atualidade/notícias podem pesquisar; perguntas gerais ficam com o Qwen local.
+ */
+object JarvisIntentRouter {
+    private val marketTopics = setOf(Topic.PRICE, Topic.BOOK, Topic.WALLS, Topic.FLOW, Topic.LIQ, Topic.DERIV, Topic.ETF, Topic.MACRO, Topic.SUMMARY)
+    private val marketWords = listOf(
+        "mercado", "market", "analis", "analysis", "analyze", "outlook", "forecast", "previs",
+        "cenario", "scenario", "tendencia", "trend", "vai subir", "vai cair", "going up", "going down",
+        "bullish", "bearish", "subida", "queda", "drop", "rise", "movimento do btc", "liquidez", "liquidity",
+        "stop loss", "stop-loss", "stoploss", "stops", "buy-side", "sell-side", "captura de stop", "captura de stops", "sweep", "varredura"
+    )
+
+    fun isMarketIntent(q: String, topics: Set<Topic>): Boolean {
+        val f = " " + JarvisText.fold(q) + " "
+        return topics.any { it in marketTopics } || marketWords.any { it in f }
+    }
+
+    fun isGeneralKnowledgeQuestion(q: String, topics: Set<Topic>): Boolean =
+        topics.isEmpty() && !isMarketIntent(q, topics) && !JarvisResearch.requiresFreshSearch(q)
+
+    fun shouldSearchWeb(q: String, topics: Set<Topic>, factsEmpty: Boolean): Boolean =
+        Topic.NEWS in topics || JarvisResearch.requiresFreshSearch(q) ||
+            (factsEmpty && isMarketIntent(q, topics))
+}
+
 object JarvisFacts {
     private val KW: Map<Topic, List<String>> = mapOf(
         Topic.SCAN to listOf("scanner", "scan", "escane", "setups", "rompendo", "breaking out", "watchlist", "lista de acoes", "quais acoes"),
@@ -99,12 +125,12 @@ object JarvisFacts {
         Topic.BOOK to listOf("livro", "book", "ofertas", "spread", "profundidade", "depth", "bid", "ask", "orderbook"),
         Topic.WALLS to listOf("parede", "wall", "muro", "iceberg", "absorc", "absorption", "suporte", "resistencia", "support", "resistance"),
         Topic.FLOW to listOf("fluxo", "flow", "cvd", "delta", "agressor", "comprador", "vendedor", "buyer", "seller", "pressao", "pressure", "sinal", "signal", "divergen"),
-        Topic.LIQ to listOf("liquidac", "liquidat", "ima", "magnet", "zona", "heatmap", "liquida"),
+        Topic.LIQ to listOf("liquidac", "liquidat", "ima", "magnet", "zona", "heatmap", "liquida", "stop loss", "stop-loss", "stoploss", "stops", "buy-side", "sell-side", "captura de stop", "captura de stops", "sweep", "varredura"),
         Topic.DERIV to listOf("funding", "financiamento", "open interest", "interesse aberto", "contratos", " oi"),
         Topic.ETF to listOf("etf", "blackrock", "ibit", "fbtc", "fidelity"),
         Topic.MACRO to listOf("macro", "fed", "juro", "rate", "inflac", "inflation", "cpi", "dolar", "dollar", "dxy", "treasury", "yield", "titulo",
             "fomc", "powell", "recess", "emprego", "payroll", "medo", "fear", "greed", "ganancia", "sofr", "liquidez", "stablecoin", "ouro", "gold", "s&p", "nasdaq", "vix"),
-        Topic.NEWS to listOf("noticia", "news", "manchete", "headline", "aconteceu", "happened", "por que", "porque", "why", "noticias"),
+        Topic.NEWS to listOf("noticia", "news", "manchete", "headline", "noticias", "últimas notícias", "latest news"),
         Topic.CALENDAR to listOf("calendario", "agenda", "evento", "event", "semana", "payroll", "cpi hoje"),
         Topic.HOURS to listOf("bolsa abre", "abre a bolsa", "abre o mercado", "mercado abre", "abre que horas", "esta aberta", "esta aberto", "is the market open", "market open", "horario", "fechad"),
         Topic.STATUS to listOf("status", "conexao", "conectad", "corretoras", "funcionando", "ao vivo", "online"),
@@ -201,6 +227,30 @@ object JarvisFacts {
             }
             ctx.map.state.value.magnets.forEach { m ->
                 out += Fact("Zona ímã estimada ${if (m.above) "acima" else "abaixo"}: ${px(m.bin.low)}–${px(m.bin.high)} (${pct(m.distancePct)}), ${usdM(m.bin.liqUsd)} estimados", "Mapa de liquidez (estimativa)")
+            }
+        }
+        if (Topic.LIQ in t) {
+            val snap = com.cunhac.btcradar.domain.StopLossZones.snapshot()
+            when {
+                snap == null -> out += Fact("Snapshot de Stop Loss ainda indisponível. Não há evidência suficiente para apontar zonas atuais.", "Status do mapa")
+                System.currentTimeMillis() - snap.updatedAt > 90_000L ->
+                    out += Fact("Snapshot de Stop Loss desatualizado (mais de 90 segundos). Não tratar as zonas anteriores como atuais.", "Status do mapa")
+                else -> {
+                    snap.zones.take(8).forEach { z ->
+                        val side = if (z.side == com.cunhac.btcradar.domain.StopLossZones.Side.BUY_SIDE) "BUY-SIDE acima (stops potenciais de vendidos)" else "SELL-SIDE abaixo (stops potenciais de comprados)"
+                        out += Fact("Stop Loss estimado — $side: faixa ${px(z.low)}–${px(z.high)}, distância ${pct(z.distancePct)}, confiança ${z.confidence.name}, intensidade ${num(z.intensity * 100, 0)}%, ${z.evidenceCount} evidências. Não são ordens Stop observadas nem volume confirmado.", "Modelo estrutural + evidência do Order Book")
+                    }
+                    snap.sweeps.takeLast(5).forEach { e ->
+                        val label = when (e.kind) {
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.BUY_SIDE_SWEEP -> "possível varredura BUY-SIDE"
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.SELL_SIDE_SWEEP -> "possível varredura SELL-SIDE"
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.BREAKOUT_UNCONFIRMED -> "rompimento sem confirmação"
+                            com.cunhac.btcradar.domain.StopLossZones.SweepKind.BREAKOUT_CONFIRMED -> "rompimento com volume relativo confirmado"
+                        }
+                            val confirmation = if (e.confirmedByVolume) "volume " + num(e.volumeRatio, 1) + "x a média; fluxo agressor ainda não confirmado" else "volume e fluxo agressor sem confirmação"
+                            out += Fact("Evento de liquidez: " + label + " em " + px(e.price) + ". " + confirmation + ". Isso não confirma reversão.", "Detector de candles e volume (fluxo não confirmado)")
+                    }
+                }
             }
         }
         if (Topic.ETF in t) {
@@ -704,36 +754,48 @@ object Jarvis {
         withContext(Dispatchers.Default) { answerFactsOffMain(ctx, q, topics) }
 
     private suspend fun answerFactsOffMain(ctx: AppContext, q: String, topics: Set<Topic>): FactsAnswer {
-        val facts = ArrayList(JarvisFacts.collect(ctx, topics))
+        val marketIntent = JarvisIntentRouter.isMarketIntent(q, topics)
+        val collectionTopics = when {
+            topics.isNotEmpty() -> topics
+            marketIntent -> setOf(Topic.SUMMARY)
+            else -> emptySet()
+        }
+        val facts = ArrayList(if (collectionTopics.isEmpty()) emptyList() else JarvisFacts.collect(ctx, collectionTopics))
         facts += JarvisMemory.asFacts(q)
         facts += runCatching { JarvisSkills.run(q) }.getOrDefault(emptyList())
         JarvisFacts.symbol(q)?.let { s -> ScoreBook.fact(s)?.let { facts += it } }
-        // If app data and local memory do not answer, search public internet sources before composing.
-        if (facts.isEmpty() || JarvisText.fold(q).let { it.contains("noticia") || it.contains("hoje") || it.contains("agora") || it.contains("recente") }) {
+        // Só notícias/atualidade precisam da pesquisa pública. Mercado usa primeiro os feeds locais;
+        // perguntas gerais não acionam RSS apenas porque ainda não há fatos armazenados.
+        if (JarvisIntentRouter.shouldSearchWeb(q, topics, facts.isEmpty())) {
             val webFacts = runCatching { JarvisResearch.searchNow(q) }.getOrDefault(emptyList())
             facts += webFacts.filter { n -> facts.none { it.text == n.text } }
         }
         var card: TradeCard? = null
+        val needsPlanner = JarvisTools.shouldPlan(q)
+        val generalIntent = !Platform.isMobile && facts.isEmpty() && JarvisIntentRouter.isGeneralKnowledgeQuestion(q, topics)
         // Android usa o motor nativo llama.cpp; desktop usa o Ollama local quando instalado.
-        val ai = if (Platform.isMobile) ensureBrain() else JarvisLocalTeacher.available()
-        // O planejador de ferramentas atual usa a API de chat do Ollama e, portanto, só roda no desktop.
-        if (ai && !Platform.isMobile) {
-            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\n" + JarvisTools.HELP + "\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
+        val ai = if (Platform.isMobile) ensureBrain() else
+            (facts.isNotEmpty() || needsPlanner || generalIntent) && JarvisLocalTeacher.available()
+        // O planejador de ferramentas usa Ollama e roda somente no desktop.
+        if (ai && !Platform.isMobile && needsPlanner) {
+            val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\\n" + JarvisTools.HELP + "\\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
                 facts += f.filter { n -> facts.none { it.text == n.text } }
                 if (cd != null) card = cd
             }
         }
-        if (facts.isEmpty()) { JarvisSkills.noteUnknown(q); JarvisResearch.enqueue(q) }
+        if (facts.isEmpty() && !generalIntent) { JarvisSkills.noteUnknown(q); JarvisResearch.enqueue(q) }
+        if (ai && facts.isEmpty() && generalIntent) {
+            val generalAnswer = runCatching { llmGeneralAnswer(q) }.getOrNull()
+            if (!generalAnswer.isNullOrBlank()) return FactsAnswer(generalAnswer, emptyList(), "Ollama local", card)
+        }
         val ordered = JarvisChat.focus(facts, topics).let { f -> if (JarvisChat.asksConcept(q)) f.sortedBy { if (it.text.startsWith("Conceito")) 0 else 1 } else f }
-        val used = ordered.take(56)
+        val used = ordered.take(28)
         if (ai && used.isNotEmpty()) {
-            for (strict in listOf(false, true)) {
-                val answer = runCatching { llmAnswer(q, used, strict) }.getOrNull() ?: continue
-                if (answer.isNotBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
-                    return FactsAnswer(answer, used, if (Platform.isMobile) "IA local" else "Ollama local", card)
-            }
+            val answer = runCatching { llmAnswer(q, used, strict = true) }.getOrNull()
+            if (!answer.isNullOrBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
+                return FactsAnswer(answer, used, if (Platform.isMobile) "IA local" else "Ollama local", card)
         }
         val fallback = ruleAnswer(used, topics)
         return FactsAnswer(
@@ -744,15 +806,24 @@ object Jarvis {
         )
     }
 
-    /** Resumo curto de manchetes (pesquisa diária). */
+    /** Resumo curto de manchetes (pesquisa diária), com prioridade baixa para ceder ao chat. */
     suspend fun summarize(topic: String, headlines: List<String>): String {
         val system = "Summarize these headlines about \"" + topic + "\" in 1 or 2 short sentences in " + langName() +
             ". Use only what the headlines say; do not add numbers that are not in them."
-        return JarvisLocalTeacher.chatJsonField(system, listOf("user" to headlines.joinToString("\n") { "- " + it }), "summary", 120, 0.2f)
+        return JarvisLocalTeacher.chatJsonField(system, listOf("user" to headlines.joinToString("\n") { "- " + it }), "summary", 120, 0.2f, priority = false)
     }
     private fun langName() = when (I18n.lang.code) {
         "pt" -> "Brazilian Portuguese"; "en" -> "English"; "es" -> "Spanish"; "fr" -> "French"; "de" -> "German"; "it" -> "Italian"
         "ru" -> "Russian"; "zh" -> "Simplified Chinese"; "ja" -> "Japanese"; "ko" -> "Korean"; else -> "Brazilian Portuguese"
+    }
+
+    /** Resposta direta para conhecimento geral, sem pesquisa web nem fatos de mercado irrelevantes. */
+    private suspend fun llmGeneralAnswer(q: String): String {
+        val system = """You are JARVIS, the local assistant inside StomperBTC.
+Always answer in ${JarvisLanguage.llmName(replyLang)}. For general, non-current educational questions, answer directly from your knowledge in 2 to 5 concise sentences.
+Do not claim that you searched the internet or cite sources you did not consult. Do not invent current prices, news, dates or events. If the question actually requires current information, state that it needs an up-to-date source rather than guessing.
+Do not give personalized investment instructions or promise profits. Never expose internal reasoning, hidden analysis or chain-of-thought. Return only the final answer."""
+        return JarvisLocalTeacher.chatJsonField(system, listOf("user" to q.take(800)), "answer", 160, 0.2f).trim()
     }
 
     private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false): String {
@@ -764,9 +835,9 @@ You never place orders and never promise profits; trading involves risk. Do not 
 ${if (strict) "IMPORTANT: copy every number exactly as written in the FACTS; do not compute, round or estimate new numbers." else ""}
 Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDefault("")}
 FACTS:
-""" + facts.joinToString("\n") { "- ${it.text} [${it.source}]" }.ifBlank { "- (no data loaded yet)" }
-        val hist = messages.takeLast(7).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(4)
-        val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(600) } + ("user" to q.take(800))
+""" + facts.joinToString("\n") { "- ${it.text.take(360)} [${it.source.take(100)}]" }.ifBlank { "- (no data loaded yet)" }
+        val hist = messages.takeLast(5).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(2)
+        val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(360) } + ("user" to q.take(800))
         if (Platform.isMobile) {
             // Qwen2.5-Instruct usa o formato im_start/im_end. A inferência ocorre no processo :jarvis.
             val prompt = buildString {
@@ -779,7 +850,7 @@ FACTS:
             }
             return JarvisNative.complete(prompt, 260, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
         }
-        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 260, if (strict) 0.1f else 0.25f).trim()
+        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 160, if (strict) 0.1f else 0.25f).trim()
     }
 
 

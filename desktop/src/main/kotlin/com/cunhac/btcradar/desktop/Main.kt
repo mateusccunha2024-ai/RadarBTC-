@@ -122,7 +122,7 @@ fun main(args: Array<String>) {
             RadarTheme {
                 val scope = rememberCoroutineScope()
                 // O contexto (e o carregador do heatmap) é criado uma vez só, não a cada redesenho.
-                val ctx = remember { AppContext(hub, db, MapModel(scope)).also { it.alerts.start(); it.macro.start(); runCatching { JarvisLearner.resumeIfOn() } } }
+                val ctx = remember { AppContext(hub, db, MapModel(scope, hub)).also { it.alerts.start(); it.macro.start(); runCatching { JarvisLearner.resumeIfOn() } } }
                 Terminal(ctx)
             }
         }

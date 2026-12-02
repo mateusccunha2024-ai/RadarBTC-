@@ -7,6 +7,8 @@ import com.cunhac.btcradar.data.net.Net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -36,6 +38,17 @@ object JarvisLocalTeacher {
     private const val READ_TIMEOUT_SECONDS = 180L
     private const val CALL_TIMEOUT_SECONDS = 210L
     private val JSON = "application/json".toMediaType()
+    private val availabilityMutex = Mutex()
+    private val inferenceMutex = Mutex()
+    private val interactivePending = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var researchCall: okhttp3.Call? = null
+    @Volatile private var availabilityCheckedAt = 0L
+    @Volatile private var availabilityValue = false
+    data class Metrics(val totalMs: Long, val loadMs: Long, val promptTokens: Int, val outputTokens: Int, val tokensPerSecond: Double)
+    var lastMetrics by mutableStateOf<Metrics?>(null); private set
+    var ollamaOnline by mutableStateOf(false); private set
+    var modelAvailable by mutableStateOf(false); private set
+    var modelLoaded by mutableStateOf(false); private set
 
     // O timeout de 30 s do cliente compartilhado atende às corretoras, mas é curto para inferência local.
     // Clonamos o cliente somente para o Ollama; as conexões do RadarBTC mantêm os limites originais.
@@ -69,6 +82,14 @@ object JarvisLocalTeacher {
     private fun startServerIfNeeded() {
         if (Platform.isMobile) return
         val local = System.getenv("LOCALAPPDATA") ?: return
+        val apiAlreadyRunning = runCatching {
+            val connection = java.net.URL("http://127.0.0.1:11434/api/version").openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 400
+            connection.readTimeout = 400
+            connection.requestMethod = "GET"
+            try { connection.responseCode in 200..299 } finally { connection.disconnect() }
+        }.getOrDefault(false)
+        if (apiAlreadyRunning) return
         val exe = java.io.File(local, "Programs/Ollama/ollama.exe")
         if (!exe.isFile) return
         runCatching {
@@ -80,27 +101,55 @@ object JarvisLocalTeacher {
     }
 
     suspend fun available(): Boolean = withContext(Dispatchers.IO) {
-        suspend fun probe(): Boolean = runCatching {
-            val req = Request.Builder().url("http://127.0.0.1:11434/api/tags").get().build()
-            ollamaClient.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) return@use false
-                val models = Net.parse(r.body?.string().orEmpty()).jsonObject["models"]?.jsonArray.orEmpty()
-                models.any { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull == model }
+        availabilityMutex.withLock {
+            val now = System.currentTimeMillis()
+            val ttl = if (availabilityValue) 30_000L else 3_000L
+            if (availabilityCheckedAt > 0 && now - availabilityCheckedAt < ttl) return@withLock availabilityValue
+            suspend fun probe(): Triple<Boolean, Boolean, Boolean> = runCatching {
+                val tagsReq = Request.Builder().url("http://127.0.0.1:11434/api/tags").get().build()
+                val installed = ollamaClient.newCall(tagsReq).execute().use { r ->
+                    if (!r.isSuccessful) return@use false
+                    val models = Net.parse(r.body?.string().orEmpty()).jsonObject["models"]?.jsonArray.orEmpty()
+                    models.any { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull == model }
+                }
+                var loaded = false
+                if (installed) {
+                    val psReq = Request.Builder().url("http://127.0.0.1:11434/api/ps").get().build()
+                    loaded = runCatching {
+                        ollamaClient.newCall(psReq).execute().use { r ->
+                            if (!r.isSuccessful) false else {
+                                val models = Net.parse(r.body?.string().orEmpty()).jsonObject["models"]?.jsonArray.orEmpty()
+                                models.any { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull == model }
+                            }
+                        }
+                    }.getOrDefault(false)
+                }
+                Triple(true, installed, loaded)
+            }.getOrDefault(Triple(false, false, false))
+
+            var p = probe()
+            if (!p.first) {
+                startServerIfNeeded()
+                for (attempt in 0 until 12) {
+                    delay(500)
+                    p = probe()
+                    if (p.first) break
+                }
             }
-        }.getOrDefault(false)
-        if (probe()) return@withContext true
-        startServerIfNeeded()
-        repeat(30) {
-            delay(1_000)
-            if (probe()) return@withContext true
+            ollamaOnline = p.first
+            modelAvailable = p.second
+            modelLoaded = p.third
+            availabilityValue = p.second
+            availabilityCheckedAt = System.currentTimeMillis()
+            availabilityValue
         }
-        false
     }
     /** Chat local estruturado. think=false impede o Qwen de gastar tokens com raciocínio interno. */
-    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f, jsonMode: Boolean = false): String =
+    suspend fun chat(systemPrompt: String, history: List<Pair<String, String>>, maxTokens: Int = 260, temperature: Float = 0.2f, jsonMode: Boolean = false, priority: Boolean = true): String =
         withContext(Dispatchers.IO) {
             val payload = buildJsonObject {
                 put("model", model)
+                put("keep_alive", "30m")
                 put("stream", false)
                 put("think", false)
                 if (jsonMode) put("format", "json")
@@ -119,24 +168,59 @@ object JarvisLocalTeacher {
             }.toString()
             val request = Request.Builder().url("http://127.0.0.1:11434/api/chat")
                 .post(payload.toRequestBody(JSON)).build()
-            val raw = ollamaClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP " + response.code)
-                response.body?.string() ?: throw java.io.IOException("Ollama returned an empty response")
+            val startedNs = System.nanoTime()
+            // Perguntas do usuário preemptam curadoria/resumos. Tarefas de fundo cedem quando há chat na fila.
+            if (priority) {
+                interactivePending.incrementAndGet()
+                researchCall?.cancel()
             }
-            Net.parse(raw).jsonObject["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.trim()
+            val raw = try {
+                inferenceMutex.withLock {
+                    if (!priority && interactivePending.get() > 0) throw java.util.concurrent.CancellationException("Chat prioritário na fila")
+                    val call = ollamaClient.newCall(request)
+                    if (!priority) researchCall = call
+                    try {
+                        call.execute().use { response ->
+                            if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP " + response.code)
+                            response.body?.string() ?: throw java.io.IOException("Ollama returned an empty response")
+                        }
+                    } catch (e: Exception) {
+                        availabilityCheckedAt = 0L
+                        throw e
+                    } finally {
+                        if (researchCall === call) researchCall = null
+                    }
+                }
+            } finally {
+                if (priority) interactivePending.decrementAndGet()
+            }
+            val response = Net.parse(raw).jsonObject
+            val message = response["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull?.trim()
                 ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama returned an empty response")
+            fun longMetric(key: String) = response[key]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+            fun intMetric(key: String) = response[key]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+            val evalNs = longMetric("eval_duration")
+            val totalMs = (longMetric("total_duration") / 1_000_000L).takeIf { it > 0 }
+                ?: ((System.nanoTime() - startedNs) / 1_000_000L)
+            lastMetrics = Metrics(
+                totalMs, longMetric("load_duration") / 1_000_000L, intMetric("prompt_eval_count"), intMetric("eval_count"),
+                if (evalNs > 0) intMetric("eval_count") / (evalNs / 1_000_000_000.0) else 0.0,
+            )
+            modelLoaded = true
+            message
         }
     suspend fun chatJsonField(
         systemPrompt: String,
         history: List<Pair<String, String>>,
         field: String,
         maxTokens: Int = 260,
-        temperature: Float = 0.2f
+        temperature: Float = 0.2f,
+        priority: Boolean = true
     ): String {
         require(field == "answer" || field == "summary")
         val strictSystem = systemPrompt + "\nReturn ONLY valid JSON with one string field named \"" + field +
             "\". Put only the final result in that field. Never include analysis or reasoning."
-        val raw = chat(strictSystem, history, maxTokens, temperature, jsonMode = true)
+        val raw = chat(strictSystem, history, maxTokens, temperature, jsonMode = true, priority = priority)
         return Net.parse(raw).jsonObject[field]?.jsonPrimitive?.contentOrNull?.trim()
             ?.takeIf { it.isNotBlank() } ?: throw java.io.IOException("Ollama did not return the expected JSON field")
     }
@@ -151,6 +235,7 @@ object JarvisLocalTeacher {
 
         state = State.WORKING
         lastError = null
+        var plannedCall: okhttp3.Call? = null
         try {
             val systemPrompt = """
                 Você é o módulo local de curadoria de pesquisas do J.A.R.V.I.S. do RadarBTC.
@@ -165,6 +250,7 @@ object JarvisLocalTeacher {
                 headlines.joinToString("\n")
             val payload = buildJsonObject {
                 put("model", model)
+                put("keep_alive", "30m")
                 put("stream", false)
                 put("format", "json")
                 // Qwen3 tende a gastar tempo com raciocínio longo. Para curadoria simples, resposta direta basta.
@@ -188,10 +274,23 @@ object JarvisLocalTeacher {
             val request = Request.Builder().url(ENDPOINT)
                 .post(payload.toRequestBody(JSON))
                 .build()
-            val raw = ollamaClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP ${response.code}")
-                response.body?.string() ?: throw java.io.IOException("Ollama retornou resposta vazia")
+            val raw = inferenceMutex.withLock {
+                // Se uma conversa chegou enquanto a curadoria aguardava o lock, ela vence a fila.
+                if (interactivePending.get() > 0) null else {
+                    val call = ollamaClient.newCall(request)
+                    plannedCall = call
+                    researchCall = call
+                    try {
+                        call.execute().use { response ->
+                            if (!response.isSuccessful) throw java.io.IOException("Ollama HTTP ${response.code}")
+                            response.body?.string() ?: throw java.io.IOException("Ollama retornou resposta vazia")
+                        }
+                    } finally {
+                        if (researchCall === call) researchCall = null
+                    }
+                }
             }
+            if (raw == null) { state = State.IDLE; return@withContext 0 }
             val answer = Net.parse(raw).jsonObject["message"]?.jsonObject?.get("content")?.jsonPrimitive?.content.orEmpty()
             val queries = parseSuggestions(answer)
             queries.forEach { JarvisResearch.enqueue(it) }
@@ -203,6 +302,11 @@ object JarvisLocalTeacher {
             FileLog.info("jarvis professor local: revisão concluída; ${queries.size} buscas aprovadas")
             queries.size
         } catch (e: Exception) {
+            if (plannedCall?.isCanceled() == true || interactivePending.get() > 0) {
+                state = State.IDLE
+                lastError = null
+                return@withContext 0
+            }
             state = if ((e.message ?: "").contains("Connect", ignoreCase = true)) State.UNAVAILABLE else State.ERROR
             lastError = (e.message ?: e.javaClass.simpleName).take(140)
             FileLog.info("jarvis professor local: erro na revisão: ${lastError}")

@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.cunhac.btcradar.data.exchanges.Binance
 import com.cunhac.btcradar.data.exchanges.Bybit
 import com.cunhac.btcradar.data.exchanges.Okx
+import com.cunhac.btcradar.data.model.Candle
 import com.cunhac.btcradar.data.model.Exchange
 import com.cunhac.btcradar.data.model.MarketStats
 import com.cunhac.btcradar.data.model.OrderBookSnapshot
 import com.cunhac.btcradar.data.model.PriceBin
 import com.cunhac.btcradar.domain.LiquidityMap
+import com.cunhac.btcradar.domain.StopLossZones
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -26,6 +28,15 @@ data class MapState(
     val stats: MarketStats? = null,
     val bins: List<PriceBin> = emptyList(),
     val magnets: List<LiquidityMap.Magnet> = emptyList(),
+    val stopZones: List<StopLossZones.Zone> = emptyList(),
+    val sweeps: List<StopLossZones.SweepEvent> = emptyList(),
+    val showStopLoss: Boolean = true,
+    val showBuySide: Boolean = true,
+    val showSellSide: Boolean = true,
+    val showSweeps: Boolean = true,
+    val intervalIndex: Int = 0,
+    val sensitivityIndex: Int = 1,
+    val confidenceIndex: Int = 0,
     val rangeIndex: Int = 1,
     val booksOk: List<Exchange> = emptyList(),
     val updatedAt: Long = 0,
@@ -33,13 +44,12 @@ data class MapState(
 
 class MapViewModel : ViewModel() {
     val ranges = listOf(0.02, 0.05, 0.10)
-
+    val intervals = listOf("15m", "1h", "4h")
     private val _state = MutableStateFlow(MapState())
     val state: StateFlow<MapState> = _state
-
-    // guardamos os dados brutos para recalcular na hora quando o usuário troca o intervalo
     private var levels: List<LiquidityMap.Level> = emptyList()
     private var books: List<OrderBookSnapshot> = emptyList()
+    private var candles: List<Candle> = emptyList()
     private var loop: Job? = null
 
     init { start() }
@@ -55,25 +65,33 @@ class MapViewModel : ViewModel() {
     }
 
     fun setRange(i: Int) {
-        _state.update { it.copy(rangeIndex = i) }
+        _state.update { it.copy(rangeIndex = i.coerceIn(ranges.indices)) }
         rebuild()
     }
+    fun setStopLossVisible(value: Boolean) { _state.update { it.copy(showStopLoss = value) } }
+    fun setBuySideVisible(value: Boolean) { _state.update { it.copy(showBuySide = value) } }
+    fun setSellSideVisible(value: Boolean) { _state.update { it.copy(showSellSide = value) } }
+    fun setSensitivity(i: Int) { _state.update { it.copy(sensitivityIndex = i.coerceIn(0, 2)) }; rebuild() }
+    fun setConfidence(i: Int) { _state.update { it.copy(confidenceIndex = i.coerceIn(0, 2)) } }
+    fun setSweepsVisible(value: Boolean) { _state.update { it.copy(showSweeps = value) } }
+    fun setInterval(i: Int) { _state.update { it.copy(intervalIndex = i.coerceIn(intervals.indices)) }; start() }
 
     private suspend fun refresh() {
         try {
             coroutineScope {
-                // 15m × 500 ≈ 5 dias de histórico de posições
-                val candles = async { Binance.klines("15m", 500) }
-                val oi = async { Binance.openInterestHist("15m", 500) }
-                val stats = async { Binance.stats() }
+                val interval = intervals[_state.value.intervalIndex]
+                val candleJob = async { Binance.klines(interval, 500) }
+                val oiJob = async { Binance.openInterestHist(interval, 500) }
+                val statsJob = async { Binance.stats() }
                 val bookJobs = listOf(
                     async { runCatching { Binance.orderBook() }.getOrNull() },
                     async { runCatching { Bybit.orderBook() }.getOrNull() },
                     async { runCatching { Okx.orderBook() }.getOrNull() },
                 )
-                levels = LiquidityMap.estimateLevels(candles.await(), oi.await())
+                candles = candleJob.await()
+                levels = LiquidityMap.estimateLevels(candles, oiJob.await())
                 books = bookJobs.mapNotNull { it.await() }
-                val st = stats.await()
+                val st = statsJob.await()
                 _state.update {
                     it.copy(
                         loading = false, error = null, stats = st,
@@ -92,7 +110,19 @@ class MapViewModel : ViewModel() {
     private fun rebuild() {
         val s = _state.value
         val price = s.stats?.price ?: return
-        val bins = LiquidityMap.buildBins(price, ranges[s.rangeIndex], levels, books)
-        _state.update { it.copy(bins = bins, magnets = LiquidityMap.magnets(price, bins)) }
+        val range = ranges[s.rangeIndex]
+        val bins = LiquidityMap.buildBins(price, range, levels, books)
+        val sensitivity = listOf(0.75, 1.0, 1.5)[s.sensitivityIndex]
+        val zones = StopLossZones.estimate(candles, books, price, range, sensitivity)
+        val sweeps = StopLossZones.detectSweeps(candles, zones)
+        StopLossZones.publishSnapshot(price, zones, sweeps)
+        _state.update {
+            it.copy(
+                bins = bins,
+                magnets = LiquidityMap.magnets(price, bins),
+                stopZones = zones,
+                sweeps = sweeps,
+            )
+        }
     }
 }

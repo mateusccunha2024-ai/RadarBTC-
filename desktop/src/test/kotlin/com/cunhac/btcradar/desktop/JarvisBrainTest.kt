@@ -35,6 +35,13 @@ class JarvisBrainTest {
         assertTrue(JarvisTools.parse("I think we should look at the data").isEmpty())
     }
 
+    @Test fun plannerRunsOnlyForExplicitComparisonQuestions() {
+        assertTrue(JarvisTools.shouldPlan("Compare BTC and QQQ"))
+        assertTrue(JarvisTools.shouldPlan("Qual a diferença entre BTC e ouro?"))
+        assertTrue(!JarvisTools.shouldPlan("Como está o BTC agora?"))
+        assertTrue(!JarvisTools.shouldPlan("Onde estão as paredes de compra?"))
+    }
+
     @Test fun correlationOfIdenticalSeriesIsOne() {
         val d = (0 until 40).map { TraderSkill.Daily(it * 86_400_000L, 100.0 + (it % 5) * 1.3 + it * 0.2, 0.0, 0.0) }
         assertEquals(1.0, JarvisTools.correlation(d, d)!!, 1e-9)
@@ -59,6 +66,29 @@ class JarvisBrainTest {
         val misses = JarvisEval.CASES.filter { c -> Jarvis.route(c.q).let { r -> r.kind != c.route || (c.symbol != null && r.symbol != c.symbol) } }.map { it.q }
         assertTrue("roteamento $ok/$total; erros: $misses", ok >= total - 2)
     }
+
+    @Test fun generalQuestionsUseLocalIntentWithoutWebSearch() {
+        val question = "Why do leaves change color?"
+        val topics = JarvisFacts.topics(question)
+        assertTrue("pergunta geral não deve virar notícia: $topics", Topic.NEWS !in topics)
+        assertTrue(JarvisIntentRouter.isGeneralKnowledgeQuestion(question, topics))
+        assertTrue(!JarvisIntentRouter.shouldSearchWeb(question, topics, factsEmpty = true))
+    }
+
+    @Test fun currentAndMarketQuestionsKeepFreshDataIntent() {
+        val currentQuestion = "What is the latest Bitcoin ETF flow today?"
+        val topics = JarvisFacts.topics(currentQuestion)
+        assertTrue(JarvisResearch.requiresFreshSearch(currentQuestion))
+        assertTrue(JarvisIntentRouter.shouldSearchWeb(currentQuestion, topics, factsEmpty = true))
+        assertTrue(JarvisIntentRouter.isMarketIntent("How is the Bitcoin market reacting?", emptySet()))
+        assertTrue(JarvisIntentRouter.shouldSearchWeb("Analyze BTC market structure", emptySet(), factsEmpty = true))
+
+        val stopsQuestion = "Where is the largest likely concentration of stops?"
+        val stopTopics = JarvisFacts.topics(stopsQuestion)
+        assertTrue(Topic.LIQ in stopTopics)
+        assertTrue(JarvisIntentRouter.isMarketIntent(stopsQuestion, stopTopics))
+    }
+
 
     // ------------------------------------------------------------------ curiosidade e proteção contra fechamento
 
