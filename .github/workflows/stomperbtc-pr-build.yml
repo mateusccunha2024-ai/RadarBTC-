@@ -1,6 +1,9 @@
 name: StomperBTC PR — validação Android e Windows
 
 on:
+  push:
+    branches:
+      - feature/stomperbtc-liquidity-map-pro-risk-engine
   pull_request:
     branches:
       - feature/stomperbtc-speed-stoploss
