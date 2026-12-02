@@ -1,5 +1,13 @@
 # Changelog
 
+## V8 — atualização 33 (2026-12-01) · Liquidity Map Pro — simulação de risco
+- **Motor de risco:** calcula quantidade em BTC, exposição, margem inicial estimada, distância do stop, perda bruta, taxas informadas, perda total, percentual do capital e relação risco/retorno.
+- **Alavancagem:** seletor de 1x a 200x para simulação. O valor altera a margem estimada, não o PnL de uma exposição fixa. Não representa limite liberado pela exchange.
+- **Stop no mapa:** entrada e Stop Loss definidos no simulador recebem marcações EN/SL na escada de preços.
+- **Liquidação:** estimativa isolada somente quando a taxa e o valor de manutenção são informados; modo cruzado não exibe preço estimado sem dados completos da carteira.
+- **Segurança:** recurso somente de simulação; nenhuma ordem é enviada e nenhuma posição da corretora é alterada.
+- **Validação:** `:desktop:test` e compilação do terminal compartilhado concluídos com sucesso; build Android não executado localmente (Android SDK ausente).
+
 ## V8 — atualização 32 (2026-11-30) · Hub compartilhado e prioridade do J.A.R.V.I.S.
 - **Order Book do mapa:** passa a consumir snapshots vivos do Hub compartilhado para Binance, Bybit e OKX; remove consultas REST duplicadas de livro a cada 30 s. Hyperliquid continua no Hub, mas BTC-USD não entra na escada USDT sem conversão explícita.
 - **Validade dos feeds:** livros inválidos, desconectados ou com mais de 15 s são excluídos da evidência estimada.

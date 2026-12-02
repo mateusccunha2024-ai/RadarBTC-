@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,6 +70,8 @@ fun MagnetTab(m: MapModel) {
         return
     }
     val price = stats.price
+    var riskEntryMarker by remember { mutableStateOf<Double?>(null) }
+    var riskStopMarker by remember { mutableStateOf<Double?>(null) }
     val visibleZones = if (s.showStopLoss) s.stopZones.filter { z ->
         (z.side == StopLossZones.Side.BUY_SIDE && s.showBuySide) || (z.side == StopLossZones.Side.SELL_SIDE && s.showSellSide)
     }.filter { z -> when (s.confidenceIndex) { 1 -> z.confidence != StopLossZones.Confidence.LOW; 2 -> z.confidence == StopLossZones.Confidence.HIGH; else -> true } } else emptyList()
@@ -151,6 +156,10 @@ fun MagnetTab(m: MapModel) {
                     T("mais BTC estimado", Q.Muted, 11)
                     T("Book: " + s.booksOk.joinToString { it.label }, Q.Muted, 11)
                 }
+                PositionRiskPanel(marketPrice = price) { entry, stop ->
+                    riskEntryMarker = entry
+                    riskStopMarker = stop
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                     T("SL", Q.Muted, 10, modifier = Modifier.width(20.dp.f))
@@ -160,7 +169,7 @@ fun MagnetTab(m: MapModel) {
                     T("Paredes do livro", Q.Muted, 10, modifier = Modifier.weight(1f))
                     T("BTC", Q.Muted, 10, modifier = Modifier.width(70.dp.f))
                 }
-                MagnetLadder(s.bins, price, visibleZones)
+                MagnetLadder(s.bins, price, visibleZones, riskEntryMarker, riskStopMarker)
             }
         }
     })
@@ -176,7 +185,10 @@ private fun LegendSwatch(color: Color, label: String) {
 }
 
 @Composable
-private fun MagnetLadder(bins: List<PriceBin>, price: Double, zones: List<StopLossZones.Zone>) {
+private fun MagnetLadder(
+    bins: List<PriceBin>, price: Double, zones: List<StopLossZones.Zone>,
+    entryMarker: Double?, stopMarker: Double?,
+) {
     val maxLiq = (bins.maxOfOrNull { it.liqUsd } ?: 0.0).coerceAtLeast(1.0)
     val maxBook = (bins.maxOfOrNull { it.bookUsd } ?: 0.0).coerceAtLeast(1.0)
     val current = bins.indexOfFirst { it.contains(price) }
@@ -185,14 +197,23 @@ private fun MagnetLadder(bins: List<PriceBin>, price: Double, zones: List<StopLo
     LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
         items(bins, key = { it.low }) { b ->
             val now = b.contains(price)
+            val isStop = stopMarker?.let { b.contains(it) } == true
+            val isEntry = entryMarker?.let { b.contains(it) } == true
             val stopZone = zones.firstOrNull { b.mid >= it.low && b.mid <= it.high }
             val f = (b.liqUsd / maxLiq).toFloat()
-            val rowBackground = stopZone?.let { zone ->
+            val zoneBackground = stopZone?.let { zone ->
                 val color = if (zone.side == StopLossZones.Side.BUY_SIDE) Q.Sell else Q.Buy
                 color.copy(alpha = 0.08f + 0.22f * zone.intensity.toFloat().coerceIn(0f, 1f))
             } ?: if (now) Q.Panel2 else Q.Panel
+            val rowBackground = when {
+                isStop -> Q.Sell.copy(alpha = 0.22f)
+                isEntry -> Q.Accent.copy(alpha = 0.16f)
+                else -> zoneBackground
+            }
             Row(Modifier.fillMaxWidth().height(20.dp).background(rowBackground), verticalAlignment = Alignment.CenterVertically) {
-                T(if (stopZone == null) "" else "●", if (stopZone?.side == StopLossZones.Side.BUY_SIDE) Q.Sell else Q.Buy, 10, modifier = Modifier.width(20.dp.f))
+                val marker = when { isStop -> "SL"; isEntry -> "EN"; stopZone != null -> "●"; else -> "" }
+                val markerColor = when { isStop -> Q.Sell; isEntry -> Q.Accent; stopZone?.side == StopLossZones.Side.BUY_SIDE -> Q.Sell; else -> Q.Buy }
+                T(marker, markerColor, 9, bold = isStop || isEntry, modifier = Modifier.width(20.dp.f))
                 T((if (now) "▶ " else "") + px(b.low), if (now) Q.Accent else Q.Muted, 11, monoFont = true, modifier = Modifier.width(96.dp.f))
                 Box(Modifier.weight(1.4f).fillMaxHeight().padding(vertical = 2.dp)) {
                     if (f > 0.004f) Box(Modifier.fillMaxHeight().fillMaxWidth(f).background(heat(0.15f + 0.85f * f)))
