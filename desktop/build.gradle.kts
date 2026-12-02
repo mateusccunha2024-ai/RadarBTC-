@@ -36,8 +36,30 @@ fun fetchDep(name: String, url: String): File {
     if (!f.exists() || f.length() == 0L) {
         f.parentFile.mkdirs()
         val tmp = File(f.parentFile, "$name.part")
-        uri(url).toURL().openStream().use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
-        if (!tmp.renameTo(f)) error("não foi possível salvar $name")
+        if (f.exists()) f.delete()
+        var lastFailure: Exception? = null
+        for (attempt in 1..5) {
+            try {
+                val connection = uri(url).toURL().openConnection()
+                connection.connectTimeout = 30_000
+                connection.readTimeout = 120_000
+                connection.setRequestProperty("User-Agent", "StomperBTC-Gradle-dependency-fetcher")
+                connection.getInputStream().use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (tmp.length() == 0L) error("download vazio para $name")
+                if (!tmp.renameTo(f)) error("não foi possível salvar $name")
+                return f
+            } catch (e: Exception) {
+                lastFailure = e
+                tmp.delete()
+                if (attempt < 5) {
+                    logger.warn("Falha ao baixar $name (tentativa $attempt/5; ${e.javaClass.simpleName}). Tentando novamente.")
+                    Thread.sleep(2_000L * attempt)
+                }
+            }
+        }
+        throw RuntimeException("Falha ao baixar $name após 5 tentativas de $url", lastFailure)
     }
     return f
 }

@@ -772,9 +772,12 @@ object Jarvis {
         }
         var card: TradeCard? = null
         val needsPlanner = JarvisTools.shouldPlan(q)
-        val generalIntent = facts.isEmpty() && JarvisIntentRouter.isGeneralKnowledgeQuestion(q, topics)
-        val ai = (facts.isNotEmpty() || needsPlanner || generalIntent) && JarvisLocalTeacher.available()
-        if (ai && needsPlanner) {
+        val generalIntent = !Platform.isMobile && facts.isEmpty() && JarvisIntentRouter.isGeneralKnowledgeQuestion(q, topics)
+        // Android usa o motor nativo llama.cpp; desktop usa o Ollama local quando instalado.
+        val ai = if (Platform.isMobile) ensureBrain() else
+            (facts.isNotEmpty() || needsPlanner || generalIntent) && JarvisLocalTeacher.available()
+        // O planejador de ferramentas usa Ollama e roda somente no desktop.
+        if (ai && !Platform.isMobile && needsPlanner) {
             val calls = runCatching { JarvisTools.parse(JarvisLocalTeacher.chat("You are the StomperBTC tool planner. Available tools:\\n" + JarvisTools.HELP + "\\nReturn ONLY up to 3 lines, each exactly tool arguments, or NONE. Do not explain.", listOf("user" to q.take(400)), 80, 0.1f)) }.getOrElse { emptyList() }
             for (c in calls) {
                 val (f, cd) = runCatching { JarvisTools.run(ctx, c, q) }.getOrDefault(emptyList<Fact>() to null)
@@ -792,7 +795,7 @@ object Jarvis {
         if (ai && used.isNotEmpty()) {
             val answer = runCatching { llmAnswer(q, used, strict = true) }.getOrNull()
             if (!answer.isNullOrBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
-                return FactsAnswer(answer, used, "Ollama local", card)
+                return FactsAnswer(answer, used, if (Platform.isMobile) "IA local" else "Ollama local", card)
         }
         val fallback = ruleAnswer(used, topics)
         return FactsAnswer(
@@ -835,6 +838,18 @@ FACTS:
 """ + facts.joinToString("\n") { "- ${it.text.take(360)} [${it.source.take(100)}]" }.ifBlank { "- (no data loaded yet)" }
         val hist = messages.takeLast(5).dropLast(1).filter { it.card == null && it.scan == null }.takeLast(2)
         val history = hist.map { (if (it.user) "user" else "assistant") to it.text.take(360) } + ("user" to q.take(800))
+        if (Platform.isMobile) {
+            // Qwen2.5-Instruct usa o formato im_start/im_end. A inferência ocorre no processo :jarvis.
+            val prompt = buildString {
+                append("<|im_start|>system\n").append(sys).append("<|im_end|>\n")
+                history.forEach { (role, content) ->
+                    append("<|im_start|>").append(role).append('\n')
+                    append(content).append("<|im_end|>\n")
+                }
+                append("<|im_start|>assistant\n")
+            }
+            return JarvisNative.complete(prompt, 260, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
+        }
         return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 160, if (strict) 0.1f else 0.25f).trim()
     }
 

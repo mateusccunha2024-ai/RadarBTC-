@@ -4,11 +4,13 @@ on:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md', '**/LEIA-ME.txt']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', '**/LEIA-ME.txt']
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,32 +18,46 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: read
+    timeout-minutes: 35
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # actions/checkout v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # actions/setup-java v4
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # setup-gradle v4.4.3
         with:
           gradle-version: "8.9"
 
-      - name: Preparar assinatura
+      - name: Preparar assinatura oficial (obrigatória fora de PR)
+        if: github.event_name != 'pull_request'
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/radarbtc.p12"
+          set -euo pipefail
+          if [ -z "${KS_B64:-}" ] || [ -z "${KS_PASSWORD:-}" ] || [ -z "${KS_ALIAS:-}" ]; then
+            echo "::error::Keystore, senha ou alias de assinatura não configurado. Release oficial bloqueada."
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | base64 --decode > "$RUNNER_TEMP/radarbtc.p12"
+          test -s "$RUNNER_TEMP/radarbtc.p12"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/radarbtc.p12" >> "$GITHUB_ENV"
 
       - name: Compilar APK assinado
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          JARVIS_CLOUD_URL: ${{ secrets.JARVIS_CLOUD_URL }}
-          JARVIS_CLOUD_KEY: ${{ secrets.JARVIS_CLOUD_KEY }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_ALIAS || '' }}
+          JARVIS_CLOUD_URL: ${{ github.event_name != 'pull_request' && secrets.JARVIS_CLOUD_URL || '' }}
+          JARVIS_CLOUD_KEY: ${{ github.event_name != 'pull_request' && secrets.JARVIS_CLOUD_KEY || '' }}
         run: |
           set -o pipefail
           gradle :app:assembleRelease --no-daemon 2>&1 | tee build.log
@@ -49,27 +65,54 @@ jobs:
       - name: Renomear APK
         run: cp app/build/outputs/apk/release/app-release.apk StomperBTC-v0.1.${{ github.run_number }}.apk
 
+      - name: Upload do APK para o job de publicação
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact v4
+        with:
+          name: android-release
+          path: StomperBTC-v0.1.${{ github.run_number }}.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # actions/download-artifact v4
+        with:
+          name: android-release
+          path: dist
       - name: Publicar em Releases
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # action-gh-release v2
         with:
           tag_name: build-${{ github.run_number }}
           name: StomperBTC Android (build ${{ github.run_number }})
           body: APK assinado (atualiza o app instalado). Commit ${{ github.sha }}.
-          files: StomperBTC-v0.1.${{ github.run_number }}.apk
+          files: dist/StomperBTC-v0.1.${{ github.run_number }}.apk
           make_latest: true
 
-      - name: Reportar erro
-        if: failure()
+  report-failure:
+    needs: [build, publish-release]
+    if: failure() && github.event_name != 'pull_request'
+    permissions:
+      actions: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abrir issue com o log da falha
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed > failed.log || true
           {
-            echo "Build ${{ github.run_number }} falhou no commit ${{ github.sha }}."
+            echo "Build Android ${{ github.run_number }} falhou no commit ${{ github.sha }}."
+            echo "Execução: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
-            echo '```'
-            grep -E "^e: |error:|FAILURE|What went wrong" -A3 build.log | head -n 120 || true
-            echo '---- fim do log ----'
-            tail -n 60 build.log || true
-            echo '```'
+            echo '---'
+            grep -E "^e: |error:|FAILURE|What went wrong" -A3 failed.log | head -n 120 || true
+            tail -n 60 failed.log || true
+            echo '---'
           } > report.md
-          gh issue create --title "Falha no build ${{ github.run_number }}" --body-file report.md
+          gh issue create --title "Falha no build Android ${{ github.run_number }}" --body-file report.md

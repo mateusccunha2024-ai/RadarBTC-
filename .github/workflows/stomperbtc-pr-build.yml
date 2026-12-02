@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/stomperbtc-liquidity-map-pro-risk-engine
+      - integration/stomperbtc-main
   pull_request:
     branches:
       - feature/stomperbtc-speed-stoploss
+      - main
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
