@@ -32,8 +32,8 @@ class PositionRiskCalculatorTest {
         val result = PositionRiskCalculator.calculate(PositionRiskCalculator.Input(
             1_000.0, 10_000.0, 10.0, 100_000.0, 99_000.0,
             PositionRiskCalculator.Side.LONG, feeRate = 0.001))
-        assertEquals(199.0, result.estimatedFeesUsdt, 1e-8)
-        assertEquals(299.0, result.estimatedLossUsdt, 1e-8)
+        assertEquals(19.9, result.estimatedFeesUsdt, 1e-8)
+        assertEquals(119.9, result.estimatedLossUsdt, 1e-8)
     }
 
     @Test fun isolatedLiquidationRequiresMaintenanceTierAndCrossIsOmitted() {
