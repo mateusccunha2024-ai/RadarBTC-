@@ -33,7 +33,7 @@ fun PositionRiskPanel(
 
     var capital by remember { mutableStateOf<Double?>(null) }
     var notional by remember { mutableStateOf<Double?>(null) }
-    var entry by remember { mutableStateOf(marketPrice) }
+    var entry by remember { mutableStateOf<Double?>(marketPrice) }
     var stop by remember { mutableStateOf<Double?>(null) }
     var target by remember { mutableStateOf<Double?>(null) }
     var feePct by remember { mutableStateOf<Double?>(null) }
@@ -44,19 +44,19 @@ fun PositionRiskPanel(
 
     val side = if (sideIndex == 0) PositionRiskCalculator.Side.LONG else PositionRiskCalculator.Side.SHORT
     val marginMode = if (marginIndex == 0) PositionRiskCalculator.MarginMode.ISOLATED else PositionRiskCalculator.MarginMode.CROSS
-    val ready = capital != null && notional != null && stop != null && entry.isFinite() && entry > 0.0
+    val ready = capital != null && notional != null && stop != null && entry?.let { it.isFinite() && it > 0.0 } == true
     val calculation = if (ready) runCatching {
         PositionRiskCalculator.calculate(
             PositionRiskCalculator.Input(
                 capitalUsdt = requireNotNull(capital),
                 positionNotionalUsdt = requireNotNull(notional),
                 leverage = leverageOptions[leverageIndex].toDouble(),
-                entryPrice = entry,
+                entryPrice = requireNotNull(entry),
                 stopPrice = requireNotNull(stop),
                 side = side,
                 marginMode = marginMode,
                 feeRate = (feePct ?: 0.0) / 100.0,
-                maintenanceMarginRate = maintenancePct?.div(100.0),
+                maintenanceMarginRate = if (maintenanceAmount != null) maintenancePct?.div(100.0) else null,
                 maintenanceAmountUsdt = maintenanceAmount ?: 0.0,
                 takeProfitPrice = target,
             )
@@ -74,14 +74,14 @@ fun PositionRiskPanel(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 NumField("Capital USDT", capital, 88.dp) { capital = it }
                 NumField("Exposição USDT", notional, 88.dp) { notional = it }
-                NumField("Entrada", entry, 100.dp) { it?.let { v -> entry = v } }
+                NumField("Entrada", entry, 100.dp) { entry = it }
                 NumField("Stop", stop, 100.dp) { stop = it }
                 NumField("Alvo (opcional)", target, 100.dp) { target = it }
                 NumField("Taxa por lado %", feePct, 76.dp) { feePct = it }
                 NumField("Manutenção %", maintenancePct, 76.dp) { maintenancePct = it }
                 NumField("Valor manutenção", maintenanceAmount, 88.dp) { maintenanceAmount = it }
             }
-            T("O limite real de alavancagem e a taxa de manutenção variam por exchange, contrato e faixa de notional. Só informe taxas/tier confirmados; sem esses dados, a liquidação não será estimada.", Q.Muted, 10, wrap = true)
+            T("Limite real de alavancagem varia por contrato. Taxa por lado em branco = 0% (não incluída). A liquidação isolada só é estimada com taxa e valor de manutenção preenchidos; informe dados oficiais do tier.", Q.Muted, 10, wrap = true)
 
             when {
                 !ready -> T("Informe capital, exposição e preço de Stop para calcular o risco. A entrada começa no preço atual e pode ser editada.", Q.Muted, 11, wrap = true)
