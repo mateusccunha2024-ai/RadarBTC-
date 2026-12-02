@@ -123,6 +123,6 @@ object PositionRiskCalculator {
     }
 
     private fun positive(value: Double, field: String) {
-        require(value.isFinite() && value > 0.0) { "$" + field + " deve ser positivo e finito." }
+        require(value.isFinite() && value > 0.0) { "$field deve ser positivo e finito." }
     }
 }
