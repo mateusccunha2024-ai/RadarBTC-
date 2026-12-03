@@ -1,6 +1,7 @@
 package com.cunhac.btcradar.ui.map
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,9 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +47,8 @@ import com.cunhac.btcradar.ui.theme.Mono
 fun MapScreen(vm: MapViewModel = viewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val stats = s.stats
+    var riskEntryMarker by remember { mutableStateOf<Double?>(null) }
+    var riskStopMarker by remember { mutableStateOf<Double?>(null) }
     val mapStopZones = if (s.showStopLoss) s.stopZones.filter { z ->
         (z.side == StopLossZones.Side.BUY_SIDE && s.showBuySide) || (z.side == StopLossZones.Side.SELL_SIDE && s.showSellSide)
     }.filter { z -> when (s.confidenceIndex) { 1 -> z.confidence != StopLossZones.Confidence.LOW; 2 -> z.confidence == StopLossZones.Confidence.HIGH; else -> true } } else emptyList()
@@ -71,6 +80,10 @@ fun MapScreen(vm: MapViewModel = viewModel()) {
         }
 
         Spacer(Modifier.height(10.dp))
+        PositionRiskPanel(marketPrice = stats.price) { entry, stop ->
+            riskEntryMarker = entry
+            riskStopMarker = stop
+        }
         Label("Período de análise")
         Chips(listOf("15m", "1h", "4h"), s.intervalIndex) { vm.setInterval(it) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
@@ -128,7 +141,18 @@ fun MapScreen(vm: MapViewModel = viewModel()) {
         }
 
         Spacer(Modifier.height(10.dp))
-        Chips(listOf("±2%", "±5%", "±10%"), s.rangeIndex) { vm.setRange(it) }
+        Label("Faixa de preço personalizada")
+        Text("${fmtPrice(stats.price * (1.0 - s.rangePct))} — ${fmtPrice(stats.price * (1.0 + s.rangePct))}",
+            color = C.Text, style = Mono, fontSize = 13.sp)
+        Slider(
+            value = s.rangePct.toFloat(),
+            onValueChange = { vm.setRangePct(it.toDouble()) },
+            valueRange = 0.02f..0.30f,
+            steps = 27,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("±${(s.rangePct * 100).toInt()}% do preço atual · ajuste de 1% até ±30%",
+            color = C.Muted, fontSize = 10.sp)
         Spacer(Modifier.height(8.dp))
         Row {
             Text("SL", color = C.Muted, fontSize = 11.sp, modifier = Modifier.width(24.dp))
@@ -136,23 +160,27 @@ fun MapScreen(vm: MapViewModel = viewModel()) {
             Text("Liquidações est.", color = C.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
             Text("Book (${s.booksOk.joinToString { it.label }})", color = C.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
         }
-        Ladder(s.bins, stats.price, mapStopZones)
+        Ladder(s.bins, stats.price, mapStopZones, riskEntryMarker, riskStopMarker)
     }
 }
 
 @Composable
-private fun Ladder(bins: List<PriceBin>, price: Double, zones: List<StopLossZones.Zone>) {
+private fun Ladder(bins: List<PriceBin>, price: Double, zones: List<StopLossZones.Zone>, entryPrice: Double?, stopPrice: Double?) {
     val maxLiq = (bins.maxOfOrNull { it.liqUsd } ?: 0.0).coerceAtLeast(1.0)
     val maxBook = (bins.maxOfOrNull { it.bookUsd } ?: 0.0).coerceAtLeast(1.0)
     Column(Modifier.fillMaxWidth()) {
         bins.forEach { b ->
             val isNow = b.contains(price)
             val stopZone = zones.firstOrNull { b.mid >= it.low && b.mid <= it.high }
+            val isStop = stopPrice?.let { b.contains(it) } == true
+            val isEntry = entryPrice?.let { b.contains(it) } == true
             Row(
                 Modifier.fillMaxWidth().height(18.dp).background(if (isNow) C.Line else C.Bg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (stopZone == null) "" else "●", color = if (stopZone?.side == StopLossZones.Side.BUY_SIDE) C.Down else C.Up, fontSize = 9.sp, modifier = Modifier.width(24.dp))
+                Text(when { isStop -> "SL"; isEntry -> "EN"; stopZone != null -> "●"; else -> "" },
+                    color = when { isStop -> C.Down; isEntry -> C.Accent; stopZone?.side == StopLossZones.Side.BUY_SIDE -> C.Down; else -> C.Up },
+                    fontSize = 9.sp, modifier = Modifier.width(24.dp))
                 Text(fmtPrice(b.low), style = Mono, fontSize = 11.sp,
                     color = if (isNow) C.Accent else C.Muted, modifier = Modifier.width(64.dp))
                 Bar((b.liqUsd / maxLiq).toFloat(), if (b.low >= price) C.Up else C.Down, Modifier.weight(1f))

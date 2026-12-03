@@ -1,3 +1,13 @@
+## V8 — atualização 35 (2026-12-02) · Simulador de risco no Android
+- Android recebe o simulador LONG/SHORT, alavancagem de 1x a 200x e margem isolada/cruzada, reutilizando o motor matemático compartilhado.
+- Calcula exposição, quantidade BTC, margem, perda estimada, taxas, percentual do capital e relação risco/retorno; entrada e Stop Loss aparecem marcados na escada.
+- Mantém o comportamento exclusivamente informativo, sem conexão de execução ou envio de ordens.
+
+## V8 — atualização 34 (2026-12-02) · Faixa personalizada do Liquidity Map
+- Android e Windows passam a oferecer ajuste contínuo da faixa de preço de ±2% até ±30%, em passos de 1%, ancorada no preço atual.
+- A faixa selecionada alimenta a escada, os clusters e a estimativa de zonas Stop Loss; os filtros anteriores permanecem preservados.
+- O controle é somente visual/analítico e não altera ordens ou posições.
+
 # Changelog
 
 ## V8 — atualização 33 (2026-12-01) · Liquidity Map Pro — simulação de risco
