@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -128,7 +129,18 @@ fun MapScreen(vm: MapViewModel = viewModel()) {
         }
 
         Spacer(Modifier.height(10.dp))
-        Chips(listOf("±2%", "±5%", "±10%"), s.rangeIndex) { vm.setRange(it) }
+        Label("Faixa de preço personalizada")
+        Text("${fmtPrice(stats.price * (1.0 - s.rangePct))} — ${fmtPrice(stats.price * (1.0 + s.rangePct))}",
+            color = C.Text, style = Mono, fontSize = 13.sp)
+        Slider(
+            value = s.rangePct.toFloat(),
+            onValueChange = { vm.setRangePct(it.toDouble()) },
+            valueRange = 0.02f..0.30f,
+            steps = 27,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("±${(s.rangePct * 100).toInt()}% do preço atual · ajuste de 1% até ±30%",
+            color = C.Muted, fontSize = 10.sp)
         Spacer(Modifier.height(8.dp))
         Row {
             Text("SL", color = C.Muted, fontSize = 11.sp, modifier = Modifier.width(24.dp))

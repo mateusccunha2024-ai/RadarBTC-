@@ -38,6 +38,7 @@ data class MapState(
     val sensitivityIndex: Int = 1,
     val confidenceIndex: Int = 0,
     val rangeIndex: Int = 1,
+    val rangePct: Double = 0.05,
     val booksOk: List<Exchange> = emptyList(),
     val updatedAt: Long = 0,
 )
@@ -65,7 +66,13 @@ class MapViewModel : ViewModel() {
     }
 
     fun setRange(i: Int) {
-        _state.update { it.copy(rangeIndex = i.coerceIn(ranges.indices)) }
+        val index = i.coerceIn(ranges.indices)
+        _state.update { it.copy(rangeIndex = index, rangePct = ranges[index]) }
+        rebuild()
+    }
+    fun setRangePct(value: Double) {
+        if (!value.isFinite()) return
+        _state.update { it.copy(rangePct = value.coerceIn(0.02, 0.30)) }
         rebuild()
     }
     fun setStopLossVisible(value: Boolean) { _state.update { it.copy(showStopLoss = value) } }
@@ -110,7 +117,7 @@ class MapViewModel : ViewModel() {
     private fun rebuild() {
         val s = _state.value
         val price = s.stats?.price ?: return
-        val range = ranges[s.rangeIndex]
+        val range = s.rangePct
         val bins = LiquidityMap.buildBins(price, range, levels, books)
         val sensitivity = listOf(0.75, 1.0, 1.5)[s.sensitivityIndex]
         val zones = StopLossZones.estimate(candles, books, price, range, sensitivity)
