@@ -119,7 +119,7 @@ private fun LiqTable(title: String, list: List<LiqEvent>, cls: (Double) -> LiqCl
 @Composable
 fun StatusTab(ctx: AppContext, s: TerminalState) {
     val logs = remember(s.tick) { ctx.hub.logs(250) }
-    val counts = remember(s.tick / 7) { ctx.db.counts() }
+    val counts by rememberDbRead(emptyMap(), s.tick / 7) { ctx.db.counts() }
     val stats = remember(s.tick / 2) { processStats() }
     Panes(Modifier.fillMaxSize(), Pane(1.4f, null, "Conexões e livros", 600.dp) { pm ->
         Column(pm, verticalArrangement = Arrangement.spacedBy(8.dp)) {
