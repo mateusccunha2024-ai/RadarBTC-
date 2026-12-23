@@ -1,0 +1,33 @@
+package com.cunhac.btcradar.desktop
+
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.unit.Density
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Verifica o evento de clique no mesmo componente usado pela barra de abas desktop. */
+@OptIn(ExperimentalComposeUiApi::class)
+class TerminalNavigationInteractionTest {
+    @Test fun clickingDesktopTabButtonRequestsTheSelectedModule() {
+        var requestedTab: String? = null
+        val scene = ImageComposeScene(240, 80, Density(1f)) {
+            RadarTheme {
+                TerminalTabButton("LIQUIDITY WALLS", selected = false) { requestedTab = it }
+            }
+        }
+        try {
+            scene.render(0L)
+            val point = Offset(120f, 40f)
+            scene.sendPointerEvent(PointerEventType.Move, point, timeMillis = 1L)
+            scene.sendPointerEvent(PointerEventType.Press, point, timeMillis = 2L)
+            scene.sendPointerEvent(PointerEventType.Release, point, timeMillis = 3L)
+            scene.render(16_000_000L)
+            assertEquals("O clique na aba deve solicitar o módulo correto.", "LIQUIDITY WALLS", requestedTab)
+        } finally {
+            scene.close()
+        }
+    }
+}
