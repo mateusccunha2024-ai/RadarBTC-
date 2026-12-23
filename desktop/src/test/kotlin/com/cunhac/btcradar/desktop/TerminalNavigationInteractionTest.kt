@@ -1,7 +1,11 @@
 package com.cunhac.btcradar.desktop
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
@@ -41,7 +45,9 @@ class TerminalNavigationInteractionTest {
         var requestedTab: String? = null
         val scene = ImageComposeScene(240, 80, Density(1f)) {
             RadarTheme {
-                TerminalTabButton("LIQUIDITY WALLS", selected = false) { requestedTab = it }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    TerminalTabButton("LIQUIDITY WALLS", selected = false) { requestedTab = it }
+                }
             }
         }
         try {
