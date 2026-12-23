@@ -48,6 +48,7 @@ data class MapState(
     val confidenceIndex: Int = 0,
     val intervalIndex: Int = 0,
     val rangeIndex: Int = 1,
+    val rangePct: Double = 0.05,
     val booksOk: List<Exchange> = emptyList(),
 )
 
@@ -120,7 +121,13 @@ class MapModel(private val scope: CoroutineScope, private val hub: Hub) {
     }
 
     fun setRange(i: Int) {
-        state.update { it.copy(rangeIndex = i.coerceIn(ranges.indices)) }
+        val index = i.coerceIn(ranges.indices)
+        state.update { it.copy(rangeIndex = index, rangePct = ranges[index]) }
+        rebuild()
+    }
+    fun setRangePct(value: Double) {
+        if (!value.isFinite()) return
+        state.update { it.copy(rangePct = value.coerceIn(0.02, 0.30)) }
         rebuild()
     }
     fun setStopLossVisible(value: Boolean) { state.update { it.copy(showStopLoss = value) } }
@@ -178,7 +185,7 @@ class MapModel(private val scope: CoroutineScope, private val hub: Hub) {
     private fun rebuildLocked() {
         val s = state.value
         val price = livePrice(hub.stateFlow.value) ?: s.stats?.price ?: return
-        val range = ranges[s.rangeIndex]
+        val range = s.rangePct
         val currentCandles = candles
         val currentBooks = books
         val bins = LiquidityMap.buildBins(price, range, levels, currentBooks)
