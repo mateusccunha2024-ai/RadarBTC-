@@ -63,9 +63,51 @@ class MacroTest {
         assertEquals(LocalDate.of(2026, 12, 9), java.time.Instant.ofEpochMilli(f[0]).atZone(ZoneOffset.UTC).toLocalDate())
 
         val rss = """<rss><channel><item><title>US slaps new tariffs on chips - Reuters</title><link>https://x/1</link>
-            <pubDate>Thu, 26 Nov 2026 10:00:00 GMT</pubDate><source url="https://reuters.com">Reuters</source></item></channel></rss>"""
+            <pubDate>Thu, 26 Nov 2026 10:00:00 GMT</pubDate><source url="https://reuters.com">Reuters</source>
+            <description><![CDATA[<p>New <b>tariffs</b> announced on semiconductor imports.</p>]]></description></item></channel></rss>"""
         val n = MacroSources.parseRss(rss, "Google News")
         assertEquals("US slaps new tariffs on chips", n[0].title); assertEquals("Reuters", n[0].source)
+        assertEquals("New tariffs announced on semiconductor imports.", n[0].summary)
+        assertFalse(n[0].summary.contains("<"))
+    }
+
+    @Test fun newsRelevanceExplainsImpactSourceAndFreshness() {
+        val rateCut = MacroRules.classify("Federal Reserve announces an emergency rate cut")!!
+        val current = MacroRules.relevanceScore(rateCut, Reliability.OFFICIAL, now, now)
+        val stale = MacroRules.relevanceScore(rateCut, Reliability.OFFICIAL, now - 72 * H, now)
+        val weakerSource = MacroRules.relevanceScore(rateCut, Reliability.MEDIUM, now, now)
+        assertTrue(current.first in 0.0..1.0)
+        assertTrue(current.first > stale.first)
+        assertTrue(current.first > weakerSource.first)
+        assertEquals(listOf("Impacto", "Relação com BTC", "Confiabilidade da fonte", "Atualidade", "Canal macro/liquidez"), current.second.map { it.first })
+        assertEquals(100, current.second.first { it.first == "Confiabilidade da fonte" }.second)
+    }
+
+    @Test fun newsTimestampKindIsPreservedAndGdeltIsNotMislabelledAsPublication() {
+        val rawGdelt = """{"articles":[{"title":"Federal Reserve signals rate cut","domain":"reuters.com","url":"https://reuters.com/story","seendate":"20261223T120000Z"}]}"""
+        val detected = MacroSources.parseGdelt(rawGdelt).single()
+        assertEquals(NewsTimeKind.DETECTED, detected.timeKind)
+        val rss = """<rss><channel><item><title>Fed signals rate cut</title><link>https://x/2</link><pubDate>Wed, 23 Dec 2026 12:00:00 GMT</pubDate><source>Reuters</source></item></channel></rss>"""
+        assertEquals(NewsTimeKind.PUBLISHED, MacroSources.parseRss(rss, "RSS").single().timeKind)
+    }
+
+    @Test fun macroQueriesCoverPriorityEconomicThemes() {
+        val queries = MacroSources.NEWS_QUERIES.joinToString(" ").lowercase()
+        listOf("cpi", "pce", "nonfarm payrolls", "treasury yields", "dxy", "spot bitcoin etf").forEach {
+            assertTrue("Consulta ausente para $it", queries.contains(it))
+        }
+        assertEquals(10, MacroSources.NEWS_QUERIES.size)
+    }
+
+    @Test fun classifiesMacroDataEtfFlowsAndTreasuryMoves() {
+        val etf = MacroRules.classify("Spot Bitcoin ETF sees large net inflows")!!
+        assertEquals(NewsCategory.CRYPTO_MARKET, etf.category)
+        assertEquals(MacroDir.UNDETERMINED, etf.dir)
+        assertEquals(MacroDir.FAVORABLE, MacroRules.classify("SEC approves spot bitcoin ETF")!!.dir)
+        assertEquals(NewsCategory.US_POLITICS, MacroRules.classify("US nonfarm payrolls report released")!!.category)
+        assertEquals(NewsCategory.US_POLITICS, MacroRules.classify("Consumer Price Index report published")!!.category)
+        assertEquals(NewsCategory.MONETARY, MacroRules.classify("10-year Treasury yields move sharply")!!.category)
+        assertEquals(NewsCategory.MONETARY, MacroRules.classify("DXY dollar index climbs sharply")!!.category)
     }
 
     @Test fun classifiesOnlyHeadlinesWithEconomicLink() {
@@ -88,6 +130,7 @@ class MacroTest {
             news("US imposes new tariffs on Chinese electric vehicles - CNBC", "CNBC", 2 * H, rel = Reliability.MEDIUM),
             news("Old story about tariffs", "Reuters", 3 * D),
             news("Future dated tariffs story", "Reuters", -2 * H),
+            news("Weak relevance story", "unknown", H).copy(relevance = 0.2),
         ), now)
         assertEquals(1, out.size)
         assertEquals("Reuters", out[0].source)
@@ -233,4 +276,3 @@ class MacroTest {
         assertTrue(vol.value!! < 0)
     }
 }
-

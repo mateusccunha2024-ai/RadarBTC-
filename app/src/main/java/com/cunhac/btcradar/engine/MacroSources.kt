@@ -227,16 +227,21 @@ object MacroSources {
     }
 
     // ------------------------------------------------------------------ Notícias
-    data class RawNews(val title: String, val source: String, val url: String, val timeMs: Long, val origin: String)
+    data class RawNews(val title: String, val source: String, val url: String, val timeMs: Long, val origin: String,
+                       val timeKind: NewsTimeKind = NewsTimeKind.PUBLISHED, val summary: String = "")
 
     /** Temas buscados no Google News (últimas 24 h). */
     val NEWS_QUERIES = listOf(
         "(war OR missile OR airstrike OR invasion OR ceasefire OR \"military escalation\" OR \"Strait of Hormuz\") (US OR China OR Russia OR Iran OR Israel OR Taiwan OR Ukraine)",
         "(tariffs OR sanctions OR \"export controls\" OR \"trade deal\" OR \"trade war\")",
         "(\"oil prices\" OR OPEC OR \"natural gas prices\" OR \"energy supply\")",
-        "(\"Federal Reserve\" OR Powell OR FOMC OR \"rate cut\" OR \"rate hike\" OR \"inflation report\" OR \"jobs report\")",
-        "(\"debt ceiling\" OR \"government shutdown\" OR \"Treasury yields\" OR \"credit rating\" OR \"fiscal deficit\")",
+        "(\"Federal Reserve\" OR Powell OR FOMC OR \"rate cut\" OR \"rate hike\")",
+        "(CPI OR PCE OR \"consumer price index\" OR \"personal consumption expenditures\" OR inflation surprise)",
+        "(payroll OR \"nonfarm payrolls\" OR unemployment OR \"jobless claims\" OR \"average hourly earnings\")",
+        "(\"Treasury yields\" OR \"10-year yield\" OR \"2-year yield\" OR \"real yields\" OR DXY OR dollar)",
+        "(\"debt ceiling\" OR \"government shutdown\" OR \"credit rating\" OR \"fiscal deficit\" OR \"Treasury issuance\")",
         "(bitcoin OR crypto OR stablecoin) (SEC OR regulation OR bill OR ban OR \"strategic reserve\" OR ETF)",
+        "(\"spot bitcoin ETF\" OR \"bitcoin ETF inflows\" OR \"bitcoin ETF outflows\" OR institutional flows)",
     )
 
     fun gnewsUrl(q: String) = "https://news.google.com/rss/search?q=${enc("$q when:1d")}&hl=en-US&gl=US&ceid=US:en"
@@ -252,7 +257,9 @@ object MacroSources {
             if (src.isNotBlank() && title.endsWith(" - $src")) title = title.removeSuffix(" - $src")
             val raw = (it.selectFirst("pubDate") ?: it.selectFirst("dc|date") ?: it.selectFirst("date"))?.text()?.trim() ?: return@mapNotNull null
             val t = parseDate(raw) ?: return@mapNotNull null
-            RawNews(title, src, link, t, origin)
+            val excerpt = (it.selectFirst("description")?.text() ?: it.selectFirst("content|encoded")?.text().orEmpty())
+                .let { Jsoup.parse(it).text().replace(Regex("\\s+"), " ").trim().take(360) }
+            RawNews(title, src, link, t, origin, summary = excerpt)
         }
     }
 
@@ -504,16 +511,18 @@ object MacroSources {
             val o = a.jsonObject
             val t = runCatching { java.time.LocalDateTime.parse(o["seendate"]!!.jsonPrimitive.content, fmt).toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
                 ?: return@mapNotNull null
-            RawNews(o["title"]?.jsonPrimitive?.content ?: return@mapNotNull null, o["domain"]?.jsonPrimitive?.content ?: "", o["url"]?.jsonPrimitive?.content ?: "", t, "GDELT")
+            RawNews(o["title"]?.jsonPrimitive?.content ?: return@mapNotNull null, o["domain"]?.jsonPrimitive?.content ?: "", o["url"]?.jsonPrimitive?.content ?: "", t, "GDELT", NewsTimeKind.DETECTED)
         }
     }
 
-    /** Classifica e transforma em notícia do radar; sem regra que case = fora (sem ligação econômica clara). */
-    fun classify(raw: List<RawNews>): List<MacroNews> = raw.mapNotNull { r ->
+    /** Classifica a manchete e calcula um score heurístico explicável; sem regra econômica = fora. */
+    fun classify(raw: List<RawNews>, nowMs: Long = System.currentTimeMillis()): List<MacroNews> = raw.mapNotNull { r ->
         val rule = MacroRules.classify(r.title) ?: return@mapNotNull null
         val rel = if (r.origin == "Federal Reserve") Reliability.OFFICIAL else MacroRules.reliability(r.source.ifBlank { r.url })
+        val (score, factors) = MacroRules.relevanceScore(rule, rel, r.timeMs, nowMs)
         MacroNews(Integer.toHexString((r.url.ifBlank { r.title }).hashCode()), r.title, r.source.ifBlank { r.origin }, r.url, r.timeMs,
-            rule.category, rule.dir, rule.intensity, rule.horizon, rel, rule.intensity.weight * rel.weight, rule.rationale, rule.chain, r.origin)
+            rule.category, rule.dir, rule.intensity, rule.horizon, rel, score, rule.rationale, rule.chain, r.origin,
+            timeKind = r.timeKind, relevanceFactors = factors, summary = r.summary)
     }
 }
 

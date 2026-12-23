@@ -130,6 +130,7 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
     var tabName by remember { mutableStateOf(initialTab?.let { TABS.getOrNull(it) } ?: SettingsStore.s("tab.name", TABS[0])) }
     var settingsOpen by remember { mutableStateOf(showSettings) }
     var tabsOpen by remember { mutableStateOf(showTabs) }
+    var learningOpen by remember { mutableStateOf(false) }
     // Assistente (Jarvis): painel ao lado no PC, tela cheia no celular.
     var jarvisOpen by remember { mutableStateOf(showJarvis) }
     fun pick(t: String) { tabName = t; SettingsStore.put("tab.name", t); tabsOpen = false }
@@ -145,8 +146,10 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
         Row(Modifier.fillMaxSize()) {
         if (tablet) TabletRail(current, tabs) { pick(it) }
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            if (compact) CompactTopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings = { settingsOpen = !settingsOpen })
-            else TopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings ={ settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
+            if (compact) CompactTopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct,
+                onSettings = { settingsOpen = !settingsOpen }, onHelp = { learningOpen = true })
+            else TopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings = { settingsOpen = !settingsOpen },
+                jarvisOpen = jarvisOpen, onJarvis = { jarvisOpen = !jarvisOpen }, onHelp = { learningOpen = true })
             UpdateBar() // "Nova versão disponível · Atualizar agora" (só aparece quando há versão nova)
             // PC: as abas quebram linha quando não cabem (nenhuma fica escondida fora da tela); cada grupo fica junto.
             if (!compact && !tablet) FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
@@ -206,6 +209,7 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
             TabSheet(current, orderedTabs(tabs), onPick = { pick(it) }, onClose = { tabsOpen = false })
         }
         if (jarvisOpen && !sideJarvis) JarvisPanel(ctx, onClose = { jarvisOpen = false }, modifier = Modifier.fillMaxSize())
+        if (learningOpen) LearningSheet(current, onClose = { learningOpen = false })
         if (settingsOpen) {
             // Véu: clicar fora fecha o menu.
             Box(Modifier.fillMaxSize().background(Q.Bg.copy(alpha = 0.35f))
@@ -251,7 +255,7 @@ private fun TabletRail(current: String, tabs: List<String>, onPick: (String) -> 
 private fun SmallButton(label: String, on: Boolean = false, onClick: () -> Unit) = Tap(onClick) {
     Text(L(label), color = if (on) Q.Text else Q.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier.background(if (on) Q.Raised else Q.Panel, Shapes.control).border(1.dp, if (on) Q.LineStrong else Q.Line, Shapes.control)
+        modifier = Modifier.background(if (on) Q.Panel2 else Q.Bg, Shapes.control)
             .padding(horizontal = if (compact) 12.dp else 10.dp, vertical = if (compact) 8.dp else 4.dp))
 }
 
@@ -362,7 +366,7 @@ private fun TabSheet(current: String, tabs: List<String>, onPick: (String) -> Un
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, jarvisOpen: Boolean, onJarvis: () -> Unit) {
+private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, jarvisOpen: Boolean, onJarvis: () -> Unit, onHelp: () -> Unit) {
     // Blocos que quebram linha quando a janela fica estreita ou a fonte cresce (em vez de cortar com "…").
     FlowRow(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -401,6 +405,7 @@ private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, 
         }
         Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         SmallButton("ⓘ", on = Look.footnotes) { Look.useFootnotes(!Look.footnotes) }
+        SmallButton("?", onClick = onHelp)
         Spacer(Modifier.width(6.dp))
         SmallButton("A−") { UiScale.dec() }
         T("${(UiScale.scale * 100).roundToInt()}%", Q.Muted, 11, monoFont = true, modifier = Modifier.padding(horizontal = 5.dp))
@@ -418,7 +423,7 @@ private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, 
 
 /** Barra do celular: nome, preço, fontes e o menu; detalhes numa segunda linha que rola para o lado. */
 @Composable
-private fun CompactTopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit) {
+private fun CompactTopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, onHelp: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val roomy = maxWidth >= 380.dp * UiScale.font
         Column(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -439,6 +444,7 @@ private fun CompactTopBar(s: TerminalState, change24: Double?, onSettings: () ->
                 val live = s.liveCount()
                 T("$live/${CORE_VENUES.size} livros", if (live == CORE_VENUES.size) Q.Buy else if (live > 0) Q.Warn else Q.Sell,
                     11, bold = true, modifier = Modifier.padding(end = 8.dp))
+                SmallButton("?", onClick = onHelp)
                 SmallButton("⚙", onClick = onSettings)
             }
             Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -24,7 +24,7 @@ com o BTC, junta tudo num score de −100 a +100 e cruza o resultado com o order
 | Saldo do TGA | Treasury Fiscal Data (Daily Treasury Statement) | 6 h | |
 | Calendário: horário, impacto, expectativa, anterior | faireconomy.media (Forex Factory, semana atual) | 60 min | Não oficial; não traz o resultado |
 | Reuniões do FOMC | federalreserve.gov | 24 h | |
-| Notícias | Google News RSS (6 temas, últimas 24 h), Fed press releases (RSS), GDELT DOC 2.0 | 20–30 min | GDELT limita consultas; é complemento |
+| Notícias | Google News RSS (10 temas: geopolítica, comércio, energia, Fed, CPI/PCE, emprego, Treasuries/DXY, fiscal, cripto e ETFs), Fed press releases (RSS), GDELT DOC 2.0 | 20–30 min | GDELT limita consultas; é complemento |
 
 ### Fontes adicionadas na atualização 12
 | Dado | Fonte | Intervalo |
@@ -92,11 +92,24 @@ Faixas: ≤ −60 extremamente desfavorável · ≤ −20 desfavorável · −19
 Os pesos são uma escolha documentada (sensibilidade do BTC a juros, dólar, liquidez e apetite por risco), não um modelo estimado.
 
 ## Notícias
-Só entram manchetes que casam com uma regra de `MacroRules.NEWS` (palavra-chave no começo de palavra). Cada regra define
-categoria, direção, intensidade, horizonte, justificativa e a cadeia "evento → indicador → mercado americano → BTC".
-Manchete sem ligação econômica clara fica de fora. Confiabilidade: fonte oficial (Fed, Tesouro, BLS, BEA, SEC, Casa Branca),
-alta (Reuters, AP, Bloomberg, FT, WSJ, CNBC, BBC etc.), média (demais). Repetidas entre veículos (títulos com ≥ 60% das
-palavras iguais) viram uma só, mantendo a fonte mais confiável. Fora: mais de 48 h ou data no futuro.
+
+Só entram manchetes que casam com uma regra de `MacroRules.NEWS` (palavra-chave no começo de palavra); manchetes sem
+ligação econômica clara com BTC/risco global são descartadas. A classificação é heurística e pode errar contexto, negação
+ou ironia; não substitui a leitura da matéria original.
+
+A relevância exibida (0–100) é uma pontuação explicável, não uma probabilidade e não foi calibrada por modelo estatístico:
+intensidade do evento (40%), relação direta com BTC (20%), confiabilidade da fonte (15%), atualidade (15%) e canal de
+transmissão macro/liquidez (10%). O detalhe da notícia expõe os cinco componentes utilizados. O radar aplica piso de
+45/100 e mostra primeiro as maiores pontuações. Faixas: ≥ 84 alto impacto, ≥ 68 médio impacto e 45–67 baixo impacto; dentro das faixas, não há garantia de impacto realizado no preço.
+
+Confiabilidade: fonte oficial (Fed, Tesouro, BLS, BEA, SEC, Casa Branca), alta (Reuters, AP, Bloomberg, FT, WSJ, CNBC,
+BBC etc.), média (demais). Repetidas entre veículos (títulos com ≥ 60% das palavras iguais) viram uma só, mantendo a
+fonte mais confiável. Fora: mais de 48 h, data futura ou score abaixo do piso de 45.
+
+Os horários têm semântica própria: RSS usa `pubDate` e é exibido como publicação; GDELT usa `seendate` e é exibido
+como momento em que GDELT detectou a matéria. O feed não informa necessariamente quando o acontecimento ocorreu.
+Quando o RSS fornece `description` ou `content:encoded`, o app exibe um trecho limpo de até 360 caracteres, identificado como resumo fornecido pela fonte. Se o feed não trouxer descrição, o app informa isso e direciona para a matéria original; não inventa resumo. O Radar também não inventa horário do evento.
+Categorias incluem economia dos EUA, juros/Fed/dólar, dívida, comércio, geopolítica, energia, mercado cripto e regulação. A chave de cache do Google News usa o prefixo `gn2_` para não misturar resultados guardados por consultas antigas. Cada notícia mostra uma hipótese de transmissão e quais indicadores acompanhar para confirmar ou invalidar essa hipótese.
 
 ## Leitura integrada com o order flow
 Macro (faixa do score) × fluxo agressor de 15 min (delta/volume > +10% comprador, < −10% vendedor) × liquidações reais de 1 h

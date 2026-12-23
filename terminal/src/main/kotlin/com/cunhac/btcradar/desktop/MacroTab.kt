@@ -41,6 +41,7 @@ import com.cunhac.btcradar.engine.MacroFactor
 import com.cunhac.btcradar.engine.MacroIntensity
 import com.cunhac.btcradar.engine.MacroNews
 import com.cunhac.btcradar.engine.NewsCategory
+import com.cunhac.btcradar.engine.NewsTimeKind
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -314,15 +315,31 @@ private fun News(s: MacroState) {
     var cat by remember { mutableIntStateOf(SettingsStore.i("mc.news.cat", 0)) }
     val cats = listOf<NewsCategory?>(null) + NewsCategory.entries
     val now = s.updatedMs
-    val list = s.news.filter { cats.getOrNull(cat) == null || it.category == cats[cat] }
-    Section("Notícias com ligação econômica ao BTC", Modifier.fillMaxWidth()) {
+    val list = s.news.asSequence()
+        .filter { it.relevance >= 0.45 }
+        .filter { cats.getOrNull(cat) == null || it.category == cats[cat] }
+        .sortedWith(compareByDescending<MacroNews> { it.relevance }.thenByDescending { it.timeMs })
+        .take(60).toList()
+    Section("Notícias com impacto potencial no mercado", Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            T("Só entram manchetes que passam pelas regras econômicas do Radar e pelo piso de relevância. A pontuação é heurística e explicável, não uma probabilidade de alta ou queda.", Q.Muted, 11, wrap = true)
             Chips("Tema", cats.map { it?.label ?: "Todos" }, cat.coerceIn(0, cats.size - 1)) { cat = it; SettingsStore.put("mc.news.cat", it) }
-            if (list.isEmpty()) Empty("Nenhuma notícia relevante agora", "Só entram manchetes das últimas 48 h com ligação econômica clara (juros, dólar, energia, comércio, conflitos, regulação).")
-            list.take(60).forEach { n -> NewsRow(n, now) }
-            Footnote("Classificação automática por regras de palavras-chave sobre a manchete (docs/MACRO.md). Repetições entre veículos são agrupadas; abra o link para ler a matéria completa.")
+            if (list.isEmpty()) Empty("Nenhuma notícia passou pelo filtro", "O Radar não encontrou manchetes recentes com ligação econômica suficiente. Isso não significa ausência de risco ou de eventos.")
+            list.forEach { n -> NewsRow(n, now) }
+            Footnote("A pontuação combina intensidade (40%), relação com BTC (20%), confiabilidade da fonte (15%), atualidade (15%) e canal macro/liquidez (10%). Quando o RSS fornece descrição textual, ela aparece como resumo atribuído à fonte; o Radar não inventa um resumo quando esse campo está ausente. O horário do acontecimento também não é informado por todos os feeds.")
         }
     }
+}
+
+private fun newsWatchlist(n: MacroNews): String = when (n.category) {
+    NewsCategory.MONETARY -> "Hipótese a verificar: Treasury 2a/10a, futuros de Fed funds, DXY e reação do BTC após a divulgação."
+    NewsCategory.FISCAL -> "Hipótese a verificar: yields, DXY, calendário de emissão, TGA e condições de liquidez."
+    NewsCategory.TRADE -> "Hipótese a verificar: DXY, petróleo, yields e comportamento do Nasdaq; confirme se o mercado precificou o evento."
+    NewsCategory.CONFLICT -> "Hipótese a verificar: petróleo, ouro, DXY, VIX e bolsas. O efeito sobre BTC pode mudar conforme a reação do risco global."
+    NewsCategory.ENERGY -> "Hipótese a verificar: WTI/Brent, inflação implícita, yields e DXY; não presuma repasse automático ao Bitcoin."
+    NewsCategory.CRYPTO_MARKET -> "Hipótese a verificar: fluxo líquido oficial por fundo e data, volume spot, prêmio/desconto e resposta dos derivativos; fluxo diário não é execução intradiária."
+    NewsCategory.CRYPTO_REG -> "Hipótese a verificar: comunicado oficial, texto da decisão, cronograma regulatório, stablecoins e dados publicados pelas plataformas afetadas."
+    NewsCategory.US_POLITICS -> "Hipótese a verificar: divulgação oficial, consenso, resultado, revisões e reação de yields/DXY."
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -330,22 +347,47 @@ private fun News(s: MacroState) {
 private fun NewsRow(n: MacroNews, now: Long) {
     val uri = LocalUriHandler.current
     var open by remember(n.id) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(Q.Panel2).padding(6.dp)) {
-        val shown = I18n.news(n.title)
-        Tap({ open = !open }) { T(shown, Q.Text, 12, bold = n.intensity.weight >= MacroIntensity.HIGH.weight, wrap = true, tr = false) }
-        T("${n.source} · ${n.reliability.label} · ${ageTxt(now, n.timeMs)} · ${DT.format(Date(n.timeMs))}", Q.Muted, 11, wrap = true)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 3.dp)) {
-            Badge(n.dir.label, dirColor(n.dir))
-            Badge("Intensidade " + n.intensity.label.lowercase(), if (n.intensity.weight >= MacroIntensity.HIGH.weight) Q.Accent else Q.Muted)
+    val score = (n.relevance * 100).toInt().coerceIn(0, 100)
+    val level = when { score >= 84 -> "ALTO IMPACTO"; score >= 68 -> "MÉDIO IMPACTO"; else -> "BAIXO IMPACTO" }
+    val scoreColor = when { score >= 84 -> Q.Accent; score >= 68 -> Q.Warn; else -> Q.Muted }
+    val clockLabel = if (n.timeKind == NewsTimeKind.DETECTED) "Detectada pelo GDELT" else "Publicada"
+    Column(Modifier.fillMaxWidth().background(Q.Panel2).padding(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T("${score}/100", scoreColor, 13, bold = true, monoFont = true)
+            T("  $level", scoreColor, 10, bold = true, wrap = true, modifier = Modifier.weight(1f))
+            OutlineButton(if (open) "Ocultar" else "Detalhes", color = Q.Muted, size = 10) { open = !open }
+        }
+        Tap({ open = !open }) { T(I18n.news(n.title), Q.Text, 13, bold = true, wrap = true, tr = false) }
+        T("${n.source} · ${n.reliability.label} · $clockLabel ${DT.format(Date(n.timeMs))} · ${ageTxt(now, n.timeMs)}", Q.Muted, 11, wrap = true)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
             Badge(n.category.label, Q.Muted)
+            Badge(n.intensity.label, if (n.intensity.weight >= MacroIntensity.HIGH.weight) Q.Accent else Q.Muted)
+            Badge(n.dir.label, dirColor(n.dir))
         }
         if (open) {
-            if (shown != n.title) T(L("Original") + ": " + n.title, Q.Muted, 11, wrap = true, tr = false, modifier = Modifier.padding(top = 4.dp))
-            T(n.rationale, Q.Text, 11, wrap = true, modifier = Modifier.padding(top = 4.dp))
-            T(n.chain.joinToString(" → "), Q.Muted, 11, wrap = true)
-            T("Horizonte: ${n.horizon.label} · relevância ${(n.relevance * 100).toInt()}%", Q.Muted, 11, wrap = true)
-            if (n.url.isNotBlank()) Box(Modifier.padding(top = 4.dp)) { OutlineButton("Abrir a matéria") { runCatching { uri.openUri(n.url) } } }
-        } else T("Toque no título para ver a cadeia de impacto", Q.Muted, 10)
+            if (I18n.news(n.title) != n.title) T("Manchete original: ${n.title}", Q.Muted, 11, wrap = true, tr = false, modifier = Modifier.padding(top = 6.dp))
+            if (n.summary.isNotBlank()) {
+                T("Resumo fornecido pela fonte", Q.Text, 11, bold = true, modifier = Modifier.padding(top = 6.dp))
+                T(n.summary, Q.Muted, 12, wrap = true)
+            } else {
+                T("A fonte consultada não forneceu um resumo textual; abra a matéria original para ler o conteúdo completo.", Q.Muted, 11, wrap = true, modifier = Modifier.padding(top = 6.dp))
+            }
+            T("Por que entrou no radar", Q.Text, 11, bold = true, modifier = Modifier.padding(top = 6.dp))
+            T(n.rationale, Q.Muted, 12, wrap = true)
+            T("Impacto potencial no Bitcoin", Q.Text, 11, bold = true, modifier = Modifier.padding(top = 6.dp))
+            T(n.chain.joinToString(" → "), Q.Muted, 12, wrap = true)
+            T(newsWatchlist(n), Q.Muted, 11, wrap = true, modifier = Modifier.padding(top = 3.dp))
+            T("Horizonte indicado pela regra: ${n.horizon.label}. Isso descreve uma hipótese de transmissão, não uma previsão.", Q.Muted, 11, wrap = true, modifier = Modifier.padding(top = 3.dp))
+            T("Composição do score (heurística)", Q.Text, 11, bold = true, modifier = Modifier.padding(top = 6.dp))
+            n.relevanceFactors.forEach { (name, value) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    T(name, Q.Muted, 11, wrap = true, modifier = Modifier.weight(1f))
+                    T("$value/100", Q.Text, 11, monoFont = true)
+                }
+            }
+            T(if (n.eventTimeMs != null) "Horário do acontecimento: ${DT.format(Date(n.eventTimeMs))}" else "Horário exato do acontecimento: não informado pela fonte consultada.", Q.Muted, 10, wrap = true, modifier = Modifier.padding(top = 5.dp))
+            if (n.url.isNotBlank()) Box(Modifier.padding(top = 6.dp)) { OutlineButton("Abrir fonte original") { runCatching { uri.openUri(n.url) } } }
+        } else T("Abra para ver a justificativa, os fatores e o que acompanhar.", Q.Muted, 10)
     }
 }
 
@@ -564,4 +606,3 @@ private fun MoreData(s: MacroState) {
 private fun fngLabel(s: String) = when (s.lowercase()) {
     "extreme fear" -> "Medo extremo"; "fear" -> "Medo"; "neutral" -> "Neutro"; "greed" -> "Ganância"; "extreme greed" -> "Ganância extrema"; else -> s
 }
-
