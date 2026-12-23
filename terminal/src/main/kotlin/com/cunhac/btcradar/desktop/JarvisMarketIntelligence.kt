@@ -111,13 +111,14 @@ data class JarvisMarketReport(
 ) {
     /** Fatos compactos e rastreáveis para o modelo de linguagem; o LLM não calcula nem inventa métricas. */
     fun toFacts(): List<Fact> {
-        val signalText = signals.take(8).joinToString("; ") {
+        val signalText = signals.take(12).joinToString("; ") {
             "${it.title}: ${it.explanation}"
         }.ifBlank { "Nenhum sinal quantitativo suficiente foi confirmado." }
         fun scenarioText(s: JarvisMarketScenario): String {
             val support = s.supportingEvidence.joinToString("; ").ifBlank { "sem evidência favorável suficiente" }
             val invalid = s.invalidatingEvidence.joinToString("; ").ifBlank { "nenhuma evidência contrária detectada no snapshot" }
-            return "${s.thesis} Evidências: $support. Invalidação/contrapontos: $invalid."
+            val conditions = s.confirmationConditions.joinToString("; ").ifBlank { "sem gatilhos adicionais definidos" }
+            return "${s.thesis} Para confirmação: $conditions. Evidências: $support. Invalidação/contrapontos: $invalid."
         }
         val unavailable = snapshot.unavailableDomains.joinToString(", ").ifBlank { "nenhum domínio crítico ausente identificado" }
         val hubAgeSeconds = ((generatedAtMs - snapshot.hubUpdatedAtMs).coerceAtLeast(0L) / 1_000L)
@@ -159,10 +160,8 @@ object JarvisMarketSnapshotBuilder {
             val age = nowMs - book.lastUpdateMs
             book.valid && live && age in 0L..15_000L
         }.values
-        val freshMark = state.tickers.values.any { ticker ->
-            ticker.markPrice != null && ticker.timeMs > 0 && nowMs - ticker.timeMs in 0L..30_000L
-        }
-        val price = state.price.takeIf { liveBooks > 0 || freshMark }
+        // Preço só é considerado atual quando existe ao menos um livro válido e vivo.
+        val price = state.price.takeIf { liveBooks > 0 }
         val oiFresh = OI_VENUES.all { venue ->
             val ticker = state.tickers[venue]
             ticker?.oiBtc != null && ticker.timeMs > 0 && nowMs - ticker.timeMs in 0L..30_000L
@@ -187,12 +186,12 @@ object JarvisMarketSnapshotBuilder {
             JarvisDivergenceObservation(d.kind == DivKind.BULLISH, d.windowMs, d.detectedMs, d.text)
         }
 
-        val liquidations = hub.liqs.recent(2_000).filter { nowMs - it.timeMs in 0L..3_600_000L }
+        val liquidations = hub.liqs.recent(2_000).filter { nowMs - it.recvMs in 0L..3_600_000L }
         val liqSummary = JarvisLiquidationSummary(
             longUsd = liquidations.filter { it.side == LiqSide.LONG }.sumOf { it.qtyBtc * it.price },
             shortUsd = liquidations.filter { it.side == LiqSide.SHORT }.sumOf { it.qtyBtc * it.price },
             eventCount = liquidations.size,
-            latestEventAtMs = liquidations.maxOfOrNull { it.timeMs },
+            latestEventAtMs = liquidations.maxOfOrNull { it.recvMs },
         )
 
         val etfLatest = etf.latest
@@ -204,7 +203,7 @@ object JarvisMarketSnapshotBuilder {
             if (openInterestBtc == null) add("OI agregado completo")
             if (funding.isEmpty()) add("funding recente")
             if (liveBooks == 0) add("order books vivos")
-            if (liqSummary.eventCount == 0) add("liquidações na última hora")
+            // Nenhum evento de liquidação não significa indisponibilidade da fonte.
             if (etfLatest == null) add("fluxo ETF recente")
             if (macroScore?.score == null) add("score macro")
         }
@@ -238,7 +237,7 @@ object JarvisMarketSnapshotBuilder {
             macroUpdatedAtMs = macro.updatedMs,
             macroSourceCount = macro.sources.count { it.ok },
             macroNewsCount = macro.news.size,
-            highImpactEvents = macro.calendar.count { it.high && it.timeMs >= nowMs - 3_600_000L },
+            highImpactEvents = macro.calendar.count { it.high && it.timeMs in nowMs..(nowMs + 86_400_000L) },
             evidence = evidence,
             unavailableDomains = unavailable,
         )
@@ -348,6 +347,63 @@ object JarvisMarketAnalysisEngine {
             )
         }
 
+        val fundingRates = snapshot.funding.map { it.rate }.sorted()
+        val fundingMedian = fundingRates.getOrNull(fundingRates.size / 2)
+        if (fundingMedian != null) {
+            signals += JarvisMarketSignal(
+                id = "funding-context",
+                title = when {
+                    fundingMedian > 0.0 -> "Funding positivo nas exchanges observadas"
+                    fundingMedian < 0.0 -> "Funding negativo nas exchanges observadas"
+                    else -> "Funding próximo de zero"
+                },
+                direction = JarvisSignalDirection.NEUTRAL,
+                explanation = "Mediana observada: ${fmt(fundingMedian * 100)}% em ${snapshot.funding.size} exchanges.",
+                evidence = snapshot.funding.take(5).map { "${it.venue}: ${fmt(it.rate * 100)}%" },
+                limitation = "A convenção e o intervalo de funding podem variar entre exchanges; o sinal isolado não mede posicionamento extremo.",
+            )
+        }
+
+        val bidDepth = snapshot.bidDepthBtc1Pct
+        val askDepth = snapshot.askDepthBtc1Pct
+        if (bidDepth != null && askDepth != null && bidDepth + askDepth > 0.0) {
+            val side = when {
+                bidDepth > askDepth -> "bid"
+                askDepth > bidDepth -> "ask"
+                else -> "equilibrada"
+            }
+            signals += JarvisMarketSignal(
+                id = "visible-book-depth",
+                title = "Profundidade visível do livro",
+                direction = JarvisSignalDirection.NEUTRAL,
+                explanation = "Profundidade em até 1% do preço: bid ${fmt(bidDepth)} BTC; ask ${fmt(askDepth)} BTC; assimetria para $side.",
+                evidence = listOf("${snapshot.liveBooks} livros vivos de ${snapshot.totalBooks} snapshots válidos"),
+                limitation = "Liquidez exibida pode ser cancelada, reposicionada ou fragmentada; não equivale a intenção executada.",
+            )
+        }
+
+        if (snapshot.magnetZones > 0 || snapshot.stopLossZones > 0) {
+            signals += JarvisMarketSignal(
+                id = "liquidity-map-context",
+                title = "Mapa de liquidez e zonas estimadas",
+                direction = JarvisSignalDirection.NEUTRAL,
+                explanation = "${snapshot.magnetZones} regiões magnéticas e ${snapshot.stopLossZones} zonas estimadas de Stop Loss no snapshot.",
+                evidence = listOf("Snapshot Stop Loss: ${snapshot.stopLossSnapshotAtMs ?: "sem timestamp"}"),
+                limitation = "Zonas são estimativas derivadas de candles/livros; não são ordens stop observadas nem garantem reação do preço.",
+            )
+        }
+
+        if (snapshot.macroNewsCount > 0 || snapshot.highImpactEvents > 0) {
+            signals += JarvisMarketSignal(
+                id = "macro-news-calendar",
+                title = "Contexto de notícias e agenda macro",
+                direction = JarvisSignalDirection.NEUTRAL,
+                explanation = "${snapshot.macroNewsCount} notícias armazenadas e ${snapshot.highImpactEvents} eventos de alto impacto nas próximas 24h.",
+                evidence = listOf("${snapshot.macroSourceCount} fontes macro marcadas como ativas"),
+                limitation = "Manchetes e eventos são contexto; impacto no BTC depende de surpresa, transmissão e reação observada do mercado.",
+            )
+        }
+
         val bullish = signals.filter { it.direction == JarvisSignalDirection.BULLISH }
         val bearish = signals.filter { it.direction == JarvisSignalDirection.BEARISH }
         val neutral = signals.filter { it.direction == JarvisSignalDirection.NEUTRAL }
@@ -355,12 +411,11 @@ object JarvisMarketAnalysisEngine {
             bullish.isNotEmpty() && bearish.isNotEmpty() -> JarvisMarketBias.MIXED
             bullish.isNotEmpty() -> JarvisMarketBias.BULLISH
             bearish.isNotEmpty() -> JarvisMarketBias.BEARISH
-            neutral.isNotEmpty() -> JarvisMarketBias.MIXED
             else -> JarvisMarketBias.UNDETERMINED
         }
         val coverageDomains = listOf(
             snapshot.price != null,
-            snapshot.flow.isNotEmpty(),
+            snapshot.flow.any { it.volumeBtc > 0.0 },
             snapshot.openInterestBtc != null || snapshot.funding.isNotEmpty(),
             snapshot.liveBooks > 0,
             snapshot.magnetZones > 0 || snapshot.stopLossZones > 0,
@@ -417,7 +472,3 @@ object JarvisMarketAnalysisEngine {
 
     private fun fmt(value: Double): String = String.format(Locale.US, "%.3f", value)
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

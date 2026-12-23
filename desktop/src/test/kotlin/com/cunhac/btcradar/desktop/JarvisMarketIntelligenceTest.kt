@@ -30,23 +30,23 @@ class JarvisMarketIntelligenceTest {
         funding = emptyList(),
         flow = flow,
         divergences = divergences,
-        liveBooks = 2,
-        totalBooks = 3,
-        bidDepthBtc1Pct = 12.0,
-        askDepthBtc1Pct = 10.0,
+        liveBooks = 0,
+        totalBooks = 0,
+        bidDepthBtc1Pct = null,
+        askDepthBtc1Pct = null,
         liquidations1h = liquidations1h,
-        magnetZones = 2,
-        stopLossZones = 3,
-        stopLossSnapshotAtMs = now,
-        etfLatestDate = "2026-12-22",
+        magnetZones = 0,
+        stopLossZones = 0,
+        stopLossSnapshotAtMs = null,
+        etfLatestDate = null,
         etfLatestNetFlowMUsd = null,
         etfNetFlow5dMUsd = etfNetFlow5dMUsd,
         macroScore = macroScore,
         macroDirection = macroDirection,
         macroConfidence = 70,
         macroUpdatedAtMs = now,
-        macroSourceCount = 4,
-        macroNewsCount = 2,
+        macroSourceCount = 0,
+        macroNewsCount = 0,
         highImpactEvents = 0,
         evidence = emptyList(),
         unavailableDomains = emptyList(),
@@ -133,7 +133,27 @@ class JarvisMarketIntelligenceTest {
         val signal = report.signals.single()
         assertEquals("liquidations-1h", signal.id)
         assertEquals(JarvisSignalDirection.NEUTRAL, signal.direction)
-        assertEquals(JarvisMarketBias.MIXED, report.bias)
+        assertEquals(JarvisMarketBias.UNDETERMINED, report.bias)
+    }
+
+    @Test
+    fun fundingAndVisibleBookAreReportedWithoutDirectionalBias() {
+        val report = JarvisMarketAnalysisEngine.analyze(
+            snapshot().copy(
+                funding = listOf(
+                    JarvisFundingObservation("Binance", 0.0001, now),
+                    JarvisFundingObservation("Bybit", 0.0002, now),
+                ),
+                bidDepthBtc1Pct = 12.0,
+                askDepthBtc1Pct = 8.0,
+                liveBooks = 2,
+                totalBooks = 3,
+            )
+        )
+
+        assertTrue(report.signals.any { it.id == "funding-context" })
+        assertTrue(report.signals.any { it.id == "visible-book-depth" })
+        assertEquals(JarvisMarketBias.UNDETERMINED, report.bias)
     }
 
     @Test
@@ -142,6 +162,8 @@ class JarvisMarketIntelligenceTest {
             price = null,
             openInterestBtc = null,
             liveBooks = 0,
+            bidDepthBtc1Pct = null,
+            askDepthBtc1Pct = null,
             magnetZones = 0,
             stopLossZones = 0,
             etfLatestDate = null,
@@ -160,5 +182,3 @@ class JarvisMarketIntelligenceTest {
         assertTrue(report.toFacts().any { it.text.contains("Dados indisponíveis") })
     }
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
