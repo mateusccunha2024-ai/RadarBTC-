@@ -166,7 +166,7 @@ object JarvisFacts {
         return Regex("\\b[A-Z]{2,5}\\b").findAll(q).map { it.value }.firstOrNull { it !in NOT_TICKERS }
     }
 
-    fun collect(ctx: AppContext, topics: Set<Topic>): List<Fact> {
+    fun collect(ctx: AppContext, topics: Set<Topic>, limit: Int = 48): List<Fact> {
         val out = ArrayList<Fact>()
         val t = if (topics.isEmpty() || Topic.SUMMARY in topics) topics + setOf(Topic.PRICE, Topic.FLOW, Topic.LIQ, Topic.MACRO) else topics
         val s = ctx.hub.stateFlow.value
@@ -286,7 +286,7 @@ object JarvisFacts {
             out += Fact("O BTC negocia 24 horas, todos os dias.", "StomperBTC")
         }
         if (Topic.STATUS in t) out += Fact("Livros ao vivo: ${s.liveCount()} de ${CORE_VENUES.size}; ${String.format(BR, "%,.0f", s.msgsPerSec)} mensagens por segundo", src)
-        return out.take(48)
+        return out.take(limit.coerceIn(1, 128))
     }
 
     private fun hhmmDate(ms: Long) = java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(ms))
@@ -755,12 +755,22 @@ object Jarvis {
 
     private suspend fun answerFactsOffMain(ctx: AppContext, q: String, topics: Set<Topic>): FactsAnswer {
         val marketIntent = JarvisIntentRouter.isMarketIntent(q, topics)
+        // Perguntas de mercado recebem um snapshot transversal, não apenas os tópicos citados.
+        // O snapshot lê estados existentes do Hub/Map/ETF/Macro e nunca abre conexões próprias.
+        val marketSnapshot = if (marketIntent) runCatching { JarvisMarketSnapshotBuilder.build(ctx) }.getOrNull() else null
+        val marketReport = marketSnapshot?.let { runCatching { JarvisMarketAnalysisEngine.analyze(it) }.getOrNull() }
         val collectionTopics = when {
+            marketIntent -> JarvisMarketSnapshotBuilder.MARKET_TOPICS
             topics.isNotEmpty() -> topics
-            marketIntent -> setOf(Topic.SUMMARY)
             else -> emptySet()
         }
-        val facts = ArrayList(if (collectionTopics.isEmpty()) emptyList() else JarvisFacts.collect(ctx, collectionTopics))
+        val analysisFacts = marketReport?.toFacts().orEmpty()
+        val facts = ArrayList<Fact>()
+        facts += analysisFacts
+        if (collectionTopics.isNotEmpty()) {
+            val rawFacts = marketSnapshot?.evidence ?: JarvisFacts.collect(ctx, collectionTopics, limit = 96)
+            facts += rawFacts
+        }
         facts += JarvisMemory.asFacts(q)
         facts += runCatching { JarvisSkills.run(q) }.getOrDefault(emptyList())
         JarvisFacts.symbol(q)?.let { s -> ScoreBook.fact(s)?.let { facts += it } }
@@ -791,7 +801,10 @@ object Jarvis {
             if (!generalAnswer.isNullOrBlank()) return FactsAnswer(generalAnswer, emptyList(), "Ollama local", card)
         }
         val ordered = JarvisChat.focus(facts, topics).let { f -> if (JarvisChat.asksConcept(q)) f.sortedBy { if (it.text.startsWith("Conceito")) 0 else 1 } else f }
-        val used = ordered.take(28)
+        // Reserva espaço para a leitura cruzada e completa com fatos específicos dos módulos.
+        val used = if (analysisFacts.isNotEmpty()) {
+            analysisFacts + JarvisChat.focus(facts.filterNot { it in analysisFacts }, topics).take(28 - analysisFacts.size)
+        } else ordered.take(28)
         if (ai && used.isNotEmpty()) {
             val answer = runCatching { llmAnswer(q, used, strict = true) }.getOrNull()
             if (!answer.isNullOrBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
@@ -918,3 +931,5 @@ FACTS:
         "Para o fluxo de trade, diga por exemplo: plano de trade BTC, time machine TSLA, ou scanner de ações. " +
         "Eu calculo entrada, stop, alvo, 10 mil simulações, tamanho e risco, mas nunca envio ordens.")
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
