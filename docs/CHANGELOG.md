@@ -22,6 +22,10 @@
 - Os testes do tutorial já integrados verificam avanço persistido de capítulo e fechamento por clique fora.
 - O PR #156 adiciona teste de clique do botão de aba desktop e teste unitário do resumo de integridade dos feeds.
 
+## V8 — validação adicional do livro Binance no Brasil (23/12/2026)
+- Dois ciclos adicionais após reconexão aplicaram 200 deltas sequenciais cada, totalizando 45,1 s sem quebra de `pu`.
+- A evidência está registrada em `docs/API_CONNECTION_STATUS.md`; a aplicação dos níveis do book no app e o teste de estabilidade de várias horas continuam pendentes.
+
 # Changelog
 
 ## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
