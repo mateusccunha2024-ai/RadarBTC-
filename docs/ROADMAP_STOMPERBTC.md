@@ -2,7 +2,7 @@
 
 **Documento vivo de planejamento e execução**  
 Última atualização: 23/12/2026  
-Base de referência: main — 6f411418a4becf98a695d69e0a42f86a046a1425
+Base de referência inicial: main — e8f7fe03811dd55a1f72afbf77e0b83114834c1b
 
 > Este documento é a fonte de verdade da sequência de trabalho. Toda mudança relevante deve atualizar status, critérios de aceite, testes e links de PR/Release. Nada será marcado como concluído apenas porque compila.
 
@@ -41,17 +41,22 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 - PR #144 integrado na main no commit 6f411418a4becf98a695d69e0a42f86a046a1425.
 
 ### Limitações documentadas
-- Binance REST/snapshot e Open Interest precisam de validação no Brasil; runner externo pode sofrer bloqueio geográfico.
-- Semântica do lado agressor da Coinbase ainda precisa de confirmação com dados reais.
+- Binance REST snapshot, OI atual/histórico e WebSockets de depth, aggTrade e markPrice foram validados no PC Windows no Brasil em 23/12/2026; runner dos EUA segue bloqueado por geografia. ForceOrder teve handshake, sem evento natural observado; reconexão longa e sincronização após gap ainda pendentes.
+- Coinbase Advanced Trade: market_trades.side é lado do maker; o parser agora inverte para recuperar o agressor. Correção integrada em #147; validação local prolongada ainda pendente.
 - Feeds públicos de liquidação têm cobertura parcial.
 - Livro é agregado por preço; parede que desaparece não significa que executou e não revela autoria.
 - Sinais Long/Short são inferências.
-- Ainda faltam testes automatizados de interação/clique na interface.
+- Automação de interação/clique ainda está pendente; o novo resumo de saúde terá testes unitários.
 - Hyperliquid e Bitget têm profundidade limitada para alguns módulos.
 
-### PRs existentes que devem ser revisados antes de duplicar trabalho
-- PR #141 — faixa personalizada do Liquidity Map e simulador de risco Android: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/141
-- PR #142 — consultas SQLite fora da thread da interface: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/142
+### PRs e integrações em andamento
+- PR #142 — consultas SQLite fora da thread da interface: MERGED, commit 554338fb0751305069d7bdcf41c35f48235f7b08.
+- PR #145 — este plano mestre: MERGED, commit e8f7fe03811dd55a1f72afbf77e0b83114834c1b.
+- PR #147 — correção do lado agressor Coinbase: MERGED, commit 1439db1f3369a3bdb36ded7eef22458892e32270.
+- PR #141/#146 — branches antigas fechadas após rebase; faixa personalizada e simulador reaplicados e integrados pelo PR #151, commit `5ef068fbfa3f8ecb13baf578773fd1486daa82b1`.
+- PR #147 — correção maker/taker integrada na main (commit 1439db1).
+- PR #148/#152 — conteúdo atualizado e consolidado neste PR #154: resumo de saúde, documentação de feeds e validação feita no PC brasileiro.
+- PR #153 — testes de clique do tutorial: desktop/Android e Windows passaram; V8 (emulador/capturas) ainda em execução: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/153.
 
 ## 4. Roadmap por fases
 
@@ -63,12 +68,12 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 ### Fase 1 — Confiabilidade, estabilidade e testes
 **Status: EM ANDAMENTO — prioridade imediata**
 
-1. Revisar PR #141: faixa de ±2% a ±30%, simulador de posição/risco, premissas matemáticas e testes.
-2. Revisar PR #142: consultas SQLite em segundo plano, concorrência, ciclo de vida, estado inicial e atualização da UI.
-3. Atualizar branches com main quando necessário. Não integrar se houver regressão ou ausência de testes.
-4. Central de saúde dos feeds: estados conectando, sincronizando, ao vivo, degradado, atrasado, inválido e offline; última atualização, idade, latência, profundidade, motivo da invalidação e fontes usadas em cada consolidação.
-5. Validar Binance snapshot/REST e OI no Brasil; confirmar lado agressor Coinbase contra documentação e trades; documentar cobertura por exchange/módulo e revisar unidades/timestamps.
-6. Criar testes de interface: inicialização, navegação, guias, filtros, seletores e layouts, desktop e Android em diferentes dimensões; foco, teclado e ausência de congelamento.
+1. PR #151 integrado: faixa de ±2% a ±30% e simulador Android; commits e testes registrados no log abaixo.
+2. PR #142 está concluído: consultas SQLite em segundo plano nas telas de histórico, Status e heatmap.
+3. Coinbase maker/taker foi corrigido e integrado na main no commit 1439db1; validar o fluxo em amostra prolongada no app continua pendente.
+4. Resumo de saúde dos feeds e testes do tutorial reunidos no PR #154; detalhamento adicional (idade, profundidade e proveniência por cálculo) continua no escopo da Fase 1.
+5. Binance snapshot/REST, OI, WebSockets e sincronização snapshot+deltas foram validados no PC brasileiro em 23/12/2026 (dois ciclos, 30 deltas sequenciais cada e reconexão); concluir teste prolongado, aplicação dos níveis no app e comparação com tela Status.
+6. Criar testes automatizados de interface: inicialização, navegação, guias, filtros, seletores e layouts, desktop e Android em diferentes dimensões; foco, teclado e ausência de congelamento.
 
 **Aceite da Fase 1**
 - PRs existentes revisados e integrados somente com CI verde.
@@ -116,7 +121,7 @@ Primeira versão descritiva, sem probabilidade de sucesso nem recomendação aut
 **Aceite:** regras determinísticas, testes de borda, stale/inválido não dispara sem regra explícita; nenhuma ordem é enviada.
 
 ### Fase 5 — Gerenciador profissional de risco
-**Status: PARCIAL — simulador proposto no PR #141**
+**Status: PARCIAL — simulador Android e faixa personalizada integrados pelo PR #151; gestão avançada por exchange ainda planejada**
 
 - Dimensionamento pelo risco monetário ou percentual do capital.
 - Long/Short, entrada, stop e múltiplos alvos.
@@ -187,7 +192,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | Fase | Status | Evidência para conclusão |
 |---|---|---|
 | 0. Linha de base | CONCLUÍDA | main e Releases Android/Windows |
-| 1. Confiabilidade e testes | EM ANDAMENTO | PRs revisados, feeds validados, testes UI e CI |
+| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147/#151 merged; PR #152 em CI; PR #153 com testes desktop/Android e Windows verdes, V8 pendente; validação longa e cobertura UI geral ainda pendentes |
 | 2. Confluência explicável | PLANEJADA | painel com fontes, divergências e testes |
 | 3. Replay de mercado | PLANEJADA | gravação/reprodução determinística |
 | 4. Alertas compostos | PLANEJADA | regras verificáveis e testes com replay |
@@ -201,7 +206,12 @@ Se uma validação depender do computador/localização do usuário e não puder
 | Data | Fase/item | Alteração | Commit/PR | Testes | Estado |
 |---|---|---|---|---|---|
 | 23/12/2026 | Fase 0 | Macro, interface limpa e guias contextuais publicados | 6f411418a4becf98a695d69e0a42f86a046a1425, PR #144 | Workflows Android/Windows e Releases publicados | CONCLUÍDO |
-| 23/12/2026 | Fase 1 | Auditoria inicial; PR #141/#142 e limitações dos feeds/UI identificados | PRs #141/#142 | Revisão e CI pendentes nesta execução | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | PR #142 integrado: consultas SQLite no histórico, Status e heatmap executadas fora da UI | PR #142, commit 554338f | CI Android/Windows/V8 aprovado antes do merge | CONCLUÍDO |
+| 23/12/2026 | Fase 1 | PR #151: faixa personalizada e simulador Android integrados | PR #151, commit 5ef068f | Desktop/Android, Windows e V8 (incl. emulador, teste ao vivo, capturas) aprovados | CONCLUÍDO |
+| 23/12/2026 | Fase 1 | PR #147: Coinbase maker side invertido para agressor e eventos sem lado/timestamp válidos descartados | PR #147, commit 1439db1 | Desktop/Android/Windows/V8 aprovados e merge concluído | CONCLUÍDO |
+| 23/12/2026 | Fase 1 | PR #153: cliques reais no tutorial avançam capítulo persistido e fecham overlay; ambos os testes passaram | PR #153 | Desktop/Android e Windows passaram; V8 com emulador/capturas ainda ativo | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | PR #148/#152: resumo de saúde separa estado dos canais da validade dos livros; testes para live/down/resync/pending e livros inválidos | PR #152 | CI do HEAD 2a0b957 em fila/execução | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; 2 ciclos snapshot+deltas com 30 sequências `pu` contínuas cada; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Sincronização e reconexão pontual aprovadas; teste prolongado, aplicação do livro e evento natural forceOrder pendentes | PARCIAL |
 
 ## 9. Manutenção do plano
 
