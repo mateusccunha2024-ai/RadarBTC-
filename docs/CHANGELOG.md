@@ -18,6 +18,10 @@
 - Testes de interação verificam clique em Próximo com persistência do capítulo e fechamento do painel pelo clique externo.
 - A documentação registra os testes públicos dos endpoints Binance no PC Windows no Brasil e os limites da amostra.
 
+## V8 — cobertura inicial de interações da interface (23/12/2026)
+- Os testes do tutorial já integrados verificam avanço persistido de capítulo e fechamento por clique fora.
+- O PR #156 adiciona teste de clique do botão de aba desktop e teste unitário do resumo de integridade dos feeds.
+
 # Changelog
 
 ## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
