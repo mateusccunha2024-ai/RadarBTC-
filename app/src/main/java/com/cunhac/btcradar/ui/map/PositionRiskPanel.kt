@@ -61,12 +61,19 @@ fun PositionRiskPanel(
     val feeValue = parse(feePct)
     val mmrValue = parse(maintenancePct)
     val maintenanceValue = parse(maintenanceAmount)
+    val malformedRequired = (capital.isNotBlank() && capitalValue == null) ||
+        (notional.isNotBlank() && notionalValue == null) ||
+        (entry.isNotBlank() && entryValue == null) ||
+        (stop.isNotBlank() && stopValue == null)
     val malformedOptional = (feePct.isNotBlank() && feeValue == null) ||
         (target.isNotBlank() && targetValue == null) ||
         (maintenancePct.isNotBlank() && mmrValue == null) ||
         (maintenanceAmount.isNotBlank() && maintenanceValue == null)
-    val inputError = if (malformedOptional) "Há um campo opcional com número inválido. Confira taxa, alvo e parâmetros de manutenção."
-        else null
+    val inputError = when {
+        malformedRequired -> "Capital, exposição, entrada e Stop Loss precisam conter números válidos."
+        malformedOptional -> "Há um campo opcional com número inválido. Confira taxa, alvo e parâmetros de manutenção."
+        else -> null
+    }
     val maintenancePairIncomplete = marginIndex == 0 &&
         (maintenancePct.isNotBlank() != maintenanceAmount.isNotBlank())
 
@@ -119,7 +126,7 @@ fun PositionRiskPanel(
             RiskField("Preço de entrada", entry, { entry = it; entryManuallyEdited = true })
             RiskField("Preço do Stop Loss", stop, { stop = it })
             RiskField("Alvo (opcional)", target, { target = it })
-            RiskField("Taxa por lado (%)", feePct, { feePct = it })
+            RiskField("Taxa por lado (%) · vazio = 0", feePct, { feePct = it })
             RiskField("Margem de manutenção (%)", maintenancePct, { maintenancePct = it })
             RiskField("Valor de manutenção (USDT)", maintenanceAmount, { maintenanceAmount = it })
             if (inputError != null) Text(inputError, color = C.Down, fontSize = 12.sp)
@@ -142,7 +149,7 @@ fun PositionRiskPanel(
                 result.rewardRiskRatio?.let { RiskResult("Risco / retorno", String.format(Locale.US, "1 : %.2f", it)) }
                 result.estimatedLiquidationPrice?.let { RiskResult("Liquidação estimada", fmtUsd(it)) }
                 Text(result.liquidationNote, color = C.Muted, fontSize = 10.sp)
-            } else if (error == null) {
+            } else if (error == null && inputError == null) {
                 Text("Informe capital, exposição, entrada e stop para calcular.", color = C.Muted, fontSize = 11.sp)
             }
             Text("A alavancagem altera a margem estimada, não o prejuízo de uma exposição fixa. Liquidação cruzada depende do saldo e das demais posições; não é estimada aqui.",
