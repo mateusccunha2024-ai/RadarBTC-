@@ -56,7 +56,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 - PR #141/#146 — branches antigas fechadas após rebase; faixa personalizada e simulador reaplicados e integrados pelo PR #151, commit `5ef068fbfa3f8ecb13baf578773fd1486daa82b1`.
 - PR #147 — correção maker/taker integrada na main (commit 1439db1).
 - PR #148/#152 — resumo de saúde consolidado neste PR #156: resumo de saúde, documentação de feeds e validação feita no PC brasileiro.
-- PR #153 — testes de clique do tutorial: desktop/Android e Windows passaram; V8 (emulador/capturas) ainda em execução: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/153.
+- PR #153 — testes reais de clique no tutorial integrados na main (merge commit `81e5831`); desktop/Android, Windows, V8 e emulador aprovados.
 
 ## 4. Roadmap por fases
 
@@ -192,7 +192,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | Fase | Status | Evidência para conclusão |
 |---|---|---|
 | 0. Linha de base | CONCLUÍDA | main e Releases Android/Windows |
-| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147/#151/#153 merged; PR #152 em CI; PR #153 com testes desktop/Android e Windows verdes, V8 pendente; validação longa e cobertura UI geral ainda pendentes |
+| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147/#151/#153 merged; PR #156 (resumo de saúde + teste de navegação) em CI; validação longa e cobertura UI geral ainda pendentes |
 | 2. Confluência explicável | PLANEJADA | painel com fontes, divergências e testes |
 | 3. Replay de mercado | PLANEJADA | gravação/reprodução determinística |
 | 4. Alertas compostos | PLANEJADA | regras verificáveis e testes com replay |
@@ -210,7 +210,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | 23/12/2026 | Fase 1 | PR #151: faixa personalizada e simulador Android integrados | PR #151, commit 5ef068f | Desktop/Android, Windows e V8 (incl. emulador, teste ao vivo, capturas) aprovados | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #147: Coinbase maker side invertido para agressor e eventos sem lado/timestamp válidos descartados | PR #147, commit 1439db1 | Desktop/Android/Windows/V8 aprovados e merge concluído | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #153: cliques reais no tutorial avançam capítulo persistido e fecham overlay; ambos os testes passaram | PR #153, merge commit 81e5831 | Desktop/Android, Windows e V8 aprovados | CONCLUÍDO |
-| 23/12/2026 | Fase 1 | PR #148/#152: resumo de saúde separa estado dos canais da validade dos livros; testes para live/down/resync/pending e livros inválidos | PR #152 | CI do HEAD 2a0b957 em fila/execução | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | PR #148/#152/#156: resumo de saúde separa estado dos canais da validade dos livros; testes cobrem live/down/resync/pending e livros inválidos; teste de clique da navegação desktop adicionado | PR #156 | CI do HEAD atual em execução; aguarda desktop/Android, Windows e V8 | EM ANDAMENTO |
 | 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; 2 ciclos snapshot+deltas com 30 sequências `pu` contínuas cada; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Sincronização e reconexão pontual aprovadas; teste prolongado, aplicação do livro e evento natural forceOrder pendentes | PARCIAL |
 
 ## 9. Manutenção do plano
