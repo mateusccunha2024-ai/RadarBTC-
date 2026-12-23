@@ -24,14 +24,24 @@ enum class Reliability(val label: String, val weight: Double) { OFFICIAL("Fonte 
 
 enum class NewsCategory(val label: String) {
     CONFLICT("Conflitos e segurança"), TRADE("Comércio internacional"), ENERGY("Energia e commodities"),
-    MONETARY("Federal Reserve"), FISCAL("Política fiscal e dívida"), CRYPTO_REG("Regulação cripto"), US_POLITICS("Política americana"),
+    MONETARY("Juros, Fed e dólar"), FISCAL("Política fiscal e dívida"), CRYPTO_MARKET("Mercado Bitcoin e cripto"), CRYPTO_REG("Regulação cripto"), US_POLITICS("Economia dos EUA"),
 }
 
-/** Notícia já classificada. [chain] = cadeia causal: evento → indicador afetado → mercado americano → BTC. */
+/** Tipo do horário fornecido pela fonte. GDELT informa quando viu a matéria, não necessariamente quando foi publicada. */
+enum class NewsTimeKind { PUBLISHED, DETECTED }
+
+/** Notícia já classificada. [chain] = hipótese de transmissão: evento → indicador → mercado → BTC. */
 data class MacroNews(
     val id: String, val title: String, val source: String, val url: String, val timeMs: Long,
     val category: NewsCategory, val dir: MacroDir, val intensity: MacroIntensity, val horizon: MacroHorizon,
     val reliability: Reliability, val relevance: Double, val rationale: String, val chain: List<String>, val origin: String,
+    val timeKind: NewsTimeKind = NewsTimeKind.PUBLISHED,
+    /** Só preenchido quando uma fonte informa explicitamente o horário do acontecimento. */
+    val eventTimeMs: Long? = null,
+    /** Componentes normalizados (0–100) usados na pontuação heurística. */
+    val relevanceFactors: List<Pair<String, Int>> = emptyList(),
+    /** Trecho textual fornecido pelo próprio feed RSS; nunca gerado a partir da manchete. */
+    val summary: String = "",
 )
 
 /** Regra de classificação de manchete. Só manchetes que casam com alguma regra entram (ligação econômica explícita). */
@@ -46,11 +56,15 @@ object MacroRules {
      * Direções descrevem o efeito mais comum observado em ativos de risco, nunca uma certeza.
      */
     val NEWS: List<NewsRule> = listOf(
-        // Regulação cripto (efeito mais direto)
-        NewsRule(NewsCategory.CRYPTO_REG, listOf("bitcoin reserve", "strategic bitcoin", "etf approv", "approves bitcoin", "approves crypto", "stablecoin bill pass",
+        // Regulação cripto positiva específica vem antes da regra ampla sobre ETFs spot.
+        NewsRule(NewsCategory.CRYPTO_REG, listOf("bitcoin reserve", "strategic bitcoin", "etf approv", "approves bitcoin", "approves spot bitcoin", "approves spot bitcoin etf", "sec approves spot bitcoin", "spot bitcoin etf approval", "spot bitcoin etf approved", "approves crypto", "stablecoin bill pass",
             "market structure bill pass", "clarity act pass", "genius act"), MacroDir.FAVORABLE, MacroIntensity.HIGH, MacroHorizon.MEDIUM,
             "Avanço regulatório ou institucional reduz risco jurídico e pode ampliar a demanda por BTC.",
             listOf("Decisão regulatória", "Acesso institucional / segurança jurídica", "Demanda por cripto", "Possível alta do BTC")),
+        // Notícias de ETFs spot: relevância direta, mas a direção depende do evento confirmado.
+        NewsRule(NewsCategory.CRYPTO_MARKET, listOf("bitcoin etf inflow", "bitcoin etf outflow", "spot bitcoin etf", "bitcoin etf net flows", "spot bitcoin etf flow"), MacroDir.UNDETERMINED, MacroIntensity.MODERATE, MacroHorizon.SHORT,
+            "Notícias sobre ETFs spot podem alterar acesso institucional e demanda, mas a manchete isolada não comprova entrada líquida nem seu efeito no preço.",
+            listOf("Notícia sobre ETF spot de Bitcoin", "Confirmar se é decisão, mudança operacional ou dado de fluxo", "Comparar fluxos oficiais com volume spot e derivativos", "Efeito no BTC depende do evento confirmado e da reação observada")),
         NewsRule(NewsCategory.CRYPTO_REG, listOf("crypto ban", "bans crypto", "bitcoin ban", "crackdown on crypto", "sec sues", "sec charges", "lawsuit against coinbase",
             "lawsuit against binance", "exchange hack", "hacked exchange", "stablecoin depeg", "depeg"), MacroDir.UNFAVORABLE, MacroIntensity.HIGH, MacroHorizon.SHORT,
             "Ação restritiva, processo ou incidente no setor aumenta o risco percebido e pode gerar vendas.",
@@ -110,6 +124,21 @@ object MacroRules {
         NewsRule(NewsCategory.US_POLITICS, listOf("recession", "layoffs surge", "jobless claims jump", "unemployment rises"), MacroDir.UNDETERMINED, MacroIntensity.MODERATE,
             MacroHorizon.MEDIUM, "Desaceleração aumenta chance de cortes de juros (positivo), mas também o risco de queda das bolsas (negativo).",
             listOf("Sinais de desaceleração", "Expectativa de cortes ↑ / lucros ↓", "Bolsas oscilam", "Efeito no BTC ambíguo")),
+        NewsRule(NewsCategory.US_POLITICS, listOf("nonfarm payrolls", "payrolls report", "jobs report", "employment report", "average hourly earnings", "wage growth"),
+            MacroDir.UNDETERMINED, MacroIntensity.MODERATE, MacroHorizon.SHORT,
+            "Dados de emprego e salários alteram expectativas de juros; o efeito depende do resultado versus consenso, revisões e composição.",
+            listOf("Divulgação de emprego/salários", "Comparar resultado, consenso e revisões", "Reavaliar expectativa de juros e yields", "BTC reage à surpresa efetiva e ao que já estava precificado")),
+        NewsRule(NewsCategory.US_POLITICS, listOf("cpi report", "pce report", "consumer price index", "personal consumption expenditures", "cpi", "pce"),
+            MacroDir.UNDETERMINED, MacroIntensity.MODERATE, MacroHorizon.SHORT,
+            "A divulgação de inflação é relevante, mas a direção depende da surpresa frente ao consenso, núcleos e revisões.",
+            listOf("Divulgação de inflação", "Comparar headline, núcleo e consenso", "Observar yields e dólar", "Efeito no BTC depende da surpresa e das expectativas anteriores")),
+        NewsRule(NewsCategory.MONETARY, listOf("dxy", "dollar index"), MacroDir.UNDETERMINED, MacroIntensity.MODERATE, MacroHorizon.SHORT,
+            "O DXY resume a força do dólar frente a uma cesta de moedas; movimentos podem alterar condições financeiras e apetite por risco, sem determinar a direção do BTC.",
+            listOf("Movimento do índice do dólar", "Confirmar variação e janela do DXY", "Comparar Treasury yields e ativos de risco", "Verificar se o BTC reage ou diverge do dólar")),
+        NewsRule(NewsCategory.MONETARY, listOf("treasury yields", "10-year treasury yield", "2-year treasury yield", "real yields", "treasury curve"),
+            MacroDir.UNDETERMINED, MacroIntensity.MODERATE, MacroHorizon.SHORT,
+            "Movimentos nos Treasuries afetam custo de capital e condições financeiras; direção e relevância dependem do movimento e do contexto.",
+            listOf("Movimento em Treasuries", "Identificar vencimento e variação em pontos-base", "Comparar yields reais, DXY e ações", "Avaliar mudança das condições financeiras para BTC")),
     )
 
     /** Domínios conhecidos: confiabilidade da fonte. Outros = média. */
@@ -141,6 +170,59 @@ object MacroRules {
         return NEWS.firstOrNull { r -> r.any.any { has(t, it) } && r.none.none { has(t, it) } }
     }
 
+    /**
+     * Pontuação explicável por regras (não é um modelo estatístico treinado nem uma probabilidade).
+     * Pondera intensidade do evento (40%), ligação ao BTC (20%), fonte (15%), atualidade (15%)
+     * e canal macro/liquidez (10%). Retorna score 0–1 e os componentes brutos em 0–100.
+     */
+    fun relevanceScore(rule: NewsRule, reliability: Reliability, timeMs: Long, nowMs: Long): Pair<Double, List<Pair<String, Int>>> {
+        val impact = when (rule.intensity) {
+            MacroIntensity.CRITICAL -> 100
+            MacroIntensity.HIGH -> 84
+            MacroIntensity.MODERATE -> 64
+            MacroIntensity.LOW -> 42
+        }
+        val btcLink = when (rule.category) {
+            NewsCategory.CRYPTO_MARKET -> 98
+            NewsCategory.CRYPTO_REG -> 98
+            NewsCategory.MONETARY -> 92
+            NewsCategory.FISCAL -> 84
+            NewsCategory.TRADE -> 82
+            NewsCategory.US_POLITICS -> 80
+            NewsCategory.CONFLICT -> 76
+            NewsCategory.ENERGY -> 72
+        }
+        val source = when (reliability) {
+            Reliability.OFFICIAL -> 100
+            Reliability.HIGH -> 88
+            Reliability.MEDIUM -> 65
+            Reliability.LOW -> 35
+        }
+        val age = nowMs - timeMs
+        val freshness = when {
+            age < -10 * 60_000L -> 0
+            age <= 3 * 3_600_000L -> 100
+            age <= 12 * 3_600_000L -> 88
+            age <= 24 * 3_600_000L -> 72
+            age <= 48 * 3_600_000L -> 48
+            else -> 0
+        }
+        val channel = when (rule.category) {
+            NewsCategory.MONETARY -> 96
+            NewsCategory.FISCAL -> 90
+            NewsCategory.TRADE -> 84
+            NewsCategory.CONFLICT -> 80
+            NewsCategory.US_POLITICS -> 82
+            NewsCategory.CRYPTO_MARKET -> 86
+            NewsCategory.CRYPTO_REG -> 78
+            NewsCategory.ENERGY -> 74
+        }
+        val factors = listOf("Impacto" to impact, "Relação com BTC" to btcLink, "Confiabilidade da fonte" to source,
+            "Atualidade" to freshness, "Canal macro/liquidez" to channel)
+        val score = (impact * 0.40 + btcLink * 0.20 + source * 0.15 + freshness * 0.15 + channel * 0.10) / 100.0
+        return score.coerceIn(0.0, 1.0) to factors
+    }
+
     /** Chave para deduplicar a mesma notícia publicada por vários veículos. */
     fun normTitle(t: String): String = t.lowercase()
         .replace(Regex("\\s+-\\s+[^-]{2,60}$"), "")          // " - Reuters" no fim (Google News)
@@ -152,18 +234,21 @@ object MacroRules {
         return x.intersect(y).size.toDouble() / x.union(y).size >= 0.6
     }
 
-    /** Remove repetidas (mesma manchete em vários sites), velhas e sem relevância; mais recentes primeiro. */
-    fun dedupe(items: List<MacroNews>, nowMs: Long, maxAgeMs: Long = 48 * 3_600_000L): List<MacroNews> {
+    /** Remove repetidas, datas inválidas e manchetes abaixo do piso de relevância explicável. */
+    fun dedupe(items: List<MacroNews>, nowMs: Long, maxAgeMs: Long = 48 * 3_600_000L, minRelevance: Double = 0.45): List<MacroNews> {
         val out = ArrayList<MacroNews>()
         val keys = ArrayList<String>()
-        for (n in items.sortedWith(compareByDescending<MacroNews> { it.reliability.weight }.thenByDescending { it.timeMs })) {
+        val ranked = items.sortedWith(compareByDescending<MacroNews> { it.reliability.weight }
+            .thenByDescending { it.relevance }.thenByDescending { it.timeMs })
+        for (n in ranked) {
             if (n.timeMs > nowMs + 10 * 60_000L) continue           // data no futuro = inválida
             if (nowMs - n.timeMs > maxAgeMs) continue                // antiga: não vira "notícia de agora"
+            if (n.relevance < minRelevance) continue                 // não ocupa o radar sem justificativa suficiente
             val k = normTitle(n.title)
             if (keys.any { it == k || similar(it, k) }) continue
             keys += k; out += n
         }
-        return out.sortedByDescending { it.timeMs }
+        return out.sortedWith(compareByDescending<MacroNews> { it.relevance }.thenByDescending { it.timeMs })
     }
 }
 
@@ -598,3 +683,5 @@ object MacroConfluence {
         return IntegratedView(macro, flow, liq, conf, reading)
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

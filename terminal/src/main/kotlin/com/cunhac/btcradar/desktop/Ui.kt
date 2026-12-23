@@ -361,14 +361,14 @@ fun Section(title: String, modifier: Modifier = Modifier, minWidth: Dp? = null, 
 }
 
 /**
- * Filtros secundários. No PC ficam à mostra; no celular ficam atrás de um botão "Mais filtros"
- * para os dados aparecerem já na primeira tela. [summary] resume os valores escolhidos.
+ * Filtros secundários recolhidos por padrão em desktop e mobile para priorizar os dados.
+ * [summary] resume os valores escolhidos; nenhuma opção é removida.
  */
 @Composable
 fun MoreFilters(summary: String, content: @Composable () -> Unit) {
-    if (!compact) { content(); return }
+    // Filtros secundários começam recolhidos em desktop e mobile; nenhuma opção é removida.
     var open by remember { mutableStateOf(false) }
-    OutlineButton(if (open) "Menos filtros ▴" else "Mais filtros ▾ · $summary", color = Q.Text, border = Q.Line, size = 12) { open = !open }
+    OutlineButton(if (open) "Ocultar filtros ▴" else "Filtros · $summary ▾", color = Q.Text, border = Q.Line, size = 12) { open = !open }
     if (open) content()
 }
 
@@ -417,17 +417,17 @@ fun Tap(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () ->
 @Composable
 fun OutlineButton(label: String, color: Color = Q.Accent, border: Color = color, enabled: Boolean = true, size: Int = 12, onClick: () -> Unit) =
     Tap(onClick, enabled) {
-        Text(L(label), color = color, fontSize = size.sp, lineHeight = (size + 4).sp, maxLines = 1,
-            modifier = Modifier.border(1.dp, border, Shapes.control).padding(horizontal = if (compact) 14.dp else 11.dp, vertical = if (compact) 9.dp else 5.dp))
+        Text(L(label), color = if (enabled) color else Q.Muted, fontSize = size.sp, lineHeight = (size + 4).sp, maxLines = 1,
+            modifier = Modifier.background(Q.Panel2.copy(alpha = if (enabled) 0.38f else 0.16f), Shapes.control)
+                .padding(horizontal = if (compact) 14.dp else 11.dp, vertical = if (compact) 9.dp else 5.dp))
     }
 
 @Composable
 private fun ChipItem(s: String, on: Boolean, tr: Boolean = true, onClick: () -> Unit) = Tap(onClick) {
-    // Escolhida = preenchida e em tinta forte; demais = só contorno suave. O acento fica livre para o que importa.
+    // Opção ativa recebe destaque discreto; opções restantes usam apenas texto, sem contorno.
     Text(if (tr) L(s) else s, style = TabularNums, color = if (on) Q.Text else Q.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1,
         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.background(if (on) Q.Raised else Color.Transparent, Shapes.control)
-            .border(1.dp, if (on) Q.LineStrong else Q.Line, Shapes.control)
             .padding(horizontal = if (compact) 11.dp else 7.dp, vertical = if (compact) 8.dp else 3.dp))
 }
 
@@ -478,3 +478,5 @@ fun KV(k: String, v: String, color: Color = Q.Text) {
         T(v, color, 12, monoFont = true, wrap = true, align = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

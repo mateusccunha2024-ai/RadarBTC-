@@ -209,7 +209,9 @@ class MacroEngine(private val hub: Hub, private val etf: () -> EtfModel?) {
         src("cal", "Calendário econômico (Forex Factory)", 60 * 60_000L, { MacroSources.get(MacroSources.CAL_URL) }) { calendar = MacroSources.parseCalendar(it) }
         src("fomc", "Federal Reserve · reuniões do FOMC", 24 * 3_600_000L, { MacroSources.get(MacroSources.FOMC_URL) }) { fomc = MacroSources.parseFomc(it) }
         MacroSources.NEWS_QUERIES.forEachIndexed { i, q ->
-            src("gn_$i", "Google News · tema ${i + 1}", 20 * 60_000L, { MacroSources.get(MacroSources.gnewsUrl(q)) }) { rawNews["gn_$i"] = MacroSources.parseRss(it, "Google News") }
+            // Prefixo v2 invalida cache antigo: os índices das consultas foram reorganizados e ampliados.
+            val id = "gn2_$i"
+            src(id, "Google News · tema ${i + 1}", 20 * 60_000L, { MacroSources.get(MacroSources.gnewsUrl(q)) }) { rawNews[id] = MacroSources.parseRss(it, "Google News") }
         }
         src("fedrss", "Federal Reserve · comunicados", 30 * 60_000L, { MacroSources.get(MacroSources.FED_RSS) }) {
             rawNews["fedrss"] = MacroSources.parseRss(it, "Federal Reserve", "Federal Reserve")
@@ -264,7 +266,7 @@ class MacroEngine(private val hub: Hub, private val etf: () -> EtfModel?) {
     }
 
     private fun publish(now: Long) {
-        val news = MacroRules.dedupe(MacroSources.classify(rawNews.values.flatten()), now)
+        val news = MacroRules.dedupe(MacroSources.classify(rawNews.values.flatten(), now), now)
         val cal = MacroActuals.fill(calendar, econ, now)
         val e = etf()?.state?.value
         val etfNet = e?.takeIf { it.days.size >= 5 }?.sum(5)
@@ -359,3 +361,5 @@ class MacroEngine(private val hub: Hub, private val etf: () -> EtfModel?) {
         }
     }
 }
+
+[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
