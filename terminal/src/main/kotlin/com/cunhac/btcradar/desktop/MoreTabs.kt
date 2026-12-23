@@ -28,6 +28,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -57,6 +61,14 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sqrt
+
+/**
+ * Lê o banco (SQLite) fora da thread da interface. Enquanto a nova consulta roda, a tela
+ * continua mostrando o último resultado, sem travar nem piscar.
+ */
+@Composable
+fun <T> rememberDbRead(initial: T, vararg keys: Any?, read: () -> T): State<T> =
+    produceState(initial, *keys) { value = withContext(Dispatchers.IO) { read() } }
 
 // =====================================================================
 // MARKET FLOW CORRELATION
@@ -236,10 +248,12 @@ fun LiquidityHistoryTab(ctx: AppContext, s: TerminalState) {
     var sideIdx by remember { mutableIntStateOf(0) }
     var minPeak by remember { mutableStateOf(SettingsStore.d("lh.min", 3.0)) }
     val period = LH_PERIODS[pIdx].second
-    val all = remember(s.tick / 10, pIdx) { val now = System.currentTimeMillis(); ctx.db.wallEvents(now - period, now) }
-    val ev = all.filter { e ->
-        e.status in END_STATUSES && e.peak >= minPeak && (vIdx == 0 || e.venue == CORE_VENUES[vIdx - 1]) &&
-            (sideIdx == 0 || (sideIdx == 1) == e.bid)
+    val all by rememberDbRead(emptyList(), s.tick / 10, pIdx) { val now = System.currentTimeMillis(); ctx.db.wallEvents(now - period, now) }
+    val ev = remember(all, minPeak, vIdx, sideIdx) {
+        all.filter { e ->
+            e.status in END_STATUSES && e.peak >= minPeak && (vIdx == 0 || e.venue == CORE_VENUES[vIdx - 1]) &&
+                (sideIdx == 0 || (sideIdx == 1) == e.bid)
+        }
     }
     val price = s.price
     val bin = price?.let { max(10.0, floor(it * 0.001 / 10) * 10) } ?: 50.0

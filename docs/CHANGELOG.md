@@ -1,5 +1,10 @@
 # Changelog
 
+## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
+- **Desempenho:** as consultas ao banco local (SQLite) saíram da thread da interface. As abas Liquidity History, Status e o Heatmap de liquidações (marcas de liquidações reais) agora leem o histórico em segundo plano e mantêm o último resultado na tela enquanto atualizam, sem congelar o terminal quando o banco cresce.
+- **Liquidity History:** o filtro por corretora, lado e pico mínimo deixou de ser refeito a cada redesenho da tela; só recalcula quando os dados ou os filtros mudam.
+- **Validação:** compilação do módulo `:desktop` no CI; nenhuma mudança no motor, nos dados ou no formato do banco.
+
 ## V8 — atualização 33 (2026-12-01) · Liquidity Map Pro — simulação de risco
 - **Motor de risco:** calcula quantidade em BTC, exposição, margem inicial estimada, distância do stop, perda bruta, taxas informadas, perda total, percentual do capital e relação risco/retorno.
 - **Alavancagem:** seletor de 1x a 200x para simulação. O valor altera a margem estimada, não o PnL de uma exposição fixa. Não representa limite liberado pela exchange.

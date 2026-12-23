@@ -150,7 +150,7 @@ fun LiqHeatmapPanel(ctx: AppContext, s: TerminalState, modifier: Modifier, expan
         if (d != null && price != null) HeatmapModel.summary(d, venues, price, d.pStep * 2,
             n = if (keyAll) Int.MAX_VALUE else 6, tiers = tiers, minFrac = if (keyAll) 0.0 else 0.05) else null
     }
-    val real = remember(d, showReal, venueIdx, s.tick / 20) {
+    val real by rememberDbRead(emptyList(), d, showReal, venueIdx, s.tick / 20) {
         if (d != null && showReal) ctx.db.liquidations(d.t0, System.currentTimeMillis(), if (venueIdx == 0) Venue.entries.toSet() else venues) else emptyList()
     }
     val tm = rememberTextMeasurer()
