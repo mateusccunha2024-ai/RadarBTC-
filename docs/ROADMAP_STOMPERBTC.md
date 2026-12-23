@@ -42,7 +42,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 
 ### Limitações documentadas
 - Binance REST snapshot, OI atual/histórico e WebSockets de depth, aggTrade e markPrice foram validados no PC Windows no Brasil em 23/12/2026; runner dos EUA segue bloqueado por geografia. ForceOrder teve handshake, sem evento natural observado; reconexão longa e sincronização após gap ainda pendentes.
-- Coinbase Advanced Trade: market_trades.side é lado do maker; a correção para inverter em agressor está em PR #147 e ainda aguarda CI/merge.
+- Coinbase Advanced Trade: market_trades.side é lado do maker; o parser agora inverte para recuperar o agressor. Correção integrada em #147; validação local prolongada ainda pendente.
 - Feeds públicos de liquidação têm cobertura parcial.
 - Livro é agregado por preço; parede que desaparece não significa que executou e não revela autoria.
 - Sinais Long/Short são inferências.
@@ -56,7 +56,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 - PR #141/#146 — branches antigas fechadas após rebase; faixa personalizada e simulador reaplicados sobre a main atual no PR #151: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/151.
 - PR #147 — correção maker/taker integrada na main (commit 1439db1).
 - PR #148 — branch antiga fechada após rebase; resumo de saúde e validação brasileira reaplicados no PR #152: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/152.
-- PR #150 — testes de clique do tutorial em revisão: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/150.
+- PR #153 — testes de clique do tutorial em revisão: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/153.
 
 ## 4. Roadmap por fases
 
@@ -121,7 +121,7 @@ Primeira versão descritiva, sem probabilidade de sucesso nem recomendação aut
 **Aceite:** regras determinísticas, testes de borda, stale/inválido não dispara sem regra explícita; nenhuma ordem é enviada.
 
 ### Fase 5 — Gerenciador profissional de risco
-**Status: PARCIAL — simulador e faixa personalizados em PR #146, aguardando validação**
+**Status: PARCIAL — simulador e faixa personalizados em PR #151, aguardando validação**
 
 - Dimensionamento pelo risco monetário ou percentual do capital.
 - Long/Short, entrada, stop e múltiplos alvos.
@@ -192,7 +192,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | Fase | Status | Evidência para conclusão |
 |---|---|---|
 | 0. Linha de base | CONCLUÍDA | main e Releases Android/Windows |
-| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147 merged; PRs #151/#152 em revisão e CI; PR #150 (testes de clique) em validação; estabilidade longa no Brasil/UI ainda pendente |
+| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147 merged; PRs #151/#152/#153 em CI; validação longa de feeds e cobertura UI além do tutorial ainda pendentes |
 | 2. Confluência explicável | PLANEJADA | painel com fontes, divergências e testes |
 | 3. Replay de mercado | PLANEJADA | gravação/reprodução determinística |
 | 4. Alertas compostos | PLANEJADA | regras verificáveis e testes com replay |
@@ -207,7 +207,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 |---|---|---|---|---|---|
 | 23/12/2026 | Fase 0 | Macro, interface limpa e guias contextuais publicados | 6f411418a4becf98a695d69e0a42f86a046a1425, PR #144 | Workflows Android/Windows e Releases publicados | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #142 integrado: consultas SQLite no histórico, Status e heatmap executadas fora da UI | PR #142, commit 554338f | CI Android/Windows/V8 aprovado antes do merge | CONCLUÍDO |
-| 23/12/2026 | Fase 1 | PR #146/#151: faixa personalizada e simulador Android revisados; testes exigem taxa + valor de manutenção. PR rebased após Coinbase | PR #151 | CI novo em andamento | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | PR #146/#151: faixa personalizada e simulador Android revisados; testes exigem taxa + valor de manutenção; testes desktop/Android e pacote Windows passaram no novo rebase | PR #151 | V8 ainda executando no novo HEAD | EM ANDAMENTO |
 | 23/12/2026 | Fase 1 | PR #147: Coinbase maker side invertido para agressor e eventos sem lado/timestamp válidos descartados | PR #147, commit 1439db1 | Desktop/Android/Windows/V8 aprovados e merge concluído | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #148/#152: resumo de saúde separa estado dos canais da validade dos livros; testes para live/down/resync/pending e livros inválidos | PR #152 | CI novo em andamento | EM ANDAMENTO |
 | 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Testes de leitura pública; estabilidade longa e reconexão ainda pendentes | PARCIAL |
