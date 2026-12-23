@@ -91,6 +91,7 @@ data class JarvisMarketSignal(
     val explanation: String,
     val evidence: List<String>,
     val limitation: String,
+    val domain: String,
 )
 
 data class JarvisMarketScenario(
@@ -131,13 +132,14 @@ data class JarvisMarketReport(
             }
             val evidence = signal.evidence.joinToString("; ").ifBlank { "sem evidência adicional" }
             Fact(
-                "${signal.title} ($direction): ${signal.explanation} Evidências: $evidence. Limitação: ${signal.limitation}",
+                "${signal.title} (domínio ${signal.domain}; $direction): ${signal.explanation} Evidências: $evidence. Limitação: ${signal.limitation}",
                 "Motor quantitativo / ${signal.id}",
             )
         }
         return buildList {
-            add(Fact("Leitura quantitativa autônoma: viés ${bias.label}; cobertura ${coverage}; ${signals.size} sinais identificados. Não é previsão nem probabilidade.", "Motor de inteligência do J.A.R.V.I.S."))
+            add(Fact("Leitura quantitativa autônoma: viés ${bias.label}; cobertura ${coverage}; ${signals.size} sinais identificados. Viés direcional exige pelo menos dois domínios distintos; um sinal isolado não define direção. Não é previsão nem probabilidade.", "Motor de inteligência do J.A.R.V.I.S."))
             add(Fact("Qualidade temporal: Hub há ${hubAgeSeconds}s; Radar Macro há ${macroAgeMinutes?.let { "$it min" } ?: "sem timestamp"}; Stop Loss há ${stopLossAgeSeconds?.let { "$it s" } ?: "sem snapshot"}. ETF: última sessão ${snapshot.etfLatestDate ?: "sem data"}.", "Metadados do RadarBTC"))
+            add(Fact("Metodologia: limiar de desequilíbrio de fluxo de 10% e variação de preço/OI de 0,05% em 1h são heurísticas iniciais, ainda não calibradas por backtest; o motor não calcula probabilidades.", "Regras do motor quantitativo"))
             if (signalFacts.isEmpty()) add(Fact("Nenhum sinal quantitativo suficiente foi confirmado.", "Motor quantitativo do J.A.R.V.I.S."))
             addAll(signalFacts)
             add(Fact("Cenário altista condicional: ${scenarioText(bullishScenario)}", "Motor de cenários do J.A.R.V.I.S."))
@@ -292,6 +294,7 @@ object JarvisMarketAnalysisEngine {
             val buyDominant = fiveMinuteFlow.imbalance > 0.0
             signals += JarvisMarketSignal(
                 id = "aggressor-flow-5m",
+                domain = "flow",
                 title = if (buyDominant) "Agressão compradora dominante" else "Agressão vendedora dominante",
                 direction = if (buyDominant) JarvisSignalDirection.BULLISH else JarvisSignalDirection.BEARISH,
                 explanation = "Desequilíbrio de ${fmt(fiveMinuteFlow.imbalance * 100)}% em 5m, com delta de ${fmt(fiveMinuteFlow.deltaBtc)} BTC.",
@@ -316,6 +319,7 @@ object JarvisMarketAnalysisEngine {
             }
             if (pair != null) signals += JarvisMarketSignal(
                 id = "price-open-interest-1h",
+                domain = "price-derivatives",
                 title = pair.second,
                 direction = pair.first,
                 explanation = pair.third,
@@ -328,6 +332,7 @@ object JarvisMarketAnalysisEngine {
             val buyDominant = cvdDelta > 0.0
             signals += JarvisMarketSignal(
                 id = "cvd-1m",
+                domain = "flow",
                 title = if (buyDominant) "CVD comprador na última janela de 1m" else "CVD vendedor na última janela de 1m",
                 direction = if (buyDominant) JarvisSignalDirection.BULLISH else JarvisSignalDirection.BEARISH,
                 explanation = "Delta acumulado do CVD na última janela de 1m: ${fmt(cvdDelta)} BTC.",
@@ -342,6 +347,7 @@ object JarvisMarketAnalysisEngine {
             ?.let { d ->
                 signals += JarvisMarketSignal(
                     id = "price-cvd-divergence",
+                domain = "price-flow",
                     title = if (d.bullish) "Divergência altista preço × CVD" else "Divergência baixista preço × CVD",
                     direction = if (d.bullish) JarvisSignalDirection.BULLISH else JarvisSignalDirection.BEARISH,
                     explanation = d.description,
@@ -359,6 +365,7 @@ object JarvisMarketAnalysisEngine {
             }
             signals += JarvisMarketSignal(
                 id = "macro-regime",
+                domain = "macro",
                 title = "Regime macro do RadarBTC",
                 direction = dir,
                 explanation = "Score macro ${macroScore}; confiança informada pelo motor macro: ${snapshot.macroConfidence ?: 0}%.",
@@ -371,6 +378,7 @@ object JarvisMarketAnalysisEngine {
         if (etfFlow != null && etfFlow != 0.0) {
             signals += JarvisMarketSignal(
                 id = "spot-etf-flow-5d",
+                domain = "etf",
                 title = if (etfFlow > 0.0) "Fluxo líquido positivo em ETFs" else "Fluxo líquido negativo em ETFs",
                 direction = if (etfFlow > 0.0) JarvisSignalDirection.BULLISH else JarvisSignalDirection.BEARISH,
                 explanation = "Fluxo líquido acumulado em cinco sessões: US$ ${fmt(etfFlow)} milhões.",
@@ -384,6 +392,7 @@ object JarvisMarketAnalysisEngine {
         if (snapshot.liquidations1h.eventCount > 0 && (longs > 0.0 || shorts > 0.0)) {
             signals += JarvisMarketSignal(
                 id = "liquidations-1h",
+                domain = "liquidations",
                 title = "Assimetria nas liquidações recentes",
                 direction = JarvisSignalDirection.NEUTRAL,
                 explanation = "Última hora: US$ ${fmt(longs)} em liquidações LONG e US$ ${fmt(shorts)} em SHORT.",
@@ -401,6 +410,7 @@ object JarvisMarketAnalysisEngine {
         if (fundingMedian != null) {
             signals += JarvisMarketSignal(
                 id = "funding-context",
+                domain = "funding",
                 title = when {
                     fundingMedian > 0.0 -> "Funding positivo nas exchanges observadas"
                     fundingMedian < 0.0 -> "Funding negativo nas exchanges observadas"
@@ -423,6 +433,7 @@ object JarvisMarketAnalysisEngine {
             }
             signals += JarvisMarketSignal(
                 id = "visible-book-depth",
+                domain = "orderbook",
                 title = "Profundidade visível do livro",
                 direction = JarvisSignalDirection.NEUTRAL,
                 explanation = "Profundidade em até 1% do preço: bid ${fmt(bidDepth)} BTC; ask ${fmt(askDepth)} BTC; assimetria para $side.",
@@ -434,6 +445,7 @@ object JarvisMarketAnalysisEngine {
         if (snapshot.magnetZones > 0 || snapshot.stopLossZones > 0) {
             signals += JarvisMarketSignal(
                 id = "liquidity-map-context",
+                domain = "liquidity-map",
                 title = "Mapa de liquidez e zonas estimadas",
                 direction = JarvisSignalDirection.NEUTRAL,
                 explanation = "${snapshot.magnetZones} regiões magnéticas e ${snapshot.stopLossZones} zonas estimadas de Stop Loss no snapshot.",
@@ -445,6 +457,7 @@ object JarvisMarketAnalysisEngine {
         if (snapshot.macroNewsCount > 0 || snapshot.highImpactEvents > 0) {
             signals += JarvisMarketSignal(
                 id = "macro-news-calendar",
+                domain = "macro",
                 title = "Contexto de notícias e agenda macro",
                 direction = JarvisSignalDirection.NEUTRAL,
                 explanation = "${snapshot.macroNewsCount} notícias armazenadas e ${snapshot.highImpactEvents} eventos de alto impacto nas próximas 24h.",
@@ -456,10 +469,12 @@ object JarvisMarketAnalysisEngine {
         val bullish = signals.filter { it.direction == JarvisSignalDirection.BULLISH }
         val bearish = signals.filter { it.direction == JarvisSignalDirection.BEARISH }
         val neutral = signals.filter { it.direction == JarvisSignalDirection.NEUTRAL }
+        val bullishDomains = bullish.map { it.domain }.distinct()
+        val bearishDomains = bearish.map { it.domain }.distinct()
         val bias = when {
-            bullish.isNotEmpty() && bearish.isNotEmpty() -> JarvisMarketBias.MIXED
-            bullish.isNotEmpty() -> JarvisMarketBias.BULLISH
-            bearish.isNotEmpty() -> JarvisMarketBias.BEARISH
+            bullishDomains.isNotEmpty() && bearishDomains.isNotEmpty() -> JarvisMarketBias.MIXED
+            bullishDomains.size >= 2 -> JarvisMarketBias.BULLISH
+            bearishDomains.size >= 2 -> JarvisMarketBias.BEARISH
             else -> JarvisMarketBias.UNDETERMINED
         }
         val coverageDomains = listOf(

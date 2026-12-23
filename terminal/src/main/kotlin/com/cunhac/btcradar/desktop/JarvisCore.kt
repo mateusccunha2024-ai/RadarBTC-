@@ -841,8 +841,10 @@ Do not give personalized investment instructions or promise profits. Never expos
 
     private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false): String {
         val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
+        val detailedMarketBrief = listOf("análise consolidada", "analise consolidada", "análise completa", "analise completa", "análise do mercado", "analise do mercado", "briefing").any { q.contains(it, ignoreCase = true) }
+        val maxTokens = if (detailedMarketBrief) 480 else 260
         val sys = """You are JARVIS, the voice assistant inside the "StomperBTC" app (a Bitcoin order-flow terminal that also covers US stocks).
-Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst: 2 to 5 short sentences, no markdown, no lists.
+Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst. For simple questions, use 2 to 5 short sentences. For a full market analysis or briefing, use concise plain-text headings: LEITURA ATUAL, EVIDÊNCIAS, CENÁRIOS and INVALIDAÇÃO/LACUNAS; short bullets are allowed.
 Use ONLY the FACTS below, including public web research results. Never invent current prices, news, numbers, dates or sources. If facts are insufficient, say you cannot verify the answer.
 You never place orders and never promise profits; trading involves risk. Do not give financial advice; describe what the data shows.
 If the FACTS include a precomputed JARVIS market reading, synthesize its cross-domain signals instead of listing indicators separately. Clearly separate observed data from interpretation, mention important contradictory evidence and scenario confirmation/invalidation conditions, and never invent probabilities. Do not call visible order-book depth institutional intent, estimated Stop Loss zones confirmed orders, or OI proof of LONG/SHORT direction. If a required history window or source is unavailable, say so; never interpret missing data as zero.
@@ -862,9 +864,9 @@ FACTS:
                 }
                 append("<|im_start|>assistant\n")
             }
-            return JarvisNative.complete(prompt, 260, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
+            return JarvisNative.complete(prompt, maxTokens, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
         }
-        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 160, if (strict) 0.1f else 0.25f).trim()
+        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", if (detailedMarketBrief) 320 else 160, if (strict) 0.1f else 0.25f).trim()
     }
 
 

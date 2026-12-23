@@ -68,17 +68,20 @@ internal object JarvisMarketHistory {
         value: (JarvisMarketSample) -> Double?,
     ): Double? {
         if (windowMs <= 0L) return null
-        val latest = history.lastOrNull { sample ->
-            nowMs - sample.timeMs in 0L..maxAgeMs && value(sample)?.let { it > 0.0 } == true
-        } ?: return null
-        val first = history.firstOrNull { sample ->
-            nowMs - sample.timeMs in 0L..windowMs && value(sample)?.let { it > 0.0 } == true
-        } ?: return null
-        if (nowMs - first.timeMs < windowMs * 0.90) return null
+        val windowSamples = history.filter { sample ->
+            nowMs - sample.timeMs in 0L..windowMs && value(sample)?.let { it.isFinite() && it > 0.0 } == true
+        }
+        if (windowSamples.size < 2) return null
+        val first = windowSamples.first()
+        val latest = windowSamples.lastOrNull { nowMs - it.timeMs in 0L..maxAgeMs } ?: return null
+        if (nowMs - first.timeMs < windowMs * 9L / 10L) return null
+        val maxAllowedGapMs = minOf(120_000L, windowMs / 4L)
+        val largestGapMs = windowSamples.zipWithNext().maxOfOrNull { (a, b) -> b.timeMs - a.timeMs } ?: return null
+        if (largestGapMs > maxAllowedGapMs) return null
         val start = value(first) ?: return null
         val end = value(latest) ?: return null
-        if (start <= 0.0 || end <= 0.0) return null
-        return ((end / start) - 1.0) * 100.0
+        if (!start.isFinite() || !end.isFinite() || start <= 0.0 || end <= 0.0) return null
+        return (((end / start) - 1.0) * 100.0).takeIf { it.isFinite() }
     }
 
     private fun record(state: TerminalState, nowMs: Long) {

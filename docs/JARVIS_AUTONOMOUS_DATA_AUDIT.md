@@ -81,5 +81,7 @@ Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/
 - Open Interest: agregado somente quando todas as venues de OI_VENUES têm OI e timestamp dentro de 30 segundos; o histórico é amostrado junto ao preço.
 - Funding: somente tickers com timestamp dentro de 60 segundos.
 - Liquidações: a janela usa recvMs e since(now - 1h), respeitando a semântica de horário de recebimento do LiqRadar.
-- Validação inicial no commit 6df8124: workflow de testes desktop + APK debug passou; workflow Windows MSI/distribuição passou. A nova camada de histórico e os testes adicionais aguardam CI.
+- Validação inicial no commit 6df8124: workflow de testes desktop + APK debug passou; workflow Windows MSI/distribuição passou. No commit c1963c7, testes desktop + APK debug e builds Windows MSI/standalone passaram; o workflow V8/compatibilidade ainda está na fila. A camada seguinte reforça o viés por domínios distintos e a validação de lacunas no histórico.
 - CVD: FlowEngine.cvdSeries(5m) fornece a série por segundo; o J.A.R.V.I.S. calcula o delta da última janela de 1m somente quando há pontos de referência suficientes.
+- Viés agregado: exige sinais direcionais em pelo menos dois domínios distintos; fluxo 5m e CVD 1m pertencem ao mesmo domínio e, sozinhos, não definem viés.
+- Heurísticas iniciais: imbalance de fluxo >= 10% e variação de preço/OI >= 0,05% em 1h; ainda não calibradas por backtest, portanto não devem ser apresentadas como probabilidades ou taxa de acerto.

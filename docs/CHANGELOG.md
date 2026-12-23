@@ -1,6 +1,7 @@
 # Changelog
 
 ## Em desenvolvimento — J.A.R.V.I.S. Autonomous Market Intelligence (2026-12-23)
+- Confiabilidade: o viés direcional exige pelo menos dois domínios distintos; CVD e agressão pertencem ao mesmo domínio. Heurísticas iniciais estão explicitamente marcadas como não calibradas por backtest.
 - Interface: botão "Gerar análise BTC" no painel do J.A.R.V.I.S. dispara um briefing cruzado com todos os módulos disponíveis.
 - Plano e auditoria: checklist mestre e inventário das fontes reais do RadarBTC adicionados em docs/JARVIS_AUTONOMOUS_INTELLIGENCE_PLAN.md e docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md.
 - Snapshot transversal: primeira camada somente leitura reúne Hub, fluxo/CVD, derivativos, liquidações, mapa/Stop Loss, ETFs, macro e notícias sem abrir conexões duplicadas.
@@ -387,3 +388,5 @@
 
 ## 0.1 (2026-11-20)
 - Primeira versão: mapa estimado, liquidações, ETFs.
+- Briefing completo: solicitações de análise consolidada recebem headings LEITURA ATUAL, EVIDÊNCIAS, CENÁRIOS e INVALIDAÇÃO/LACUNAS, com orçamento de geração maior.
+- Viés conservador: exige sinais em pelo menos dois domínios distintos; fluxo 5m e CVD 1m contam como uma mesma família. Limiares de 10% e 0,05% seguem explicitamente heurísticos, sem backtest.

@@ -161,18 +161,27 @@ class JarvisMarketIntelligenceTest {
     }
 
     @Test
-    fun priceHistoryRequiresAtLeastNinetyPercentOfTheRequestedWindow() {
-        val complete = listOf(
-            JarvisMarketSample(timeMs = now - 60_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
-            JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
-        )
+    fun priceHistoryRequiresCoverageAndRejectsLargeSamplingGaps() {
+        val complete = (0..12).map { index ->
+            JarvisMarketSample(
+                timeMs = now - 60_000L + index * 5_000L,
+                priceBtcUsdt = 100.0 + (10.0 * index / 12.0),
+                openInterestBtc = null,
+            )
+        }
         val incomplete = listOf(
             JarvisMarketSample(timeMs = now - 20_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
+        )
+        val largeGap = listOf(
+            JarvisMarketSample(timeMs = now - 60_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 30_000L, priceBtcUsdt = 105.0, openInterestBtc = null),
             JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
         )
 
         assertEquals(10.0, JarvisMarketHistory.changePct(complete, 60_000L, now, 15_000L) { it.priceBtcUsdt }!!, 0.0001)
         assertEquals(null, JarvisMarketHistory.changePct(incomplete, 60_000L, now, 15_000L) { it.priceBtcUsdt })
+        assertEquals(null, JarvisMarketHistory.changePct(largeGap, 60_000L, now, 15_000L) { it.priceBtcUsdt })
     }
 
     @Test
@@ -180,10 +189,21 @@ class JarvisMarketIntelligenceTest {
         val bullish = JarvisMarketAnalysisEngine.analyze(snapshot(cvdChange1mBtc = 2.5))
         val bearish = JarvisMarketAnalysisEngine.analyze(snapshot(cvdChange1mBtc = -1.7))
 
-        assertEquals(JarvisMarketBias.BULLISH, bullish.bias)
+        assertEquals(JarvisMarketBias.UNDETERMINED, bullish.bias)
         assertTrue(bullish.signals.any { it.id == "cvd-1m" && it.direction == JarvisSignalDirection.BULLISH })
-        assertEquals(JarvisMarketBias.BEARISH, bearish.bias)
+        assertEquals(JarvisMarketBias.UNDETERMINED, bearish.bias)
         assertTrue(bearish.signals.any { it.id == "cvd-1m" && it.direction == JarvisSignalDirection.BEARISH })
+    }
+
+    @Test
+    fun twoSignalsFromTheSameDomainDoNotCreateDirectionalBias() {
+        val report = JarvisMarketAnalysisEngine.analyze(
+            snapshot(flow = listOf(buyFlow()), cvdChange1mBtc = 2.5)
+        )
+
+        assertTrue(report.signals.any { it.id == "aggressor-flow-5m" })
+        assertTrue(report.signals.any { it.id == "cvd-1m" })
+        assertEquals(JarvisMarketBias.UNDETERMINED, report.bias)
     }
 
     @Test

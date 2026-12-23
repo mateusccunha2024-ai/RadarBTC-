@@ -74,7 +74,7 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 **CritÃ©rio de aceite:** snapshot consistente e testado, sem alterar os produtores atuais de dados.
 
-**Progresso de implementação:** snapshot somente leitura integrado aos módulos existentes; preço BTCUSDT usa mid Binance e histórico local desde AppContext; OI agregado exige OI_VENUES recentes; CVD 1m, fluxo agressor, preço/OI, divergências, macro, ETF, liquidações, funding, profundidade e mapa entram na leitura. A ação "Gerar análise BTC" foi adicionada ao painel do J.A.R.V.I.S. O commit 6df8124 passou em testes desktop + APK debug e build Windows; o commit 647d722 (histórico) e a camada atual de CVD/UI aguardam validação CI.
+**Progresso de implementação:** snapshot somente leitura integrado aos módulos existentes; preço BTCUSDT usa mid Binance e histórico local desde AppContext; OI agregado exige OI_VENUES recentes; CVD 1m, fluxo agressor, preço/OI, divergências, macro, ETF, liquidações, funding, profundidade e mapa entram na leitura. A ação "Gerar análise BTC" foi adicionada ao painel do J.A.R.V.I.S.; briefings completos usam seções estruturadas e orçamento de tokens maior. O viés agregado exige pelo menos dois domínios distintos; heurísticas de 10%/0,05% ainda precisam de backtest. O commit 6df8124 passou em testes desktop + APK debug e build Windows; o commit 647d722 (histórico) e a camada atual de CVD/UI aguardam validação CI.
 ### Fase 3 â€” Motor quantitativo determinÃ­stico
 - [ ] Implementar/organizar features calculadas a partir de dados disponÃ­veis.
 - [ ] Detectar divergÃªncias preÃ§o-volume/CVD quando houver sÃ©ries suficientes.
@@ -184,8 +184,8 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 - Fase 0: concluída — branch feature/jarvis-autonomous-intelligence, base e8f7fe03811dd55a1f72afbf77e0b83114834c1b.
 - Fase 1: concluída — auditoria estática e inventário versionados.
-- Fase 2: em andamento — snapshot e histórico local BTCUSDT/OI integrados; nova validação CI pendente.
-- Fases 3–6: primeira camada implementada; ampliar regras, validar testes e reforçar grounding.
+- Fase 2: em andamento — snapshot e histórico local BTCUSDT/OI integrados; testes desktop/APK e builds Windows passaram no commit c1963c7; V8/compatibilidade pendente.
+- Fases 3–6: primeira camada implementada; viés exige dois domínios distintos; calibrar heurísticas com backtest e ampliar memória analítica.
 - Fases 7–10: não iniciadas.
 - Pull request: #149 (aberto, não integrado).
 
