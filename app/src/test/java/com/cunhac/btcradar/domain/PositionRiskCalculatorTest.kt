@@ -38,11 +38,26 @@ class PositionRiskCalculatorTest {
 
     @Test fun isolatedLiquidationRequiresMaintenanceTierAndCrossIsOmitted() {
         val input = PositionRiskCalculator.Input(2_000.0, 10_000.0, 10.0, 100_000.0, 99_000.0,
-            PositionRiskCalculator.Side.LONG, maintenanceMarginRate = 0.005)
+            PositionRiskCalculator.Side.LONG, maintenanceMarginRate = 0.005, maintenanceAmountUsdt = 0.0)
         val isolated = PositionRiskCalculator.calculate(input)
         assertEquals(90_452.2613065, isolated.estimatedLiquidationPrice!!, 1e-5)
         val cross = PositionRiskCalculator.calculate(input.copy(marginMode = PositionRiskCalculator.MarginMode.CROSS))
         assertNull(cross.estimatedLiquidationPrice)
+    }
+
+    @Test fun isolatedLiquidationIsOmittedWhenEitherMaintenanceInputIsMissing() {
+        val base = PositionRiskCalculator.Input(
+            2_000.0, 10_000.0, 10.0, 100_000.0, 99_000.0,
+            PositionRiskCalculator.Side.LONG,
+        )
+        val missingRate = PositionRiskCalculator.calculate(base.copy(maintenanceAmountUsdt = 0.0))
+        val missingAmount = PositionRiskCalculator.calculate(base.copy(maintenanceMarginRate = 0.005))
+        assertNull(missingRate.estimatedLiquidationPrice)
+        assertNull(missingAmount.estimatedLiquidationPrice)
+        assertEquals(
+            "Não estimado: informe taxa e valor de manutenção do tier da exchange.",
+            missingAmount.liquidationNote,
+        )
     }
 
     @Test fun rejectsInvalidLeverageStopAndExchangeLimit() {
