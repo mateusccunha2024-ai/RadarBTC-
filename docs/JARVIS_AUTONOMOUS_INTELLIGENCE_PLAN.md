@@ -1,4 +1,4 @@
-﻿# J.A.R.V.I.S. â€” Plano de Desenvolvimento de InteligÃªncia AutÃ´noma
+# J.A.R.V.I.S. â€” Plano de Desenvolvimento de InteligÃªncia AutÃ´noma
 
 > Documento mestre do projeto. Atualizar este arquivo ao concluir cada etapa, registrar decisÃµes, testes, evidÃªncias e pendÃªncias. NÃ£o avanÃ§ar ignorando bloqueios.
 
@@ -48,19 +48,19 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 ### Fase 0 â€” SeguranÃ§a do trabalho e baseline
 - [x] Identificar repositÃ³rio oficial e branch base.
 - [x] Criar branch isolada para esta iniciativa.
-- [ ] Confirmar estado do checkout local e ausÃªncia de alteraÃ§Ãµes nÃ£o relacionadas.
-- [ ] Registrar commit-base e workflows de validaÃ§Ã£o.
+- [x] Confirmar estado do checkout local e ausÃªncia de alteraÃ§Ãµes nÃ£o relacionadas.
+- [x] Registrar commit-base e workflows de validaÃ§Ã£o.
 
 **SaÃ­da:** branch isolada, baseline registrado e plano versionado.
 
 ### Fase 1 â€” Auditoria tÃ©cnica e inventÃ¡rio de dados
-- [ ] Ler docs curtos: arquitetura, status, fontes e limitaÃ§Ãµes.
-- [ ] Mapear fluxo do Hub/snapshots e contratos compartilhados.
-- [ ] Mapear J.A.R.V.I.S.: Brain, Core, Actions, Models, Safety, LocalTeacher e UI.
-- [ ] Inventariar cada mÃ³dulo/fonte: campo, unidade, origem, timestamp, frequÃªncia, disponibilidade e consumidor.
-- [ ] Distinguir dados realmente disponÃ­veis de ideias/integraÃ§Ãµes ausentes.
-- [ ] Identificar duplicaÃ§Ãµes, chamadas bloqueantes e limites de contexto/tokens.
-- [ ] Criar matriz de cobertura e riscos.
+- [x] Ler docs curtos: arquitetura, status, fontes e limitações.
+- [x] Mapear fluxo do Hub/snapshots e contratos compartilhados.
+- [x] Mapear J.A.R.V.I.S.: Brain, Core, Actions, Models, Safety, LocalTeacher e UI.
+- [x] Inventariar cada mÃ³dulo/fonte: campo, unidade, origem, timestamp, frequÃªncia, disponibilidade e consumidor.
+- [x] Distinguir dados realmente disponÃ­veis de ideias/integraÃ§Ãµes ausentes.
+- [x] Identificar duplicaÃ§Ãµes, chamadas bloqueantes e limites de contexto/tokens.
+- [x] Criar matriz de cobertura e riscos.
 
 **CritÃ©rio de aceite:** inventÃ¡rio baseado no cÃ³digo, com referÃªncias a arquivos e sem presumir dados inexistentes.
 
@@ -155,19 +155,21 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 | DomÃ­nio | Fonte/arquivo real | Campos | Timestamp/freshness | Plataforma | Status |
 |---|---|---|---|---|---|
-| Hub / snapshot | A mapear | A mapear | A mapear | Android + Windows | Pendente |
-| Order flow / CVD | A mapear | A mapear | A mapear | Android + Windows | Pendente |
-| Order book / liquidez | A mapear | A mapear | A mapear | Android + Windows | Pendente |
+| Hub / snapshot | engine/Hub.kt; terminal/JarvisMarketIntelligence.kt; JarvisMarketHistory.kt | TerminalState, preço BTCUSDT, OI, timestamps e freshness | Hub 1,5 s; livro 15 s; OI 30 s | Android + Windows | Parcial |
+| Order flow / CVD | engine/Flow.kt; engine/Analytics.kt; Hub.kt | buy/sell, delta, volume, imbalance, divergências | janelas 5m/15m/1h; sinais até 15 min | Android + Windows | Parcial |
+| Order book / liquidez | engine/LocalBook.kt; Walls.kt; terminal/Models.kt | bids/asks, paredes, magnets, stop zones | livros 15 s; Stop Loss com updatedAt | Android + Windows | Parcial |
 | LiquidaÃ§Ãµes | A mapear | A mapear | A mapear | Android + Windows | Pendente |
 | Macro / notÃ­cias | A mapear | A mapear | A mapear | Android + Windows | Pendente |
-| ETF / on-chain | A mapear | A mapear | A mapear | Android + Windows | Pendente |
+| ETF / on-chain | terminal/Models.kt (EtfModel/Farside); on-chain específico não confirmado | dias, último fluxo, soma 5 sessões; on-chain: sem fonte validada | data diária do ETF; on-chain não disponível | Android + Windows | Parcial / lacuna |
 | HistÃ³rico | A mapear | A mapear | A mapear | Android + Windows | Pendente |
 
 ## Registro de execuÃ§Ã£o
 
 | Data | Etapa | AlteraÃ§Ãµes | Testes/evidÃªncias | Resultado | PrÃ³ximo passo |
 |---|---|---|---|---|---|
-| 2026-12-23 | Fase 0 | Branch e plano inicial | Repo e branches consultados | Em andamento | Baseline e auditoria |
+| 2026-12-23 | Fase 0 | Branch e plano inicial | Base main e workflows identificados | Concluída | Auditoria |
+| 2026-12-23 | Fase 1 | Auditoria e inventário | docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md | Concluída | Snapshot unificado |
+| 2026-12-23 | Fase 2–6 (primeira camada) | Snapshot, sinais, cenários e contexto ao LLM | PR #149; commit 6df8124: desktop tests, APK debug e Windows build verdes | Em andamento | Histórico BTCUSDT/OI e nova validação CI |
 
 ## DecisÃµes tÃ©cnicas e riscos
 
@@ -179,10 +181,11 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 ## Estado atual
 
-- Fase 0: branch e plano versionado â€” em andamento.
-- Fase 1: nÃ£o iniciada.
-- ImplementaÃ§Ã£o funcional: nÃ£o iniciada.
-- Release: nÃ£o iniciada.
+- Fase 0: concluída — branch feature/jarvis-autonomous-intelligence, base e8f7fe03811dd55a1f72afbf77e0b83114834c1b.
+- Fase 1: concluída — auditoria estática e inventário versionados.
+- Fase 2: em andamento — snapshot e histórico local BTCUSDT/OI integrados; nova validação CI pendente.
+- Fases 3–6: primeira camada implementada; ampliar regras, validar testes e reforçar grounding.
+- Fases 7–10: não iniciadas.
+- Pull request: #149 (aberto, não integrado).
 
-> Regra de continuidade: ao retomar o trabalho, ler este documento primeiro, verificar o branch/commit real, atualizar o estado e continuar do primeiro item nÃ£o concluÃ­do.
-
+> Regra de continuidade: ao retomar o trabalho, ler este documento primeiro, verificar o branch/commit real, atualizar o estado e continuar do primeiro item não concluído.

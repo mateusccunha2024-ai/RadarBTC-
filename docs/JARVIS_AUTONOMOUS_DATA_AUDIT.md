@@ -1,8 +1,8 @@
 # J.A.R.V.I.S. — Auditoria inicial das fontes e do fluxo de contexto
 
-Data: 2026-12-23  
-Branch: `feature/jarvis-autonomous-intelligence`  
-Base: `main` em `e8f7fe038`  
+Data: 2026-12-23
+Branch: `feature/jarvis-autonomous-intelligence`
+Base: `main` em `e8f7fe038`
 Escopo: auditoria estática do código e documentação disponíveis nesta branch. Nenhum dado ao vivo foi presumido.
 
 ## 1. Arquitetura confirmada
@@ -65,7 +65,7 @@ Escopo: auditoria estática do código e documentação disponíveis nesta branc
 
 ## 6. Próxima etapa executável
 
-**Fase 2 — Contrato unificado de contexto de mercado.**  
+**Fase 2 — Contrato unificado de contexto de mercado.**
 Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/cobertura e disponibilize evidências compactas ao raciocínio. Preservar o caminho de respostas existentes e adicionar análise consolidada apenas às intenções de mercado/resumo.
 
 ## 7. Limites da auditoria
@@ -73,3 +73,12 @@ Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/
 - Esta é uma auditoria estática de código/documentação, não uma validação de feeds ao vivo.
 - A documentação `DEVELOPMENT_STATUS.md` é explicitamente antiga (checkpoint 20/11); o changelog tem atualizações posteriores.
 - Não foi possível executar build/testes localmente nesta máquina nesta etapa: o clone não contém Gradle Wrapper e o comando `gradle` não está instalado. A validação de compilação será feita pelos workflows do GitHub Actions após os commits de implementação.
+
+## Atualização de implementação (2026-12-23)
+
+- Preço de referência: JarvisMarketHistory observa o mid do livro Binance BTCUSDT desde a criação do AppContext. O snapshot usa profundidade das venues Binance/Bybit/OKX e não mistura BTC-USD com BTCUSDT.
+- Variações: janelas 5m/1h/4h só são publicadas quando há pelo menos 90% da janela solicitada; até lá, o campo fica null e o J.A.R.V.I.S. declara a lacuna.
+- Open Interest: agregado somente quando todas as venues de OI_VENUES têm OI e timestamp dentro de 30 segundos; o histórico é amostrado junto ao preço.
+- Funding: somente tickers com timestamp dentro de 60 segundos.
+- Liquidações: a janela usa recvMs e since(now - 1h), respeitando a semântica de horário de recebimento do LiqRadar.
+- Validação inicial no commit 6df8124: workflow de testes desktop + APK debug passou; workflow Windows MSI/distribuição passou. A nova camada de histórico e os testes adicionais aguardam CI.

@@ -5,6 +5,7 @@ import com.cunhac.btcradar.engine.DivKind
 import com.cunhac.btcradar.engine.LiqSide
 import com.cunhac.btcradar.engine.MacroDir
 import com.cunhac.btcradar.engine.OI_VENUES
+import com.cunhac.btcradar.engine.Venue
 import com.cunhac.btcradar.domain.StopLossZones
 import java.util.Locale
 import kotlin.math.abs
@@ -137,6 +138,8 @@ data class JarvisMarketReport(
 
 /** Constrói uma visão transversal a partir dos mesmos estados usados pelas telas do RadarBTC. */
 object JarvisMarketSnapshotBuilder {
+    private val USDT_BOOK_VENUES = setOf(Venue.BINANCE, Venue.BYBIT, Venue.OKX)
+
     val MARKET_TOPICS = setOf(
         Topic.PRICE, Topic.BOOK, Topic.WALLS, Topic.FLOW, Topic.LIQ, Topic.DERIV,
         Topic.ETF, Topic.MACRO, Topic.NEWS, Topic.CALENDAR, Topic.STATUS,
@@ -144,30 +147,31 @@ object JarvisMarketSnapshotBuilder {
 
     fun build(ctx: AppContext, nowMs: Long = System.currentTimeMillis()): JarvisMarketSnapshot {
         val hub = ctx.hub
+        JarvisMarketHistory.observe(hub)
         val state = hub.stateFlow.value
+        JarvisMarketHistory.recordCurrent(state, nowMs)
         val map = ctx.map.state.value
         val etf = ctx.etf.state.value
         val macro = ctx.macro.state.value
         val stopSnapshot = StopLossZones.snapshot()
 
         val liveBooks = state.books.count { (venue, book) ->
-            val statusLive = state.statuses.any { it.venue == venue && it.state == ConnState.LIVE }
+            val statusLive = venue in USDT_BOOK_VENUES && state.statuses.any { it.venue == venue && it.state == ConnState.LIVE }
             val age = nowMs - book.lastUpdateMs
             book.valid && statusLive && age in 0L..15_000L
         }
         val depthBooks = state.books.filter { (venue, book) ->
-            val live = state.statuses.any { it.venue == venue && it.state == ConnState.LIVE }
+            val live = venue in USDT_BOOK_VENUES && state.statuses.any { it.venue == venue && it.state == ConnState.LIVE }
             val age = nowMs - book.lastUpdateMs
             book.valid && live && age in 0L..15_000L
         }.values
-        // Preço só é considerado atual quando existe ao menos um livro válido e vivo.
-        val price = state.price.takeIf { liveBooks > 0 }
-        val oiFresh = OI_VENUES.all { venue ->
-            val ticker = state.tickers[venue]
-            ticker?.oiBtc != null && ticker.timeMs > 0 && nowMs - ticker.timeMs in 0L..30_000L
-        }
-        val openInterestBtc = if (oiFresh) OI_VENUES.sumOf { state.tickers[it]!!.oiBtc!! } else null
-        val openInterestChange1hPct = if (oiFresh) hub.oiChangePct(3_600_000L) else null
+        // Preço e profundidade usam BTCUSDT da Binance/Bybit/OKX; não misturam livros BTC-USD.
+        val price = JarvisMarketHistory.currentPrice(state, nowMs)
+        val openInterestBtc = JarvisMarketHistory.currentOpenInterest(state, nowMs)
+        val priceChange5mPct = if (price != null) JarvisMarketHistory.priceChangePct(300_000L, nowMs) else null
+        val priceChange1hPct = if (price != null) JarvisMarketHistory.priceChangePct(3_600_000L, nowMs) else null
+        val priceChange4hPct = if (price != null) JarvisMarketHistory.priceChangePct(14_400_000L, nowMs) else null
+        val openInterestChange1hPct = if (openInterestBtc != null) JarvisMarketHistory.openInterestChangePct(3_600_000L, nowMs) else null
         val bidDepth = price?.let { p -> depthBooks.sumOf { b -> b.bids.filter { it.price >= p * 0.99 }.sumOf { it.qtyBtc } } }
         val askDepth = price?.let { p -> depthBooks.sumOf { b -> b.asks.filter { it.price <= p * 1.01 }.sumOf { it.qtyBtc } } }
 
@@ -186,7 +190,7 @@ object JarvisMarketSnapshotBuilder {
             JarvisDivergenceObservation(d.kind == DivKind.BULLISH, d.windowMs, d.detectedMs, d.text)
         }
 
-        val liquidations = hub.liqs.recent(2_000).filter { nowMs - it.recvMs in 0L..3_600_000L }
+        val liquidations = hub.liqs.since(nowMs - 3_600_000L)
         val liqSummary = JarvisLiquidationSummary(
             longUsd = liquidations.filter { it.side == LiqSide.LONG }.sumOf { it.qtyBtc * it.price },
             shortUsd = liquidations.filter { it.side == LiqSide.SHORT }.sumOf { it.qtyBtc * it.price },
@@ -196,9 +200,19 @@ object JarvisMarketSnapshotBuilder {
 
         val etfLatest = etf.latest
         val macroScore = macro.score
-        val evidence = JarvisFacts.collect(ctx, MARKET_TOPICS, limit = 96)
+        val priceFact = price?.let {
+            val changes = listOfNotNull(
+                priceChange5mPct?.let { value -> "5m ${fmt(value)}%" },
+                priceChange1hPct?.let { value -> "1h ${fmt(value)}%" },
+                priceChange4hPct?.let { value -> "4h ${fmt(value)}%" },
+            ).joinToString(", ").ifBlank { "histórico local ainda sem janela completa" }
+            Fact("Preço de referência BTCUSDT (mid Binance): ${fmt(it)} USDT; variações: $changes.", "Order Book Binance BTCUSDT + histórico local")
+        }
+        val evidence = listOfNotNull(priceFact) + JarvisFacts.collect(ctx, MARKET_TOPICS - Topic.PRICE, limit = 96)
         val unavailable = buildList {
-            if (price == null) add("preço")
+            if (price == null) add("preço BTCUSDT Binance")
+            if (price != null && priceChange1hPct == null) add("histórico de preço BTCUSDT 1h")
+            if (openInterestBtc != null && openInterestChange1hPct == null) add("histórico de OI 1h")
             if (flows.none { it.windowMs == 300_000L && it.volumeBtc > 0.0 }) add("order flow 5m")
             if (openInterestBtc == null) add("OI agregado completo")
             if (funding.isEmpty()) add("funding recente")
@@ -212,16 +226,16 @@ object JarvisMarketSnapshotBuilder {
             capturedAtMs = nowMs,
             hubUpdatedAtMs = state.now,
             price = price,
-            priceChange5mPct = if (price != null) hub.priceChangePct(300_000L) else null,
-            priceChange1hPct = if (price != null) hub.priceChangePct(3_600_000L) else null,
-            priceChange4hPct = if (price != null) hub.priceChangePct(14_400_000L) else null,
+            priceChange5mPct = priceChange5mPct,
+            priceChange1hPct = priceChange1hPct,
+            priceChange4hPct = priceChange4hPct,
             openInterestBtc = openInterestBtc,
             openInterestChange1hPct = openInterestChange1hPct,
             funding = funding,
             flow = flows,
             divergences = divergences,
             liveBooks = liveBooks,
-            totalBooks = state.books.size,
+            totalBooks = USDT_BOOK_VENUES.size,
             bidDepthBtc1Pct = bidDepth,
             askDepthBtc1Pct = askDepth,
             liquidations1h = liqSummary,
@@ -242,6 +256,8 @@ object JarvisMarketSnapshotBuilder {
             unavailableDomains = unavailable,
         )
     }
+
+    private fun fmt(value: Double): String = String.format(Locale.US, "%.2f", value)
 }
 
 /**
@@ -348,7 +364,11 @@ object JarvisMarketAnalysisEngine {
         }
 
         val fundingRates = snapshot.funding.map { it.rate }.sorted()
-        val fundingMedian = fundingRates.getOrNull(fundingRates.size / 2)
+        val fundingMedian = when {
+            fundingRates.isEmpty() -> null
+            fundingRates.size % 2 == 1 -> fundingRates[fundingRates.size / 2]
+            else -> (fundingRates[fundingRates.size / 2 - 1] + fundingRates[fundingRates.size / 2]) / 2.0
+        }
         if (fundingMedian != null) {
             signals += JarvisMarketSignal(
                 id = "funding-context",

@@ -1,5 +1,13 @@
 # Changelog
 
+## Em desenvolvimento — J.A.R.V.I.S. Autonomous Market Intelligence (2026-12-23)
+- Plano e auditoria: checklist mestre e inventário das fontes reais do RadarBTC adicionados em docs/JARVIS_AUTONOMOUS_INTELLIGENCE_PLAN.md e docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md.
+- Snapshot transversal: primeira camada somente leitura reúne Hub, fluxo/CVD, derivativos, liquidações, mapa/Stop Loss, ETFs, macro e notícias sem abrir conexões duplicadas.
+- Preço e histórico: série própria do mid Binance BTCUSDT e OI agregado recente é observada desde a criação do AppContext; não mistura pares USD/USDT e só exibe variações com 90% da janela coberta.
+- Análise determinística: primeira versão cruza sinais e produz cenários condicionais, sem probabilidades artificiais ou envio de ordens.
+- Validação: PR #149 aberto; CI inicial detectou artefatos textuais no fim de arquivos, removidos em 6df8124. Nesse commit, testes desktop + APK debug e build Windows passaram. A camada adicional de histórico BTCUSDT/OI e seus testes aguardam nova rodada de CI.
+
+
 ## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
 - **Desempenho:** as consultas ao banco local (SQLite) saíram da thread da interface. As abas Liquidity History, Status e o Heatmap de liquidações (marcas de liquidações reais) agora leem o histórico em segundo plano e mantêm o último resultado na tela enquanto atualizam, sem congelar o terminal quando o banco cresce.
 - **Liquidity History:** o filtro por corretora, lado e pico mínimo deixou de ser refeito a cada redesenho da tela; só recalcula quando os dados ou os filtros mudam.

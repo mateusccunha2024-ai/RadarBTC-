@@ -62,6 +62,9 @@ import kotlinx.coroutines.SupervisorJob
 class AppContext(val hub: Hub, val db: SqliteHistory, val map: MapModel,
                  val heat: HeatLoader = HeatLoader(CoroutineScope(SupervisorJob() + Dispatchers.Default)),
                  val alerts: AlertEngine = AlertEngine(hub, heat)) {
+    // Mantém histórico local de preço BTCUSDT e OI desde a abertura do app, sem criar feeds extras.
+    init { JarvisMarketHistory.observe(hub) }
+
     /** Fluxos dos ETFs spot de BTC: só carrega quando a aba é aberta. */
     val etf: EtfModel by lazy { EtfModel(CoroutineScope(SupervisorJob() + Dispatchers.IO)) }
     /** Radar macro-geopolítico: coleta em segundo plano (start() no início do app) para os alertas funcionarem. */

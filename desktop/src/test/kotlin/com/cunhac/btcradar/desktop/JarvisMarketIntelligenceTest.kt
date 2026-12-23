@@ -157,6 +157,21 @@ class JarvisMarketIntelligenceTest {
     }
 
     @Test
+    fun priceHistoryRequiresAtLeastNinetyPercentOfTheRequestedWindow() {
+        val complete = listOf(
+            JarvisMarketSample(timeMs = now - 60_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
+        )
+        val incomplete = listOf(
+            JarvisMarketSample(timeMs = now - 20_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
+        )
+
+        assertEquals(10.0, JarvisMarketHistory.changePct(complete, 60_000L, now, 15_000L) { it.priceBtcUsdt }!!, 0.0001)
+        assertEquals(null, JarvisMarketHistory.changePct(incomplete, 60_000L, now, 15_000L) { it.priceBtcUsdt })
+    }
+
+    @Test
     fun noDataReturnsUndeterminedBiasAndExplicitConditionalScenarios() {
         val empty = snapshot().copy(
             price = null,
