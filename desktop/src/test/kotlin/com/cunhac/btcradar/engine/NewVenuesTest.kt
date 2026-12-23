@@ -29,8 +29,6 @@ class NewVenuesTest {
         val t = System.currentTimeMillis()
         news.forEach { f.add(TradeEvent(it, 60_000.0, 1.0, Aggressor.SELL, t, t)) }
     }
-}
-
 
     @Test fun coinbaseMarketTradesSideIsMakerAndAggressorIsOpposite() {
         val payload = Net.parse("""{"channel":"market_trades","events":[{"trades":[
@@ -54,3 +52,4 @@ class NewVenuesTest {
         ]}]}""").o
         assertEquals(0, MoreParse.cbTrades(payload).size)
     }
+}
