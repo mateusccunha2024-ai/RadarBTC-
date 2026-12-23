@@ -41,7 +41,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 - PR #144 integrado na main no commit 6f411418a4becf98a695d69e0a42f86a046a1425.
 
 ### Limitações documentadas
-- Binance REST/snapshot e Open Interest precisam de validação no Brasil; runner externo pode sofrer bloqueio geográfico.
+- Binance REST snapshot, OI atual/histórico e WebSockets de depth, aggTrade e markPrice foram validados no PC Windows no Brasil em 23/12/2026; runner dos EUA segue bloqueado por geografia. ForceOrder teve handshake, sem evento natural observado; reconexão longa e sincronização após gap ainda pendentes.
 - Coinbase Advanced Trade: market_trades.side é lado do maker; a correção para inverter em agressor está em PR #147 e ainda aguarda CI/merge.
 - Feeds públicos de liquidação têm cobertura parcial.
 - Livro é agregado por preço; parede que desaparece não significa que executou e não revela autoria.
@@ -70,7 +70,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 2. PR #142 está concluído: consultas SQLite em segundo plano nas telas de histórico, Status e heatmap.
 3. Corrigir semântica de dados da Coinbase no PR #147; validação de integração e CI ainda pendentes.
 4. Resumo de saúde dos feeds está em implementação no PR #148; detalhamento adicional (idade, profundidade e proveniência por cálculo) continua no escopo da Fase 1.
-5. Validar Binance snapshot/REST e OI no Brasil; documentar cobertura por exchange/módulo e revisar unidades/timestamps.
+5. Binance snapshot/REST, OI e WebSockets principais foram validados no PC brasileiro em 23/12/2026; concluir teste prolongado de reconexão, validar tela Status e documentar cobertura por exchange/módulo e unidades/timestamps.
 6. Criar testes automatizados de interface: inicialização, navegação, guias, filtros, seletores e layouts, desktop e Android em diferentes dimensões; foco, teclado e ausência de congelamento.
 
 **Aceite da Fase 1**
@@ -208,6 +208,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | 23/12/2026 | Fase 1 | PR #146: faixa personalizada e simulador Android revisados; testes exigem taxa + valor de manutenção. Uma rodada CI acusou expectativa antiga no teste desktop; correção reaplicada sobre main atual | PR #146 | Nova rodada CI em andamento; não integrado | EM ANDAMENTO |
 | 23/12/2026 | Fase 1 | PR #147: Coinbase maker side invertido para agressor e eventos sem lado/timestamp válidos descartados | PR #147 | CI em andamento; baseado na especificação oficial | EM ANDAMENTO |
 | 23/12/2026 | Fase 1 | PR #148: resumo de saúde separa estado dos canais da validade dos livros; testes para live/down/resync/pending e livros inválidos | PR #148 | CI pendente | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Testes de leitura pública; estabilidade longa e reconexão ainda pendentes | PARCIAL |
 
 ## 9. Manutenção do plano
 
