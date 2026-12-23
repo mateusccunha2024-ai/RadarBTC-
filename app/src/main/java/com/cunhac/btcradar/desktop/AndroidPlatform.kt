@@ -159,12 +159,12 @@ fun processStats(): List<Pair<String, String>> {
 }
 
 /** Histórico próprio em SQLite do Android, gravado em lote numa thread separada. */
-class SqliteHistory : HistorySink {
+class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
     private val queue = LinkedBlockingQueue<(SQLiteDatabase) -> Unit>(200_000)
     @Volatile var error: String? = null; private set
     @Volatile var written = 0L; private set
     @Volatile var dropped = 0L; private set
-    private val helper = object : SQLiteOpenHelper(Platform.app, "radarbtc-v8.db", null, 1) {
+    private val helper = object : SQLiteOpenHelper(Platform.app, "radarbtc-v8.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS liquidations(recv_ms INTEGER, exch_ms INTEGER, venue TEXT, symbol TEXT, side TEXT, price REAL, qty_btc REAL, orig_qty REAL, orig_unit TEXT, source TEXT)")
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_liq_t ON liquidations(recv_ms)")
@@ -172,8 +172,15 @@ class SqliteHistory : HistorySink {
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_lt_t ON large_trades(recv_ms)")
             db.execSQL("CREATE TABLE IF NOT EXISTS wall_events(ts_ms INTEGER, venue TEXT, side TEXT, price REAL, status TEXT, class TEXT, qty_initial REAL, qty_current REAL, qty_peak REAL, first_seen_ms INTEGER, last_seen_ms INTEGER, traded_near_btc REAL)")
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_we_t ON wall_events(ts_ms)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_market_samples(time_ms INTEGER PRIMARY KEY, price_btcusdt REAL, oi_btc REAL)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS ix_jms_t ON jarvis_market_samples(time_ms)")
         }
-        override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {}
+        override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
+            if (oldV < 2) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_market_samples(time_ms INTEGER PRIMARY KEY, price_btcusdt REAL, oi_btc REAL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS ix_jms_t ON jarvis_market_samples(time_ms)")
+            }
+        }
     }
     val db: SQLiteDatabase? = runCatching { helper.writableDatabase }.onFailure { error = "banco indisponível: ${it.message}" }.getOrNull()
 
@@ -220,9 +227,40 @@ class SqliteHistory : HistorySink {
         })
     }
 
+    @Volatile private var lastJarvisPruneAtMs = 0L
+
+    override fun saveJarvisMarketSample(sample: JarvisMarketSample) = enqueue { d ->
+        val values = ContentValues().apply {
+            put("time_ms", sample.timeMs)
+            if (sample.priceBtcUsdt != null) put("price_btcusdt", sample.priceBtcUsdt) else putNull("price_btcusdt")
+            if (sample.openInterestBtc != null) put("oi_btc", sample.openInterestBtc) else putNull("oi_btc")
+        }
+        d.insertWithOnConflict("jarvis_market_samples", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        if (sample.timeMs - lastJarvisPruneAtMs >= 86_400_000L) {
+            d.delete("jarvis_market_samples", "time_ms < ?", arrayOf((sample.timeMs - 30L * 86_400_000L).toString()))
+            lastJarvisPruneAtMs = sample.timeMs
+        }
+    }
+
+    override fun loadJarvisMarketSamples(sinceMs: Long): List<JarvisMarketSample> = runCatching {
+        val d = db ?: return emptyList()
+        d.rawQuery(
+            "SELECT time_ms, price_btcusdt, oi_btc FROM jarvis_market_samples WHERE time_ms >= ? ORDER BY time_ms ASC",
+            arrayOf(sinceMs.toString())
+        ).use { c ->
+            val out = ArrayList<JarvisMarketSample>()
+            while (c.moveToNext()) {
+                val price = if (c.isNull(1)) null else c.getDouble(1)
+                val oi = if (c.isNull(2)) null else c.getDouble(2)
+                out += JarvisMarketSample(c.getLong(0), price, oi)
+            }
+            out
+        }
+    }.onFailure { error = "falha ao ler historico do J.A.R.V.I.S.: ${it.message}" }.getOrDefault(emptyList())
+
     fun counts(): Map<String, Long> = runCatching {
         val d = db ?: return emptyMap()
-        listOf("liquidations", "large_trades", "wall_events").associateWith { t ->
+        listOf("liquidations", "large_trades", "wall_events", "jarvis_market_samples").associateWith { t ->
             d.rawQuery("SELECT COUNT(*) FROM $t", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         }
     }.getOrDefault(emptyMap())

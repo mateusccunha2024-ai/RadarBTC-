@@ -42,16 +42,15 @@ Escopo: auditoria estática do código e documentação disponíveis nesta branc
 
 ## 4. Lacunas principais para o objetivo solicitado
 
-- Não existe ainda um contrato único e explícito de snapshot de inteligência que reúna todos os domínios em uma leitura coerente.
-- A coleta atual é orientada ao tópico da pergunta; isso limita a análise cruzada automática.
-- O tipo `Fact(text, source)` não carrega campos estruturados de timestamp, unidade, freshness, validade ou qualidade.
-- Parte da informação macro disponível em `MacroState` não é exposta pelo coletor atual.
-- Não há camada autônoma formal de detecção de confluências/divergências que emita relatório estruturado e testável.
-- Não há cenários altista/baixista/neutro com gatilhos e invalidações persistidos.
-- Memória atual não é um livro-razão de hipóteses de mercado e seus resultados.
-- Alertas já existem no Hub e no Radar Macro, mas não há coordenador único de alertas originados de análises consolidadas do J.A.R.V.I.S.
-- As fontes de OI, funding, liquidações, ETF, macro e notícias têm frequências diferentes; o novo contexto deve preservar cada timestamp e não tratar todos como igualmente atuais.
-- O inventário de dados on-chain específico (fluxos de exchange, reservas, comportamento de holders) não foi confirmado nesta auditoria; não deve ser prometido nem inferido sem fonte concreta.
+- O snapshot transversal e o motor deterministico ja existem, mas o contrato ainda nao expoe metadados estruturados de origem, timestamp, unidade, freshness e validade para cada campo.
+- O briefing cruza preco BTCUSDT, fluxo/CVD, book, OI/funding, liquidacoes, mapa/Stop Loss, ETF, macro e noticias; parte dos campos mais detalhados de MacroState ainda nao esta no relatorio.
+- A camada quantitativa inicial detecta fluxo, preco/OI, CVD, divergencias, funding, profundidade, liquidacoes, ETF e regime macro; nao ha ainda normalizacao completa por volatilidade/volume nem backtest/calibracao.
+- Existem cenarios condicionais e contrapontos, mas as hipoteses ainda nao sao persistidas como um livro-razao com horizonte, invalidacao e resultado posterior.
+- Preco BTCUSDT e OI agora sao persistidos localmente no SQLite de Android e Windows; isso preserva a janela local apos reinicializacao, mas nao substitui um arquivo historico publico amplo.
+- Ainda nao ha sincronizacao automatica de historico publico nem indicador de cobertura historica de longo prazo.
+- O monitor deterministico do J.A.R.V.I.S. agora reavalia os snapshots a cada 15 s, mas ainda nao ha coordenador unico de alertas, cooldown ou preferencias.
+- A interface tem o botao de briefing cruzado e um status resumido ao vivo; ainda falta painel detalhado de insights, evidencias, freshness, cenarios e estados de erro/parcial.
+- O inventario de dados on-chain especifico nao foi confirmado nesta auditoria; nao deve ser prometido nem inferido sem fonte concreta.
 
 ## 5. Decisões para a implementação
 
@@ -63,10 +62,10 @@ Escopo: auditoria estática do código e documentação disponíveis nesta branc
 6. Não produzir probabilidades até haver histórico suficiente, definição de outcomes e backtest fora da amostra.
 7. Reutilizar a interface atual do J.A.R.V.I.S.; criar primeiro o fluxo de briefing e só depois adicionar componentes visuais.
 
-## 6. Próxima etapa executável
+## 6. Proxima etapa executavel
 
-**Fase 2 — Contrato unificado de contexto de mercado.**
-Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/cobertura e disponibilize evidências compactas ao raciocínio. Preservar o caminho de respostas existentes e adicionar análise consolidada apenas às intenções de mercado/resumo.
+**Fase 7 - memoria analitica e historico publico.**
+A persistencia local de preco BTCUSDT/OI foi adicionada ao SQLite multiplataforma. A proxima camada deve registrar hipoteses e outcomes sem permitir reescrita pelo LLM, e integrar historico publico com fonte, periodo, unidade, cobertura e lacunas explicitas. Nao misturar candles historicos de preco negociado com mid do livro sem identificar a diferenca de referencia.
 
 ## 7. Limites da auditoria
 
@@ -85,3 +84,7 @@ Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/
 - CVD: FlowEngine.cvdSeries(5m) fornece a série por segundo; o J.A.R.V.I.S. calcula o delta da última janela de 1m somente quando há pontos de referência suficientes.
 - Viés agregado: exige sinais direcionais em pelo menos dois domínios distintos; fluxo 5m e CVD 1m pertencem ao mesmo domínio e, sozinhos, não definem viés.
 - Heurísticas iniciais: imbalance de fluxo >= 10% e variação de preço/OI >= 0,05% em 1h; ainda não calibradas por backtest, portanto não devem ser apresentadas como probabilidades ou taxa de acerto.
+
+- Persistencia local (implementacao atual): tabela jarvis_market_samples no banco existente radarbtc-v8.db, em Android e Windows; grava amostras validas a cada 5 s, restaura a janela movel de aproximadamente 4 h e remove dados com mais de 30 dias. Atualizacoes do app preservam o banco no caminho de dados ja usado pela plataforma.
+- Limite importante: a persistencia local nao fornece historico enquanto o app esteve fechado nem substitui arquivos publicos de candles/trades. Variacoes so sao calculadas se cobertura e intervalo maximo entre amostras forem suficientes.
+- Monitoramento: AppContext atualiza JarvisMarketReport a cada 15 s com o motor deterministico; o LLM so e chamado quando o usuario solicita o briefing, evitando inferencia cara a cada refresh.\n

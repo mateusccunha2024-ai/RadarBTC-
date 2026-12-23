@@ -160,9 +160,8 @@ object JarvisMarketSnapshotBuilder {
 
     fun build(ctx: AppContext, nowMs: Long = System.currentTimeMillis()): JarvisMarketSnapshot {
         val hub = ctx.hub
-        JarvisMarketHistory.observe(hub)
+        JarvisMarketHistory.observe(hub, ctx.db)
         val state = hub.stateFlow.value
-        JarvisMarketHistory.recordCurrent(state, nowMs)
         val map = ctx.map.state.value
         val etf = ctx.etf.state.value
         val macro = ctx.macro.state.value

@@ -58,17 +58,42 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 class AppContext(val hub: Hub, val db: SqliteHistory, val map: MapModel,
                  val heat: HeatLoader = HeatLoader(CoroutineScope(SupervisorJob() + Dispatchers.Default)),
                  val alerts: AlertEngine = AlertEngine(hub, heat)) {
-    // Mantém histórico local de preço BTCUSDT e OI desde a abertura do app, sem criar feeds extras.
-    init { JarvisMarketHistory.observe(hub) }
-
-    /** Fluxos dos ETFs spot de BTC: só carrega quando a aba é aberta. */
+    /** Fluxos dos ETFs spot de BTC: tambem alimentam a leitura consolidada do J.A.R.V.I.S. */
     val etf: EtfModel by lazy { EtfModel(CoroutineScope(SupervisorJob() + Dispatchers.IO)) }
-    /** Radar macro-geopolítico: coleta em segundo plano (start() no início do app) para os alertas funcionarem. */
+    /** Radar macro-geopolitico: coleta em segundo plano (start() no inicio do app). */
     val macro: MacroEngine by lazy { MacroEngine(hub) { etf } }
+
+    /** Ultima leitura deterministica, atualizada automaticamente sem chamar o LLM a cada ciclo. */
+    val jarvisMarketReport = MutableStateFlow<JarvisMarketReport?>(null)
+    val jarvisMonitorError = MutableStateFlow<String?>(null)
+
+    init {
+        JarvisMarketHistory.observe(hub, db)
+        hub.scope.launch {
+            var lastAnalysisAtMs = 0L
+            hub.stateFlow.collect { state ->
+                val nowMs = state.now.takeIf { it > 0L } ?: System.currentTimeMillis()
+                if (lastAnalysisAtMs == 0L || nowMs - lastAnalysisAtMs >= 15_000L) {
+                    lastAnalysisAtMs = nowMs
+                    runCatching {
+                        JarvisMarketAnalysisEngine.analyze(JarvisMarketSnapshotBuilder.build(this@AppContext, nowMs))
+                    }.onSuccess {
+                        jarvisMarketReport.value = it
+                        jarvisMonitorError.value = null
+                    }.onFailure {
+                        jarvisMonitorError.value = it.message ?: "Falha desconhecida na leitura de mercado"
+                    }
+                }
+            }
+        }
+    }
 }
 
 val TABS = listOf(

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Em desenvolvimento — J.A.R.V.I.S. Autonomous Market Intelligence (2026-12-23)
+- Autonomia: AppContext atualiza a leitura deterministica do mercado a cada 15 s e o painel do J.A.R.V.I.S. exibe vi?s, quantidade de sinais e cobertura; o LLM continua sob demanda.
+- Persistencia: amostras BTCUSDT/OI do J.A.R.V.I.S. sao gravadas no SQLite existente em Android e Windows e restauradas apos reinicializacao; retencao local de 30 dias.
 - Confiabilidade: o viés direcional exige pelo menos dois domínios distintos; CVD e agressão pertencem ao mesmo domínio. Heurísticas iniciais estão explicitamente marcadas como não calibradas por backtest.
 - Interface: botão "Gerar análise BTC" no painel do J.A.R.V.I.S. dispara um briefing cruzado com todos os módulos disponíveis.
 - Plano e auditoria: checklist mestre e inventário das fontes reais do RadarBTC adicionados em docs/JARVIS_AUTONOMOUS_INTELLIGENCE_PLAN.md e docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md.

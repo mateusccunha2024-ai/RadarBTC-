@@ -231,4 +231,32 @@ class JarvisMarketIntelligenceTest {
         assertTrue(report.neutralScenario.thesis.contains("evidências suficientes"))
         assertTrue(report.toFacts().any { it.text.contains("Dados indisponíveis") })
     }
+    @Test
+    fun priceHistoryRejectsOutOfOrderSamples() {
+        val outOfOrder = listOf(
+            JarvisMarketSample(timeMs = now - 60_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 20_000L, priceBtcUsdt = 105.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 30_000L, priceBtcUsdt = 103.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
+        )
+
+        assertEquals(null, JarvisMarketHistory.changePct(outOfOrder, 60_000L, now, 15_000L) { it.priceBtcUsdt })
+    }
+
+    @Test
+    fun priceHistoryIgnoresSamplesWithMissingOrInvalidValues() {
+        val samples = listOf(
+            JarvisMarketSample(timeMs = now - 60_000L, priceBtcUsdt = 100.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 50_000L, priceBtcUsdt = 102.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 45_000L, priceBtcUsdt = null, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 40_000L, priceBtcUsdt = Double.NaN, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 35_000L, priceBtcUsdt = 104.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 30_000L, priceBtcUsdt = 105.0, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now - 15_000L, priceBtcUsdt = 107.5, openInterestBtc = null),
+            JarvisMarketSample(timeMs = now, priceBtcUsdt = 110.0, openInterestBtc = null),
+        )
+
+        assertEquals(10.0, JarvisMarketHistory.changePct(samples, 60_000L, now, 15_000L) { it.priceBtcUsdt }!!, 0.0001)
+    }
+
 }

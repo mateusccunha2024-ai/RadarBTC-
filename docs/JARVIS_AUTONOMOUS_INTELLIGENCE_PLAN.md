@@ -74,7 +74,7 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 **CritÃ©rio de aceite:** snapshot consistente e testado, sem alterar os produtores atuais de dados.
 
-**Progresso de implementação:** snapshot somente leitura integrado aos módulos existentes; preço BTCUSDT usa mid Binance e histórico local desde AppContext; OI agregado exige OI_VENUES recentes; CVD 1m, fluxo agressor, preço/OI, divergências, macro, ETF, liquidações, funding, profundidade e mapa entram na leitura. A ação "Gerar análise BTC" foi adicionada ao painel do J.A.R.V.I.S.; briefings completos usam seções estruturadas e orçamento de tokens maior. O viés agregado exige pelo menos dois domínios distintos; heurísticas de 10%/0,05% ainda precisam de backtest. O commit 6df8124 passou em testes desktop + APK debug e build Windows; o commit 647d722 (histórico) e a camada atual de CVD/UI aguardam validação CI.
+**Progresso de implementacao:** read-only snapshot combines the existing modules; BTCUSDT price uses Binance mid; aggregate OI requires fresh OI_VENUES; CVD 1m, aggressor flow, price/OI, divergences, macro, ETF, liquidations, funding, depth and liquidity map are included. BTCUSDT/OI samples are now persisted in the existing SQLite database on Android and Windows, sampled every 5 seconds, restoring approximately 4 hours and retaining 30 days locally. The manual cross-market briefing and structured LLM prompt are integrated. Still missing: structured per-field metadata, public historical archive sync, backtesting/calibration, autonomous monitoring and the full insight UI.
 ### Fase 3 â€” Motor quantitativo determinÃ­stico
 - [ ] Implementar/organizar features calculadas a partir de dados disponÃ­veis.
 - [ ] Detectar divergÃªncias preÃ§o-volume/CVD quando houver sÃ©ries suficientes.
@@ -114,7 +114,9 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 **CritÃ©rio de aceite:** o LLM interpreta evidÃªncias calculadas; nÃ£o fabrica nem substitui o motor quantitativo.
 
-### Fase 7 â€” MemÃ³ria analÃ­tica e avaliaÃ§Ã£o
+### Fase 7 ? Memoria analitica e avaliacao
+- [x] Persistir amostras de preco BTCUSDT e OI no SQLite existente (Android/Windows), restaurando a janela local apos reinicializacao.
+- [ ] Integrar arquivo historico publico e registrar cobertura/lacunas; a serie local nao substitui historico publico.
 - [ ] Persistir hipÃ³teses com timestamp, snapshot, evidÃªncias, horizonte e invalidaÃ§Ã£o.
 - [ ] Definir resultados observÃ¡veis para avaliar cada hipÃ³tese.
 - [ ] Evitar que o modelo reescreva o histÃ³rico.
@@ -123,7 +125,9 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 **CritÃ©rio de aceite:** histÃ³rico auditÃ¡vel e avaliaÃ§Ã£o sem vazamento de dados futuros.
 
-### Fase 8 â€” Monitoramento e alertas
+### Fase 8 ? Monitoramento e alertas
+- [x] Agendar analise deterministica periodica (15 s) a partir dos snapshots existentes, sem chamar o LLM a cada ciclo.
+- [ ] Implementar coordenador de alertas com cooldown, deduplicacao, severidade e preferencias.
 - [ ] Agendar anÃ¡lises sem bloquear UI ou feeds.
 - [ ] Reagir a mudanÃ§as relevantes e nÃ£o a cada atualizaÃ§Ã£o de tela.
 - [ ] Implementar cooldown, deduplicaÃ§Ã£o, severidade e preferÃªncias.
@@ -133,6 +137,8 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 **CritÃ©rio de aceite:** alertas Ãºteis, limitados e resilientes.
 
 ### Fase 9 â€” Interface
+- [x] Exibir status resumido da leitura autonoma ao vivo no painel do J.A.R.V.I.S.
+- [x] Acionar briefing cruzado pelo botao "Gerar analise BTC" no chat atual.
 - [ ] Intelligence Briefing.
 - [ ] Autonomous Market Insights.
 - [ ] CenÃ¡rios e fatores de invalidaÃ§Ã£o.
@@ -170,7 +176,8 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 |---|---|---|---|---|---|
 | 2026-12-23 | Fase 0 | Branch e plano inicial | Base main e workflows identificados | Concluída | Auditoria |
 | 2026-12-23 | Fase 1 | Auditoria e inventário | docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md | Concluída | Snapshot unificado |
-| 2026-12-23 | Fase 2–6 (primeira camada) | Snapshot, sinais, cenários e contexto ao LLM | PR #149; commit 6df8124: desktop tests, APK debug e Windows build verdes | Em andamento | Histórico BTCUSDT/OI e nova validação CI |
+| 2026-12-23 | Fase 2-6 (primeira camada) | Snapshot, sinais, cenarios e contexto ao LLM | PR #149; APK e Windows passaram em workflows individuais; validacao PR/V8 ainda em andamento | Parcial | Persistencia e revisao de qualidade |
+| 2026-12-23 | Fase 7 (persistencia base) | Amostras BTCUSDT/OI gravadas e restauradas pelo SQLite Android/Windows; retencao local de 30 dias | Testes de cobertura/gaps e novas regressoes adicionados; CI ainda precisa validar | Parcial | Historico publico, hipoteses e outcomes |
 
 ## DecisÃµes tÃ©cnicas e riscos
 
@@ -182,11 +189,13 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 
 ## Estado atual
 
-- Fase 0: concluída — branch feature/jarvis-autonomous-intelligence, base e8f7fe03811dd55a1f72afbf77e0b83114834c1b.
-- Fase 1: concluída — auditoria estática e inventário versionados.
-- Fase 2: em andamento — snapshot e histórico local BTCUSDT/OI integrados; testes desktop/APK e builds Windows passaram no commit c1963c7; V8/compatibilidade pendente.
-- Fases 3–6: primeira camada implementada; viés exige dois domínios distintos; calibrar heurísticas com backtest e ampliar memória analítica.
-- Fases 7–10: não iniciadas.
-- Pull request: #149 (aberto, não integrado).
-
-> Regra de continuidade: ao retomar o trabalho, ler este documento primeiro, verificar o branch/commit real, atualizar o estado e continuar do primeiro item não concluído.
+- Fase 0: concluida - branch feature/jarvis-autonomous-intelligence e baseline registrados.
+- Fase 1: concluida - auditoria estatica e inventario versionados.
+- Fase 2: parcial - snapshot agregado e freshness basica implementados; faltam metadados estruturados por campo e testes completos de feeds parciais/obsoletos.
+- Fases 3-5: primeira camada deterministica, confluencia por dominios e cenarios condicionais implementados; faltam mais classes de sinais, backtest e calibracao fora da amostra.
+- Fase 6: contexto estruturado e prompt anti-alucinacao integrados; faltam testes adversariais e validacao completa de timeout/cancelamento.
+- Fase 7: historico local de preco/OI persistido no SQLite; livro-razao de hipoteses e integracao de arquivo historico publico ainda pendentes.
+- Fase 8: monitoramento deterministico periodico a cada 15 s implementado; coordenador de alertas, cooldown e preferencias ainda pendentes.
+- Fase 9: briefing manual e status resumido da leitura autonoma ao vivo implementados; painel completo de sinais, evidencias, cenarios e freshness ainda pendente.
+- Fase 10: CI e revisao final ainda pendentes.
+- Pull request: #149 (aberto, nao integrado).

@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +84,8 @@ private val SUGGESTIONS = listOf(
 fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modifier) {
     // Telas disponíveis: conversa e mapa. As configurações do Jarvis foram removidas do painel.
     var view by remember { mutableStateOf(JarvisUi.initialView) }
+    val liveMarketReport by ctx.jarvisMarketReport.collectAsState()
+    val marketMonitorError by ctx.jarvisMonitorError.collectAsState()
     androidx.compose.runtime.DisposableEffect(Unit) {
         JarvisCrash.panelOpened()
         onDispose { JarvisCrash.panelClosed() }
@@ -122,6 +125,23 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
                         "Faça uma análise consolidada do Bitcoin agora usando todas as informações disponíveis no RadarBTC. Cruze preço BTCUSDT, order flow e CVD, livro de ofertas, profundidade e zonas de liquidez, liquidações, Open Interest, funding, ETFs, macro e notícias. Separe fatos observados, hipóteses, divergências, cenários condicionais e dados ausentes. Não invente probabilidades."
                     )
                 }
+            }
+        }
+        if (view == JarvisView.CHAT) {
+            val report = liveMarketReport
+            val biasColor = when (report?.bias) {
+                JarvisMarketBias.BULLISH -> Q.Buy
+                JarvisMarketBias.BEARISH -> Q.Sell
+                JarvisMarketBias.MIXED -> Q.Warn
+                else -> Q.Muted
+            }
+            val liveText = when {
+                marketMonitorError != null -> "Leitura automatica indisponivel: $marketMonitorError"
+                report == null -> "Leitura automatica: aguardando dados dos modulos..."
+                else -> "Leitura automatica: " + report.bias.label + " | " + report.signals.size + " sinais | cobertura " + report.coverage
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(liveText, if (marketMonitorError != null) Q.Warn else biasColor, 10, wrap = true, tr = false)
             }
         }
         if (view == JarvisView.MAP) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) {
