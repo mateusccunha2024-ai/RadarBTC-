@@ -1,6 +1,7 @@
 # Changelog
 
 ## Em desenvolvimento — J.A.R.V.I.S. Autonomous Market Intelligence (2026-12-23)
+- Hist?rico p?blico: sincroniza??o OKX BTC-USDT-SWAP 1h para candles/OI, armazenamento separado no SQLite Android/Windows, cobertura por s?rie e estado de sincroniza??o vis?vel no painel do J.A.R.V.I.S.
 - Autonomia: AppContext atualiza a leitura deterministica do mercado a cada 15 s e o painel do J.A.R.V.I.S. exibe vi?s, quantidade de sinais e cobertura; o LLM continua sob demanda.
 - Persistencia: amostras BTCUSDT/OI do J.A.R.V.I.S. sao gravadas no SQLite existente em Android e Windows e restauradas apos reinicializacao; retencao local de 30 dias.
 - Confiabilidade: o viés direcional exige pelo menos dois domínios distintos; CVD e agressão pertencem ao mesmo domínio. Heurísticas iniciais estão explicitamente marcadas como não calibradas por backtest.

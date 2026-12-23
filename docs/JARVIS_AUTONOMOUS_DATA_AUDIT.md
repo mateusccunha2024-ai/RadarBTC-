@@ -88,3 +88,9 @@ A persistencia local de preco BTCUSDT/OI foi adicionada ao SQLite multiplataform
 - Persistencia local (implementacao atual): tabela jarvis_market_samples no banco existente radarbtc-v8.db, em Android e Windows; grava amostras validas a cada 5 s, restaura a janela movel de aproximadamente 4 h e remove dados com mais de 30 dias. Atualizacoes do app preservam o banco no caminho de dados ja usado pela plataforma.
 - Limite importante: a persistencia local nao fornece historico enquanto o app esteve fechado nem substitui arquivos publicos de candles/trades. Variacoes so sao calculadas se cobertura e intervalo maximo entre amostras forem suficientes.
 - Monitoramento: AppContext atualiza JarvisMarketReport a cada 15 s com o motor deterministico; o LLM so e chamado quando o usuario solicita o briefing, evitando inferencia cara a cada refresh.\n
+## Atualiza??o ? arquivo p?blico OKX
+
+- O app reutiliza HistoryApi.candles e HistoryApi.oiOkx em intervalo de 1h para BTC-USDT-SWAP.
+- O fechamento dos candles e OI OKX s?o persistidos em jarvis_public_history, separados do mid Binance BTCUSDT em jarvis_market_samples e do OI agregado do Hub.
+- A janela-alvo ? de 30 dias, com reten??o local de 30 dias e sincroniza??o peri?dica. A cobertura por s?rie ? calculada a partir dos timestamps efetivamente armazenados; a janela solicitada n?o ? declarada completa sem pontos.
+- O painel exp?e contagem, cobertura separada de pre?o/OI, idade da sincroniza??o e erro. Falta medir a cobertura real de execu??o e testar migra??o em bases Android j? instaladas.

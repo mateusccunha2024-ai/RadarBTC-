@@ -86,6 +86,7 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
     var view by remember { mutableStateOf(JarvisUi.initialView) }
     val liveMarketReport by ctx.jarvisMarketReport.collectAsState()
     val marketMonitorError by ctx.jarvisMonitorError.collectAsState()
+    val publicHistoryState by ctx.jarvisPublicHistory.collectAsState()
     androidx.compose.runtime.DisposableEffect(Unit) {
         JarvisCrash.panelOpened()
         onDispose { JarvisCrash.panelClosed() }
@@ -142,6 +143,17 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 T(liveText, if (marketMonitorError != null) Q.Warn else biasColor, 10, wrap = true, tr = false)
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                val publicHistoryText = JarvisPublicHistory.coverageText(publicHistoryState, System.currentTimeMillis())
+                val publicHistoryColor = when {
+                    publicHistoryState.error != null -> Q.Warn
+                    publicHistoryState.loading -> Q.Muted
+                    publicHistoryState.points.isEmpty() -> Q.Warn
+                    publicHistoryState.priceCoverage.endsWith("100%)") && publicHistoryState.oiCoverage.endsWith("100%)") -> Q.Buy
+                    else -> Q.Warn
+                }
+                T(publicHistoryText, publicHistoryColor, 9, wrap = true, tr = false)
             }
         }
         if (view == JarvisView.MAP) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) {

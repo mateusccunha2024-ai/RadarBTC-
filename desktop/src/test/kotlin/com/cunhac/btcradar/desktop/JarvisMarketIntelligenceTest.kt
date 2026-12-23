@@ -50,6 +50,7 @@ class JarvisMarketIntelligenceTest {
         macroSourceCount = 0,
         macroNewsCount = 0,
         highImpactEvents = 0,
+        publicHistory = null,
         evidence = emptyList(),
         unavailableDomains = emptyList(),
     )
@@ -257,6 +258,85 @@ class JarvisMarketIntelligenceTest {
         )
 
         assertEquals(10.0, JarvisMarketHistory.changePct(samples, 60_000L, now, 15_000L) { it.priceBtcUsdt }!!, 0.0001)
+    }
+
+    @Test
+    fun publicHistoryMergeKeepsOkxPriceAndOiOnTheirOwnTimestamps() {
+        val candles = listOf(
+            com.cunhac.btcradar.data.model.Candle(now - 3_600_000L, 100.0, 110.0, 95.0, 105.0),
+            com.cunhac.btcradar.data.model.Candle(now, 105.0, 115.0, 100.0, 110.0),
+        )
+        val oi = listOf(
+            com.cunhac.btcradar.engine.OiBtc(now - 3_600_000L, 50_000.0),
+            com.cunhac.btcradar.engine.OiBtc(now, 52_500.0),
+        )
+
+        val merged = JarvisPublicHistory.merge(candles, oi)
+
+        assertEquals(2, merged.size)
+        assertEquals(105.0, merged.last().priceCloseOkx!!, 0.0001)
+        assertEquals(52_500.0, merged.last().openInterestBtcOkx!!, 0.0001)
+    }
+
+    @Test
+    fun publicHistoryDoesNotInventChangeWithoutHourlyReference() {
+        val sparse = listOf(
+            JarvisPublicMarketPoint(now - 20_000L, 100.0, 1_000.0),
+            JarvisPublicMarketPoint(now, 110.0, 1_050.0),
+        )
+
+        assertEquals(null, JarvisPublicHistory.priceChangeOverHour(sparse, now))
+        assertEquals(null, JarvisPublicHistory.oiChangeOverHour(sparse, now))
+    }
+
+    @Test
+    fun publicHistoryCoverageReportsPriceAndOiIndependently() {
+        val state = JarvisPublicHistoryState(
+            points = listOf(
+                JarvisPublicMarketPoint(now - 3_600_000L, 100.0, null),
+                JarvisPublicMarketPoint(now, 110.0, 1_050.0),
+            ),
+            lastSyncAtMs = now - 60_000L,
+        )
+
+        assertEquals(2, state.pricePoints)
+        assertEquals(1, state.openInterestPoints)
+        assertEquals("2/2 (100%)", state.priceCoverage)
+        assertEquals("1/1 (100%)", state.oiCoverage)
+        assertTrue(JarvisPublicHistory.coverageText(state, now).contains("OKX 1h"))
+    }
+
+    @Test
+    fun publicHistoryEvidenceDoesNotChangeDirectionalBiasByItself() {
+        val empty = snapshot().copy(
+            publicHistory = JarvisPublicHistoryState(
+                points = listOf(JarvisPublicMarketPoint(now - 3_600_000L, 100.0, 1_000.0)),
+                lastSyncAtMs = now,
+            ),
+            flow = emptyList(),
+            cvdChange1mBtc = null,
+            priceChange1hPct = null,
+            openInterestChange1hPct = null,
+            macroScore = null,
+            macroDirection = null,
+            etfNetFlow5dMUsd = null,
+        )
+        val report = JarvisMarketAnalysisEngine.analyze(empty)
+
+        assertEquals(JarvisMarketBias.UNDETERMINED, report.bias)
+        assertTrue(report.signals.isEmpty())
+    }
+
+    @Test
+    fun publicHistoryComputesChangeOnlyWithHourlyReferenceAndFreshLatestPoint() {
+        val points = listOf(
+            JarvisPublicMarketPoint(now - 3_600_000L, 100.0, 1_000.0),
+            JarvisPublicMarketPoint(now, 110.0, 1_050.0),
+        )
+
+        assertEquals(10.0, JarvisPublicHistory.priceChangeOverHour(points, now)!!, 0.0001)
+        assertEquals(5.0, JarvisPublicHistory.oiChangeOverHour(points, now)!!, 0.0001)
+        assertTrue(JarvisPublicHistory.priceChangeOverHour(points, now + 2L * 3_600_000L) == null)
     }
 
 }

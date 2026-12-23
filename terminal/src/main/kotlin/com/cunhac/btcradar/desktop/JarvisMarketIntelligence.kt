@@ -48,6 +48,7 @@ data class JarvisMarketSnapshot(
     val macroSourceCount: Int,
     val macroNewsCount: Int,
     val highImpactEvents: Int,
+    val publicHistory: JarvisPublicHistoryState?,
     val evidence: List<Fact>,
     val unavailableDomains: List<String>,
 )
@@ -216,6 +217,22 @@ object JarvisMarketSnapshotBuilder {
 
         val etfLatest = etf.latest
         val macroScore = macro.score
+        val publicHistory = ctx.jarvisPublicHistory.value
+        val publicPriceChange1h = JarvisPublicHistory.priceChangeOverHour(publicHistory.points, nowMs)
+        val publicOiChange1h = JarvisPublicHistory.oiChangeOverHour(publicHistory.points, nowMs)
+        val publicHistoryFact = if (publicHistory.points.isNotEmpty()) {
+            Fact(
+                "Arquivo p?blico OKX BTC-USDT-SWAP 1h: " +
+                    publicHistory.points.size + " timestamps; candles v?lidos " + publicHistory.pricePoints +
+                    "; pontos OI v?lidos " + publicHistory.openInterestPoints +
+                    "; cobertura pre?o " + publicHistory.priceCoverage +
+                    "; cobertura OI " + publicHistory.oiCoverage +
+                    "; varia??o de fechamento 1h " + (publicPriceChange1h?.let { fmt(it) + "%" } ?: "indispon?vel") +
+                    "; varia??o OI OKX 1h " + (publicOiChange1h?.let { fmt(it) + "%" } ?: "indispon?vel") +
+                    ". Refer?ncia distinta do mid Binance BTCUSDT ao vivo e do OI agregado das venues do Hub.",
+                "HistoryApi OKX public archive / SQLite jarvis_public_history",
+            )
+        } else null
         val priceFact = price?.let {
             val changes = listOfNotNull(
                 priceChange5mPct?.let { value -> "5m ${fmt(value)}%" },
@@ -224,8 +241,12 @@ object JarvisMarketSnapshotBuilder {
             ).joinToString(", ").ifBlank { "histórico local ainda sem janela completa" }
             Fact("Preço de referência BTCUSDT (mid Binance): ${fmt(it)} USDT; variações: $changes.", "Order Book Binance BTCUSDT + histórico local")
         }
-        val evidence = listOfNotNull(priceFact) + JarvisFacts.collect(ctx, MARKET_TOPICS - Topic.PRICE, limit = 96)
+        val evidence = listOfNotNull(priceFact, publicHistoryFact) + JarvisFacts.collect(ctx, MARKET_TOPICS - Topic.PRICE, limit = 96)
         val unavailable = buildList {
+            if (publicHistory.points.isEmpty()) add("arquivo hist?rico p?blico OKX")
+            if (publicHistory.error != null) add("sincroniza??o do arquivo OKX: " + publicHistory.error.take(80))
+            if (publicPriceChange1h == null) add("refer?ncia hor?ria do candle OKX")
+            if (publicOiChange1h == null) add("refer?ncia hor?ria do OI OKX")
             if (price == null) add("preço BTCUSDT Binance")
             if (price != null && priceChange1hPct == null) add("histórico de preço BTCUSDT 1h")
             if (openInterestBtc != null && openInterestChange1hPct == null) add("histórico de OI 1h")
@@ -270,6 +291,7 @@ object JarvisMarketSnapshotBuilder {
             macroSourceCount = macro.sources.count { it.ok },
             macroNewsCount = macro.news.size,
             highImpactEvents = macro.calendar.count { it.high && it.timeMs in nowMs..(nowMs + 86_400_000L) },
+            publicHistory = publicHistory,
             evidence = evidence,
             unavailableDomains = unavailable,
         )

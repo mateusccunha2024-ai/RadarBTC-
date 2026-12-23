@@ -115,6 +115,10 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 **CritÃ©rio de aceite:** o LLM interpreta evidÃªncias calculadas; nÃ£o fabrica nem substitui o motor quantitativo.
 
 ### Fase 7 ? Memoria analitica e avaliacao
+- [x] Sincronizar candles e OI p?blicos da OKX em janela hor?ria, com fontes e refer?ncias distintas do mid Binance.
+- [x] Persistir arquivo p?blico no SQLite Android/Windows, com reten??o de 30 dias, estado de sincroniza??o e confirma??o da grava??o.
+- [x] Exibir cobertura separada de pre?o/OI e lacunas no painel do J.A.R.V.I.S.
+- [ ] Expandir e calibrar cobertura de longo prazo e registrar hip?teses/outcomes em livro-raz?o.
 - [x] Persistir amostras de preco BTCUSDT e OI no SQLite existente (Android/Windows), restaurando a janela local apos reinicializacao.
 - [ ] Integrar arquivo historico publico e registrar cobertura/lacunas; a serie local nao substitui historico publico.
 - [ ] Persistir hipÃ³teses com timestamp, snapshot, evidÃªncias, horizonte e invalidaÃ§Ã£o.
@@ -194,7 +198,7 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 - Fase 2: parcial - snapshot agregado e freshness basica implementados; faltam metadados estruturados por campo e testes completos de feeds parciais/obsoletos.
 - Fases 3-5: primeira camada deterministica, confluencia por dominios e cenarios condicionais implementados; faltam mais classes de sinais, backtest e calibracao fora da amostra.
 - Fase 6: contexto estruturado e prompt anti-alucinacao integrados; faltam testes adversariais e validacao completa de timeout/cancelamento.
-- Fase 7: historico local de preco/OI persistido no SQLite; livro-razao de hipoteses e integracao de arquivo historico publico ainda pendentes.
+- Fase 7: sincroniza??o inicial do arquivo p?blico OKX e persist?ncia SQLite adicionadas; ainda falta avaliar cobertura real em execu??o nos dois sistemas e construir o livro-raz?o de hip?teses/outcomes.
 - Fase 8: monitoramento deterministico periodico a cada 15 s implementado; coordenador de alertas, cooldown e preferencias ainda pendentes.
 - Fase 9: briefing manual e status resumido da leitura autonoma ao vivo implementados; painel completo de sinais, evidencias, cenarios e freshness ainda pendente.
 - Fase 10: CI e revisao final ainda pendentes.

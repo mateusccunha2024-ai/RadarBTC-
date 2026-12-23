@@ -164,7 +164,9 @@ class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
     @Volatile var error: String? = null; private set
     @Volatile var written = 0L; private set
     @Volatile var dropped = 0L; private set
-    private val helper = object : SQLiteOpenHelper(Platform.app, "radarbtc-v8.db", null, 2) {
+    @Volatile private var lastWriteFailure: String? = null
+    @Volatile private var enqueued = 0L
+    private val helper = object : SQLiteOpenHelper(Platform.app, "radarbtc-v8.db", null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS liquidations(recv_ms INTEGER, exch_ms INTEGER, venue TEXT, symbol TEXT, side TEXT, price REAL, qty_btc REAL, orig_qty REAL, orig_unit TEXT, source TEXT)")
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_liq_t ON liquidations(recv_ms)")
@@ -174,11 +176,19 @@ class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_we_t ON wall_events(ts_ms)")
             db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_market_samples(time_ms INTEGER PRIMARY KEY, price_btcusdt REAL, oi_btc REAL)")
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_jms_t ON jarvis_market_samples(time_ms)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_public_history(time_ms INTEGER PRIMARY KEY, price_close_okx REAL, oi_btc_okx REAL)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS ix_jph_t ON jarvis_public_history(time_ms)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_public_history_meta(meta_key TEXT PRIMARY KEY, meta_value INTEGER NOT NULL)")
         }
         override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
             if (oldV < 2) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_market_samples(time_ms INTEGER PRIMARY KEY, price_btcusdt REAL, oi_btc REAL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS ix_jms_t ON jarvis_market_samples(time_ms)")
+            }
+            if (oldV < 3) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_public_history(time_ms INTEGER PRIMARY KEY, price_close_okx REAL, oi_btc_okx REAL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS ix_jph_t ON jarvis_public_history(time_ms)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS jarvis_public_history_meta(meta_key TEXT PRIMARY KEY, meta_value INTEGER NOT NULL)")
             }
         }
     }
@@ -198,12 +208,24 @@ class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
                 d.beginTransaction()
                 try { batch.forEach { it(d) }; d.setTransactionSuccessful() } finally { d.endTransaction() }
                 written += batch.size
-            } catch (e: Exception) { error = "falha de gravação: ${e.message}" }
+            } catch (e: Exception) {
+     lastWriteFailure = e.message ?: e.javaClass.simpleName
+     error = "falha de grava??o: " + lastWriteFailure
+ }
             batch.clear()
         }
     }
 
-    private fun enqueue(op: (SQLiteDatabase) -> Unit) { if (db != null && !queue.offer(op)) dropped++ }
+    @Synchronized
+    private fun enqueue(op: (SQLiteDatabase) -> Unit) {
+        if (db != null && queue.offer(op)) {
+            enqueued++
+        } else {
+            dropped++
+            lastWriteFailure = "fila SQLite cheia ou banco indispon?vel; opera??o descartada"
+            error = lastWriteFailure
+        }
+    }
 
     override fun liquidation(e: LiqEvent) = enqueue { d ->
         d.insert("liquidations", null, ContentValues().apply {
@@ -228,6 +250,18 @@ class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
     }
 
     @Volatile private var lastJarvisPruneAtMs = 0L
+
+    override suspend fun awaitPendingWrites() {
+        val target = enqueued
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (written < target && System.nanoTime() < deadline) {
+            check(lastWriteFailure == null) { "Falha SQLite: " + lastWriteFailure }
+            kotlinx.coroutines.delay(20)
+        }
+        check(written >= target) { "Timeout aguardando confirma??o de grava??o SQLite" }
+        check(lastWriteFailure == null) { "Falha SQLite: " + lastWriteFailure }
+        check(dropped == 0L) { "Opera??es SQLite descartadas: " + dropped }
+    }
 
     override fun saveJarvisMarketSample(sample: JarvisMarketSample) = enqueue { d ->
         val values = ContentValues().apply {
@@ -258,9 +292,55 @@ class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
         }
     }.onFailure { error = "falha ao ler historico do J.A.R.V.I.S.: ${it.message}" }.getOrDefault(emptyList())
 
+    override fun saveJarvisPublicHistory(points: List<JarvisPublicMarketPoint>, syncedAtMs: Long) {
+        lastWriteFailure = null
+        enqueue { d ->
+        points.forEach { point ->
+            val values = ContentValues().apply {
+                put("time_ms", point.timeMs)
+                if (point.priceCloseOkx != null) put("price_close_okx", point.priceCloseOkx)
+                if (point.openInterestBtcOkx != null) put("oi_btc_okx", point.openInterestBtcOkx)
+            }
+            val inserted = d.insertWithOnConflict("jarvis_public_history", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+            if (inserted == -1L) {
+                val update = ContentValues().apply {
+                    if (point.priceCloseOkx != null) put("price_close_okx", point.priceCloseOkx)
+                    if (point.openInterestBtcOkx != null) put("oi_btc_okx", point.openInterestBtcOkx)
+                }
+                if (update.size() > 0) d.update("jarvis_public_history", update, "time_ms = ?", arrayOf(point.timeMs.toString()))
+            }
+        }
+        d.insertWithOnConflict("jarvis_public_history_meta", null, ContentValues().apply {
+            put("meta_key", "last_sync_ms"); put("meta_value", syncedAtMs)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+        d.delete("jarvis_public_history", "time_ms < ?", arrayOf((syncedAtMs - JarvisPublicHistory.RETENTION_MS).toString()))
+        }
+    }
+
+    override fun loadJarvisPublicHistory(sinceMs: Long): List<JarvisPublicMarketPoint> = runCatching {
+        val database = db ?: return emptyList()
+        database.rawQuery("SELECT time_ms, price_close_okx, oi_btc_okx FROM jarvis_public_history WHERE time_ms >= ? ORDER BY time_ms ASC",
+            arrayOf(sinceMs.toString())).use { cursor ->
+            val out = ArrayList<JarvisPublicMarketPoint>()
+            while (cursor.moveToNext()) {
+                val price = if (cursor.isNull(1)) null else cursor.getDouble(1)
+                val oi = if (cursor.isNull(2)) null else cursor.getDouble(2)
+                out += JarvisPublicMarketPoint(cursor.getLong(0), price, oi)
+            }
+            out
+        }
+    }.onFailure { error = "falha ao ler hist?rico p?blico: " + it.message }.getOrDefault(emptyList())
+
+    override fun lastJarvisPublicHistorySyncMs(): Long? = runCatching {
+        val database = db ?: return null
+        database.rawQuery("SELECT meta_value FROM jarvis_public_history_meta WHERE meta_key='last_sync_ms'", null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
+        }
+    }.getOrNull()
+
     fun counts(): Map<String, Long> = runCatching {
         val d = db ?: return emptyMap()
-        listOf("liquidations", "large_trades", "wall_events", "jarvis_market_samples").associateWith { t ->
+        listOf("liquidations", "large_trades", "wall_events", "jarvis_market_samples", "jarvis_public_history").associateWith { t ->
             d.rawQuery("SELECT COUNT(*) FROM $t", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         }
     }.getOrDefault(emptyMap())

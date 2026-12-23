@@ -27,6 +27,89 @@ data class JarvisMarketSample(
 interface JarvisMarketHistoryStore {
     fun saveJarvisMarketSample(sample: JarvisMarketSample)
     fun loadJarvisMarketSamples(sinceMs: Long): List<JarvisMarketSample>
+    fun saveJarvisPublicHistory(points: List<JarvisPublicMarketPoint>, syncedAtMs: Long)
+    fun loadJarvisPublicHistory(sinceMs: Long): List<JarvisPublicMarketPoint>
+    fun lastJarvisPublicHistorySyncMs(): Long?
+    suspend fun awaitPendingWrites()
+}
+
+data class JarvisPublicMarketPoint(val timeMs: Long, val priceCloseOkx: Double?, val openInterestBtcOkx: Double?)
+
+data class JarvisPublicHistoryState(
+    val points: List<JarvisPublicMarketPoint> = emptyList(),
+    val lastSyncAtMs: Long? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+) {
+    val pricePoints: Int get() = points.count { it.priceCloseOkx?.let { value -> value.isFinite() && value > 0.0 } == true }
+    val openInterestPoints: Int get() = points.count { it.openInterestBtcOkx?.let { value -> value.isFinite() && value > 0.0 } == true }
+    private fun span(selector: (JarvisPublicMarketPoint) -> Double?): Long {
+        val values = points.filter { selector(it)?.let { value -> value.isFinite() && value > 0.0 } == true }
+        return if (values.size < 2) 0L else values.last().timeMs - values.first().timeMs
+    }
+    val priceSpanMs: Long get() = span { it.priceCloseOkx }
+    val oiSpanMs: Long get() = span { it.openInterestBtcOkx }
+    private fun coverage(selector: (JarvisPublicMarketPoint) -> Double?, spanMs: Long): String {
+        val count = points.count { selector(it)?.let { value -> value.isFinite() && value > 0.0 } == true }
+        val expected = if (spanMs <= 0L) 0 else (spanMs / JarvisPublicHistory.INTERVAL_MS).toInt() + 1
+        if (expected == 0) return "sem janela"
+        return count.toString() + "/" + expected + " (" + (count * 100 / expected).coerceAtMost(100) + "%)"
+    }
+    val priceCoverage: String get() = coverage({ it.priceCloseOkx }, priceSpanMs)
+    val oiCoverage: String get() = coverage({ it.openInterestBtcOkx }, oiSpanMs)
+}
+
+/** Arquivo p?blico OKX, separado do mid Binance usado na leitura intradi?ria ao vivo. */
+internal object JarvisPublicHistory {
+    const val RETENTION_MS = 30L * 86_400_000L
+    const val INTERVAL_MS = 3_600_000L
+    const val REFRESH_MS = 60L * 60_000L
+
+    internal fun merge(
+        prices: List<com.cunhac.btcradar.data.model.Candle>,
+        oi: List<com.cunhac.btcradar.engine.OiBtc>,
+    ): List<JarvisPublicMarketPoint> {
+        val priceByTime = prices.filter { it.close.isFinite() && it.close > 0.0 }.associate { it.timeMs to it.close }
+        val oiByTime = oi.filter { it.btc.isFinite() && it.btc > 0.0 }.associate { it.timeMs to it.btc }
+        return (priceByTime.keys + oiByTime.keys).distinct().sorted().map { time ->
+            JarvisPublicMarketPoint(time, priceByTime[time], oiByTime[time])
+        }
+    }
+
+    internal fun priceChangeOverHour(points: List<JarvisPublicMarketPoint>, nowMs: Long): Double? =
+        changeOverHour(points, nowMs) { it.priceCloseOkx }
+
+    internal fun oiChangeOverHour(points: List<JarvisPublicMarketPoint>, nowMs: Long): Double? =
+        changeOverHour(points, nowMs) { it.openInterestBtcOkx }
+
+    private fun changeOverHour(
+        points: List<JarvisPublicMarketPoint>,
+        nowMs: Long,
+        value: (JarvisPublicMarketPoint) -> Double?,
+    ): Double? {
+        val valid = points.asSequence()
+            .filter { it.timeMs in (nowMs - 2L * INTERVAL_MS)..nowMs }
+            .mapNotNull { point -> value(point)?.takeIf { it.isFinite() && it > 0.0 }?.let { point.timeMs to it } }
+            .sortedBy { it.first }
+            .toList()
+        if (valid.size < 2) return null
+        val latest = valid.last()
+        if (nowMs - latest.first > 90L * 60_000L) return null
+        val base = valid.dropLast(1).lastOrNull { latest.first - it.first in 45L * 60_000L..75L * 60_000L } ?: return null
+        return ((latest.second / base.second - 1.0) * 100.0).takeIf { it.isFinite() }
+    }
+
+    internal fun coverageText(state: JarvisPublicHistoryState, nowMs: Long): String {
+        val age = state.lastSyncAtMs?.let { (nowMs - it).coerceAtLeast(0L) / 60_000L }
+        return buildString {
+            append("OKX 1h: " + state.pricePoints + " candles, " + state.openInterestPoints + " pontos de OI")
+            append(", cobertura pre?o " + (state.priceSpanMs / INTERVAL_MS) + "h " + state.priceCoverage)
+            append(" / OI " + (state.oiSpanMs / INTERVAL_MS) + "h " + state.oiCoverage + ", sincroniza??o ")
+            append(age?.let { it.toString() + " min atr?s" } ?: "n?o confirmada")
+            if (state.loading) append(", sincronizando")
+            if (state.error != null) append("; erro: " + state.error.take(100))
+        }
+    }
 }
 
 internal object JarvisMarketHistory {

@@ -61,6 +61,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 
 class AppContext(val hub: Hub, val db: SqliteHistory, val map: MapModel,
                  val heat: HeatLoader = HeatLoader(CoroutineScope(SupervisorJob() + Dispatchers.Default)),
@@ -73,9 +75,44 @@ class AppContext(val hub: Hub, val db: SqliteHistory, val map: MapModel,
     /** Ultima leitura deterministica, atualizada automaticamente sem chamar o LLM a cada ciclo. */
     val jarvisMarketReport = MutableStateFlow<JarvisMarketReport?>(null)
     val jarvisMonitorError = MutableStateFlow<String?>(null)
+    val jarvisPublicHistory = MutableStateFlow(JarvisPublicHistoryState(loading = true))
 
     init {
         JarvisMarketHistory.observe(hub, db)
+        hub.scope.launch(Dispatchers.IO) {
+            val initialFrom = System.currentTimeMillis() - JarvisPublicHistory.RETENTION_MS
+            val cached = runCatching { db.loadJarvisPublicHistory(initialFrom) }.getOrDefault(emptyList())
+            jarvisPublicHistory.value = JarvisPublicHistoryState(cached, db.lastJarvisPublicHistorySyncMs(), loading = false)
+            while (isActive) {
+                val last = db.lastJarvisPublicHistorySyncMs()
+                val now = System.currentTimeMillis()
+                if (last == null || now - last >= JarvisPublicHistory.REFRESH_MS || jarvisPublicHistory.value.points.isEmpty()) {
+                    jarvisPublicHistory.value = jarvisPublicHistory.value.copy(loading = true, error = null)
+                    runCatching {
+                        val fromMs = if (last == null) {
+                            now - JarvisPublicHistory.RETENTION_MS
+                        } else {
+                            maxOf(now - JarvisPublicHistory.RETENTION_MS, last - 2L * JarvisPublicHistory.INTERVAL_MS)
+                        }
+                        val candles = com.cunhac.btcradar.engine.HistoryApi.candles(JarvisPublicHistory.INTERVAL_MS, fromMs)
+                        val oi = com.cunhac.btcradar.engine.HistoryApi.oiOkx(JarvisPublicHistory.INTERVAL_MS, fromMs)
+                        val merged = JarvisPublicHistory.merge(candles, oi)
+                        check(merged.isNotEmpty()) { "A OKX n?o retornou hist?rico p?blico para a janela solicitada" }
+                        db.saveJarvisPublicHistory(merged, now)
+                        db.awaitPendingWrites()
+                        val persisted = db.loadJarvisPublicHistory(fromMs)
+                        check(persisted.isNotEmpty()) { "O hist?rico p?blico n?o foi confirmado no SQLite ap?s grava??o" }
+                        jarvisPublicHistory.value = JarvisPublicHistoryState(persisted, db.lastJarvisPublicHistorySyncMs(), loading = false)
+                    }.onFailure { failure ->
+                        jarvisPublicHistory.value = jarvisPublicHistory.value.copy(
+                            loading = false,
+                            error = failure.message ?: "Falha desconhecida ao sincronizar hist?rico p?blico",
+                        )
+                    }
+                }
+                delay(15L * 60_000L)
+            }
+        }
         hub.scope.launch {
             var lastAnalysisAtMs = 0L
             hub.stateFlow.collect { state ->
