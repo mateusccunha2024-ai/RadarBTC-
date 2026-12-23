@@ -33,13 +33,26 @@ object MoreParse {
         TradeEvent(Venue.HYPERLIQUID, o.dbl("px"), o.dbl("sz"), if (o.str("side") == "B") Aggressor.BUY else Aggressor.SELL, o.lng("time"))
     }
 
-    /** Coinbase market_trades: side é o lado de quem executou contra o livro (taker). Validar no PC (KNOWN_LIMITATIONS). */
+    /**
+     * Coinbase Advanced Trade market_trades.side é o lado do MAKER.
+     * O agressor (taker) é o lado oposto: maker BUY = agressor SELL; maker SELL = agressor BUY.
+     * Eventos sem produto, lado, preço, quantidade ou timestamp válidos são descartados.
+     */
     fun cbTrades(j: JsonObject): List<TradeEvent> = j.arr("events").flatMap { ev ->
         ev.o.arr("trades").mapNotNull { t ->
             val o = t.o
             if (o.str("product_id") != "BTC-USD") return@mapNotNull null
-            val ms = runCatching { java.time.Instant.parse(o.str("time")).toEpochMilli() }.getOrDefault(System.currentTimeMillis())
-            TradeEvent(Venue.COINBASE, o.dbl("price"), o.dbl("size"), if (o.str("side") == "BUY") Aggressor.BUY else Aggressor.SELL, ms)
+            val aggressor = when (o.str("side")) {
+                "BUY" -> Aggressor.SELL
+                "SELL" -> Aggressor.BUY
+                else -> return@mapNotNull null
+            }
+            val ms = runCatching { java.time.Instant.parse(o.str("time")).toEpochMilli() }.getOrNull()
+                ?: return@mapNotNull null
+            val price = o.dbl("price")
+            val size = o.dbl("size")
+            if (!price.isFinite() || price <= 0.0 || !size.isFinite() || size <= 0.0) return@mapNotNull null
+            TradeEvent(Venue.COINBASE, price, size, aggressor, ms)
         }
     }
 
