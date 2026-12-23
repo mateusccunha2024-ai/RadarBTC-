@@ -118,7 +118,7 @@ private fun LiqTable(title: String, list: List<LiqEvent>, cls: (Double) -> LiqCl
 // STATUS / DIAGNÓSTICO
 // =====================================================================
 
-/** Resumo separado de conectividade por canal e validade do livro por corretora. */
+/** Resumo separado de conectividade por canal e prontidão real dos livros. */
 internal data class FeedHealthSnapshot(
     val totalChannels: Int,
     val liveChannels: Int,
@@ -126,13 +126,28 @@ internal data class FeedHealthSnapshot(
     val resyncingChannels: Int,
     val pendingChannels: Int,
     val validCoreBooks: Int,
+    val readyCoreBooks: Int,
     val totalCoreBooks: Int,
     val invalidCoreBooks: List<Venue>,
+    val notReadyCoreBooks: List<Venue>,
 )
 
+/**
+ * Usa o mesmo critério de validade do Liquidity Map: livro válido, canal LIVE,
+ * timestamp recente (até 15 s) e bids/asks presentes.
+ */
 internal fun feedHealthSnapshot(state: TerminalState): FeedHealthSnapshot {
     val statuses = state.statuses
     val invalidBooks = CORE_VENUES.filter { venue -> state.books[venue]?.valid != true }
+    val readyBooks = CORE_VENUES.filter { venue ->
+        val book = state.books[venue] ?: return@filter false
+        val ageMs = state.now - book.lastUpdateMs
+        book.valid &&
+            statuses.any { it.venue == venue && it.state == ConnState.LIVE } &&
+            book.lastUpdateMs > 0L && ageMs in 0L..15_000L &&
+            book.bids.isNotEmpty() && book.asks.isNotEmpty()
+    }
+    val notReadyBooks = CORE_VENUES.filterNot { it in readyBooks }
     return FeedHealthSnapshot(
         totalChannels = statuses.size,
         liveChannels = statuses.count { it.state == ConnState.LIVE },
@@ -140,8 +155,10 @@ internal fun feedHealthSnapshot(state: TerminalState): FeedHealthSnapshot {
         resyncingChannels = statuses.count { it.state == ConnState.RESYNCING },
         pendingChannels = statuses.count { it.state == ConnState.CONNECTING || it.state == ConnState.SUBSCRIBED },
         validCoreBooks = CORE_VENUES.size - invalidBooks.size,
+        readyCoreBooks = readyBooks.size,
         totalCoreBooks = CORE_VENUES.size,
         invalidCoreBooks = invalidBooks,
+        notReadyCoreBooks = notReadyBooks,
     )
 }
 
@@ -171,10 +188,16 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
                     KV("Ressincronizando", health.resyncingChannels.toString(), if (health.resyncingChannels > 0) Q.Warn else Q.Muted)
                     KV("Conectando / inscritos", health.pendingChannels.toString(), if (health.pendingChannels > 0) Q.Warn else Q.Muted)
                     KV("Livros principais válidos", "${health.validCoreBooks}/${health.totalCoreBooks}", bookColor)
+                    KV("Livros prontos para análise", "${health.readyCoreBooks}/${health.totalCoreBooks}",
+                        if (health.readyCoreBooks == health.totalCoreBooks) Q.Buy else if (health.readyCoreBooks == 0) Q.Sell else Q.Warn)
                     if (health.invalidCoreBooks.isNotEmpty()) {
                         T("Fora da consolidação ou inválidos: " + health.invalidCoreBooks.joinToString { it.label }, Q.Warn, 11, wrap = true)
                     }
-                    T("Canal ao vivo e livro válido são verificações diferentes. Um feed pode receber mensagens enquanto o snapshot do livro ainda está inválido.", Q.Muted, 10, wrap = true)
+                    if (health.notReadyCoreBooks.isNotEmpty()) {
+                        T("Não prontos (sem canal LIVE, desatualizados ou sem BID/ASK): " +
+                            health.notReadyCoreBooks.joinToString { it.label }, Q.Warn, 11, wrap = true)
+                    }
+                    T("Pronto para análise = livro válido + canal LIVE + atualização há até 15 s + BID e ASK presentes. Canal ao vivo sozinho não garante livro utilizável.", Q.Muted, 10, wrap = true)
                 }
             }
             // No PC a lista de conexões ocupa parte da coluna e rola sozinha: com 6 corretoras ela empurrava
