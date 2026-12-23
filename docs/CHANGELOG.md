@@ -13,6 +13,11 @@
 - Eventos com produto, lado, preço, quantidade ou timestamp inválidos são descartados em vez de receber direção/horário presumidos.
 - Adicionados testes cobrindo maker BUY/SELL, produto não BTC, lado desconhecido e timestamp inválido.
 
+## V8 — integridade dos feeds e testes de tutoriais (23/12/2026)
+- A aba Status ganha resumo que distingue canais ao vivo, fora do ar/ressincronização e validade dos livros principais.
+- Testes de interação verificam clique em Próximo com persistência do capítulo e fechamento do painel pelo clique externo.
+- A documentação registra os testes públicos dos endpoints Binance no PC Windows no Brasil e os limites da amostra.
+
 # Changelog
 
 ## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
