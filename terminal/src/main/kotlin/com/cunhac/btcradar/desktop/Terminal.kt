@@ -145,13 +145,11 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
         Row(Modifier.fillMaxSize()) {
         if (tablet) TabletRail(current, tabs) { pick(it) }
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            if (compact) CompactTopBar(s, onSettings = { settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
+            if (compact) CompactTopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings = { settingsOpen = !settingsOpen })
             else TopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings ={ settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
             UpdateBar() // "Nova versão disponível · Atualizar agora" (só aparece quando há versão nova)
-            if (compact) TabPickerBar(current, orderedTabs(tabs)) { tabsOpen = true }
-            else if (tablet) Unit // tablet: as abas ficam no menu lateral
             // PC: as abas quebram linha quando não cabem (nenhuma fica escondida fora da tela); cada grupo fica junto.
-            else FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
+            if (!compact && !tablet) FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
                 TAB_GROUPS.forEachIndexed { gi, (group, ids) ->
                     val shown = ids.filter { it in tabs }
                     if (shown.isEmpty()) return@forEachIndexed
@@ -193,6 +191,7 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                 }
                 }
             }
+            if (compact) MobileBottomNav(current, tabs, onPick = { pick(it) }, onMore = { tabsOpen = true })
         }
         // Painel do Jarvis desliza da direita ao abrir.
         androidx.compose.animation.AnimatedVisibility(jarvisOpen && sideJarvis,
@@ -291,6 +290,48 @@ private fun TabPickerBar(current: String, tabs: List<String>, onOpen: () -> Unit
 }
 
 @Composable
+private fun MobileBottomNav(
+    current: String,
+    tabs: List<String>,
+    onPick: (String) -> Unit,
+    onMore: () -> Unit,
+) {
+    val destinations = listOf(
+        "ORDERFLOW" to "Livro",
+        "LONG & SHORT FLOW" to "Fluxo",
+        "LIQUIDATION RADAR" to "Radar",
+    ).filter { it.first in tabs }
+    Row(
+        Modifier.fillMaxWidth().background(Q.Panel).drawBehind {
+            drawLine(Q.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
+        }.heightIn(min = 62.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        destinations.forEach { (id, label) ->
+            val selected = current == id
+            Column(
+                Modifier.weight(1f).heightIn(min = 62.dp).clickable { onPick(id) }.padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(if (selected) "●" else "○", color = if (selected) Q.Accent else Q.Muted, fontSize = 12.sp)
+                T(label, if (selected) Q.Text else Q.Muted, 11, bold = selected)
+            }
+        }
+        val moreSelected = destinations.none { it.first == current }
+        Column(
+            Modifier.weight(1f).heightIn(min = 62.dp).clickable(onClick = onMore).padding(vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            T("⋯", if (moreSelected) Q.Accent else Q.Muted, 20, bold = true, tr = false)
+            T("Mais", if (moreSelected) Q.Text else Q.Muted, 11, bold = moreSelected)
+        }
+    }
+}
+
+@Composable
 private fun TabSheet(current: String, tabs: List<String>, onPick: (String) -> Unit, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f).background(Q.Panel).border(1.dp, Q.Line)
         .clickable(remember { MutableInteractionSource() }, null) {}
@@ -377,38 +418,45 @@ private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, 
 
 /** Barra do celular: nome, preço, fontes e o menu; detalhes numa segunda linha que rola para o lado. */
 @Composable
-private fun CompactTopBar(s: TerminalState, onSettings: () -> Unit, jarvisOpen: Boolean, onJarvis: () -> Unit) {
+private fun CompactTopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-    // Telas muito estreitas (ou zoom alto): some o nome do app para o preço e os botões caberem.
-    val roomy = maxWidth >= 380.dp * UiScale.font
-    Column(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 10.dp, vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (roomy) { T("StomperBTC", Q.Text, 14, bold = true); Spacer(Modifier.width(10.dp)) }
-            T(px(s.price), Q.Text, 18, bold = true, monoFont = true, modifier = Modifier.padding(end = 8.dp))
-            Spacer(Modifier.weight(1f))
-            val live = s.liveCount()
-            T("Livros $live/${CORE_VENUES.size}", if (live == CORE_VENUES.size) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, modifier = Modifier.padding(end = 4.dp))
-            JarvisButton(jarvisOpen, short = true, onClick = onJarvis)
-            Spacer(Modifier.width(6.dp))
-            SmallButton(if (Look.dark) "☾" else "☀") { Look.useDark(!Look.dark) }
-            Spacer(Modifier.width(6.dp))
-            SmallButton("⚙", onClick = onSettings)
-        }
-        // Duas linhas curtas em vez de uma linha cortada: livros de ofertas e fontes extras de liquidação.
-        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            T("Livros:", Q.Muted, 11, modifier = Modifier.padding(end = 4.dp))
-            CORE_VENUES.forEach { v ->
-                val ok = s.books[v]?.valid == true && s.statuses.any { it.venue == v && it.state == ConnState.LIVE }
-                T("● ${v.label}", if (ok) Q.Buy else Q.Warn, 11, modifier = Modifier.padding(end = 8.dp))
+        val roomy = maxWidth >= 380.dp * UiScale.font
+        Column(Modifier.fillMaxWidth().background(Q.Bg).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (roomy) {
+                    T("RadarBTC", Q.Text, 14, bold = true)
+                    Spacer(Modifier.width(10.dp))
+                }
+                T(px(s.price), Q.Text, 19, bold = true, monoFont = true)
+                if (change24 != null) {
+                    val up = change24 >= 0
+                    Text(pct(change24), color = if (up) Q.Buy else Q.Sell, fontSize = 11.sp,
+                        fontFamily = Fonts.mono, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 7.dp).background((if (up) Q.Buy else Q.Sell).copy(alpha = 0.12f), Shapes.tag)
+                            .padding(horizontal = 6.dp, vertical = 3.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                val live = s.liveCount()
+                T("$live/${CORE_VENUES.size} livros", if (live == CORE_VENUES.size) Q.Buy else if (live > 0) Q.Warn else Q.Sell,
+                    11, bold = true, modifier = Modifier.padding(end = 8.dp))
+                SmallButton("⚙", onClick = onSettings)
             }
-            Spacer(Modifier.weight(1f))
-            T(String.format(BR, "%,.0f msg/s", s.msgsPerSec), Q.Muted, 11)
+            Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("Fontes:", Q.Muted, 10, modifier = Modifier.padding(end = 5.dp))
+                CORE_VENUES.forEach { v ->
+                    val ok = s.books[v]?.valid == true && s.statuses.any { it.venue == v && it.state == ConnState.LIVE }
+                    T("● ${v.label}", if (ok) Q.Buy else Q.Warn, 10, modifier = Modifier.padding(end = 7.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                T(String.format(BR, "%,.0f msg/s", s.msgsPerSec), Q.Muted, 10)
+            }
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("Liquidações:", Q.Muted, 10, modifier = Modifier.padding(end = 5.dp))
+                LIQ_VENUES.filter { !it.core }.forEach { v ->
+                    T("● ${v.label}", venueDot(s, v), 10, modifier = Modifier.padding(end = 6.dp))
+                }
+            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            T("Liquidações:", Q.Muted, 11, modifier = Modifier.padding(end = 4.dp))
-            LIQ_VENUES.filter { !it.core }.forEach { v -> T("● ${v.label}", venueDot(s, v), 11, modifier = Modifier.padding(end = 6.dp)) }
-        }
-    }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Q.Line))
 }
@@ -433,6 +481,12 @@ private fun ViewSettingsPanel(ctx: AppContext, onClose: () -> Unit) {
         }
         SettingGroup("Tema") {
             Chips(null, listOf("Escuro", "Claro"), if (Look.dark) 0 else 1) { Look.useDark(it == 0) }
+        }
+        SettingGroup("Paleta de cores") {
+            Chips(null, RadarPalettes.all.map { it.name }, RadarPalettes.all.indexOfFirst { it.id == Look.themeId }) {
+                Look.useTheme(RadarPalettes.all[it].id)
+            }
+            Footnote("Cada paleta altera superfícies, contraste e cor de destaque. Verde/vermelho (ou azul/laranja) continua reservado à leitura do mercado.")
         }
         SettingGroup("Animações do HUD") {
             Chips(null, listOf("Ligadas", "Movimento reduzido"), if (Look.reducedMotion) 1 else 0) { Look.useReducedMotion(it == 1) }
