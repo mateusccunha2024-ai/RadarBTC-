@@ -19,7 +19,7 @@ object PositionRiskCalculator {
         val feeRate: Double = 0.0,
         /** Exchange/contract-tier maintenance margin rate, if known. */
         val maintenanceMarginRate: Double? = null,
-        val maintenanceAmountUsdt: Double = 0.0,
+        val maintenanceAmountUsdt: Double? = null,
         val takeProfitPrice: Double? = null,
         /** Verified maximum for the selected exchange and contract, if known. */
         val maxAllowedLeverage: Double? = null,
@@ -56,8 +56,8 @@ object PositionRiskCalculator {
         input.maintenanceMarginRate?.let {
             require(it.isFinite() && it in 0.0..0.2) { "Taxa de manutenção inválida." }
         }
-        require(input.maintenanceAmountUsdt.isFinite() && input.maintenanceAmountUsdt >= 0.0) {
-            "Valor de manutenção inválido."
+        input.maintenanceAmountUsdt?.let {
+            require(it.isFinite() && it >= 0.0) { "Valor de manutenção inválido." }
         }
         val validStop = when (input.side) {
             Side.LONG -> input.stopPrice < input.entryPrice
@@ -87,17 +87,18 @@ object PositionRiskCalculator {
 
         // Cross liquidation depends on wallet equity, other positions, funding and account-wide tiers.
         // It is intentionally omitted rather than approximated from incomplete isolated-position data.
+        val maintenanceRate = input.maintenanceMarginRate
+        val maintenanceAmount = input.maintenanceAmountUsdt
         val liquidation = if (input.marginMode == MarginMode.ISOLATED &&
-            input.maintenanceMarginRate != null) {
-            val qty = quantity
-            val mmr = input.maintenanceMarginRate
+            maintenanceRate != null && maintenanceAmount != null) {
+            val mmr = maintenanceRate
             when (input.side) {
-                Side.LONG -> (input.entryPrice * qty -
-                    input.positionNotionalUsdt / input.leverage + input.maintenanceAmountUsdt) /
-                    (qty * (1.0 - mmr))
-                Side.SHORT -> (input.entryPrice * qty +
-                    input.positionNotionalUsdt / input.leverage - input.maintenanceAmountUsdt) /
-                    (qty * (1.0 + mmr))
+                Side.LONG -> (input.entryPrice * quantity -
+                    input.positionNotionalUsdt / input.leverage + maintenanceAmount) /
+                    (quantity * (1.0 - mmr))
+                Side.SHORT -> (input.entryPrice * quantity +
+                    input.positionNotionalUsdt / input.leverage - maintenanceAmount) /
+                    (quantity * (1.0 + mmr))
             }.takeIf { it.isFinite() && it > 0.0 }
         } else null
 
@@ -115,7 +116,8 @@ object PositionRiskCalculator {
             estimatedLiquidationPrice = liquidation,
             liquidationNote = when {
                 input.marginMode == MarginMode.CROSS -> "Não estimado: margem cruzada depende do saldo e das demais posições."
-                input.maintenanceMarginRate == null -> "Não estimado: informe os parâmetros de manutenção da exchange."
+                input.maintenanceMarginRate == null || input.maintenanceAmountUsdt == null ->
+                    "Não estimado: informe taxa e valor de manutenção do tier da exchange."
                 liquidation == null -> "Não disponível: parâmetros de manutenção insuficientes."
                 else -> "Estimativa isolada; não substitui a fórmula/tier oficial da exchange."
             },
