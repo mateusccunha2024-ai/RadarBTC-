@@ -1,187 +1,188 @@
-# J.A.R.V.I.S. — Plano de Desenvolvimento de Inteligência Autônoma
+﻿# J.A.R.V.I.S. â€” Plano de Desenvolvimento de InteligÃªncia AutÃ´noma
 
-> Documento mestre do projeto. Atualizar este arquivo ao concluir cada etapa, registrar decisões, testes, evidências e pendências. Não avançar ignorando bloqueios.
+> Documento mestre do projeto. Atualizar este arquivo ao concluir cada etapa, registrar decisÃµes, testes, evidÃªncias e pendÃªncias. NÃ£o avanÃ§ar ignorando bloqueios.
 
 ## Objetivo
 
-Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolidar dados reais de todos os módulos disponíveis, calcular sinais de forma determinística, cruzar evidências, formular hipóteses explicáveis, acompanhar cenários e comunicar incertezas. A IA não executa ordens nem substitui controles de risco.
+Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolidar dados reais de todos os mÃ³dulos disponÃ­veis, calcular sinais de forma determinÃ­stica, cruzar evidÃªncias, formular hipÃ³teses explicÃ¡veis, acompanhar cenÃ¡rios e comunicar incertezas. A IA nÃ£o executa ordens nem substitui controles de risco.
 
-## Regras invioláveis
+## Regras inviolÃ¡veis
 
 1. Trabalhar em branch de feature; nunca alterar `main` diretamente.
 2. Preservar o app existente, package ID, assinatura, arquitetura Kotlin/Compose e compatibilidade Android/Windows.
-3. Não criar conexões duplicadas: consumir snapshots/eventos já publicados pelo motor compartilhado (Hub e contratos existentes).
-4. Não inventar fontes, métricas, dados, timestamps, correlações ou probabilidades.
-5. Separar cálculo quantitativo determinístico da interpretação em linguagem natural pelo LLM.
-6. Toda evidência deve carregar origem, timestamp, unidade, validade/freshness e estado de disponibilidade quando possível.
-7. Ausência de dado não equivale a zero; dado obsoleto não pode ser apresentado como atual.
-8. Nenhuma recomendação deve ser apresentada como certeza ou promessa de resultado. J.A.R.V.I.S. é somente leitura.
-9. Mudanças pequenas, revisáveis e cobertas por testes. Não reescrever módulos inteiros sem necessidade.
+3. NÃ£o criar conexÃµes duplicadas: consumir snapshots/eventos jÃ¡ publicados pelo motor compartilhado (Hub e contratos existentes).
+4. NÃ£o inventar fontes, mÃ©tricas, dados, timestamps, correlaÃ§Ãµes ou probabilidades.
+5. Separar cÃ¡lculo quantitativo determinÃ­stico da interpretaÃ§Ã£o em linguagem natural pelo LLM.
+6. Toda evidÃªncia deve carregar origem, timestamp, unidade, validade/freshness e estado de disponibilidade quando possÃ­vel.
+7. AusÃªncia de dado nÃ£o equivale a zero; dado obsoleto nÃ£o pode ser apresentado como atual.
+8. Nenhuma recomendaÃ§Ã£o deve ser apresentada como certeza ou promessa de resultado. J.A.R.V.I.S. Ã© somente leitura.
+9. MudanÃ§as pequenas, revisÃ¡veis e cobertas por testes. NÃ£o reescrever mÃ³dulos inteiros sem necessidade.
 10. Atualizar este documento e o changelog do projeto a cada marco relevante.
 
 ## Escopo funcional
 
-- Visão consolidada de mercado a partir dos módulos realmente existentes.
-- Order flow, book, CVD/delta, agressão, liquidez, liquidações, OI/funding/long-short se existirem.
-- Preço, volume, volatilidade e estrutura técnica disponíveis.
-- ETF/on-chain apenas quando houver integração real e dado válido.
-- Notícias e macro apenas quando as fontes e timestamps estiverem disponíveis.
-- Detecção de divergências, absorção/anomalias e confluências com regras explicáveis.
-- Cenários altista, baixista e neutro, com condições de confirmação e invalidação.
-- Briefing autônomo, histórico de hipóteses e alertas com deduplicação.
-- UI com evidências, fontes, atualização, lacunas e limitações explícitas.
+- VisÃ£o consolidada de mercado a partir dos mÃ³dulos realmente existentes.
+- Order flow, book, CVD/delta, agressÃ£o, liquidez, liquidaÃ§Ãµes, OI/funding/long-short se existirem.
+- PreÃ§o, volume, volatilidade e estrutura tÃ©cnica disponÃ­veis.
+- ETF/on-chain apenas quando houver integraÃ§Ã£o real e dado vÃ¡lido.
+- NotÃ­cias e macro apenas quando as fontes e timestamps estiverem disponÃ­veis.
+- DetecÃ§Ã£o de divergÃªncias, absorÃ§Ã£o/anomalias e confluÃªncias com regras explicÃ¡veis.
+- CenÃ¡rios altista, baixista e neutro, com condiÃ§Ãµes de confirmaÃ§Ã£o e invalidaÃ§Ã£o.
+- Briefing autÃ´nomo, histÃ³rico de hipÃ³teses e alertas com deduplicaÃ§Ã£o.
+- UI com evidÃªncias, fontes, atualizaÃ§Ã£o, lacunas e limitaÃ§Ãµes explÃ­citas.
 
-## Arquitetura-alvo (adaptar ao que já existe; não duplicar)
+## Arquitetura-alvo (adaptar ao que jÃ¡ existe; nÃ£o duplicar)
 
 1. **Market Data Snapshot / Adapter:** adaptadores finos para snapshots existentes.
-2. **Data Quality & Freshness:** validação, timestamps, unidades, disponibilidade e cobertura.
-3. **Feature/Signal Engine:** métricas determinísticas e regras testáveis.
-4. **Cross-Market Reasoning:** relações e divergências entre sinais, sem inferir causalidade.
-5. **Scenario Engine:** cenários condicionais; percentuais somente após validação estatística.
-6. **LLM Narrator:** explica somente o contexto estruturado fornecido; não inventa nem recalcula fatos.
-7. **Analysis History:** registra snapshot resumido, hipótese, evidências, invalidação e resultado posterior.
-8. **Alert Coordinator:** monitoramento com limites, cooldown e deduplicação.
-9. **Presentation:** briefing e insights integrados à interface atual.
+2. **Data Quality & Freshness:** validaÃ§Ã£o, timestamps, unidades, disponibilidade e cobertura.
+3. **Feature/Signal Engine:** mÃ©tricas determinÃ­sticas e regras testÃ¡veis.
+4. **Cross-Market Reasoning:** relaÃ§Ãµes e divergÃªncias entre sinais, sem inferir causalidade.
+5. **Scenario Engine:** cenÃ¡rios condicionais; percentuais somente apÃ³s validaÃ§Ã£o estatÃ­stica.
+6. **LLM Narrator:** explica somente o contexto estruturado fornecido; nÃ£o inventa nem recalcula fatos.
+7. **Analysis History:** registra snapshot resumido, hipÃ³tese, evidÃªncias, invalidaÃ§Ã£o e resultado posterior.
+8. **Alert Coordinator:** monitoramento com limites, cooldown e deduplicaÃ§Ã£o.
+9. **Presentation:** briefing e insights integrados Ã  interface atual.
 
 ## Plano passo a passo
 
-### Fase 0 — Segurança do trabalho e baseline
-- [x] Identificar repositório oficial e branch base.
+### Fase 0 â€” SeguranÃ§a do trabalho e baseline
+- [x] Identificar repositÃ³rio oficial e branch base.
 - [x] Criar branch isolada para esta iniciativa.
-- [ ] Confirmar estado do checkout local e ausência de alterações não relacionadas.
-- [ ] Registrar commit-base e workflows de validação.
+- [ ] Confirmar estado do checkout local e ausÃªncia de alteraÃ§Ãµes nÃ£o relacionadas.
+- [ ] Registrar commit-base e workflows de validaÃ§Ã£o.
 
-**Saída:** branch isolada, baseline registrado e plano versionado.
+**SaÃ­da:** branch isolada, baseline registrado e plano versionado.
 
-### Fase 1 — Auditoria técnica e inventário de dados
-- [ ] Ler docs curtos: arquitetura, status, fontes e limitações.
+### Fase 1 â€” Auditoria tÃ©cnica e inventÃ¡rio de dados
+- [ ] Ler docs curtos: arquitetura, status, fontes e limitaÃ§Ãµes.
 - [ ] Mapear fluxo do Hub/snapshots e contratos compartilhados.
 - [ ] Mapear J.A.R.V.I.S.: Brain, Core, Actions, Models, Safety, LocalTeacher e UI.
-- [ ] Inventariar cada módulo/fonte: campo, unidade, origem, timestamp, frequência, disponibilidade e consumidor.
-- [ ] Distinguir dados realmente disponíveis de ideias/integrações ausentes.
-- [ ] Identificar duplicações, chamadas bloqueantes e limites de contexto/tokens.
+- [ ] Inventariar cada mÃ³dulo/fonte: campo, unidade, origem, timestamp, frequÃªncia, disponibilidade e consumidor.
+- [ ] Distinguir dados realmente disponÃ­veis de ideias/integraÃ§Ãµes ausentes.
+- [ ] Identificar duplicaÃ§Ãµes, chamadas bloqueantes e limites de contexto/tokens.
 - [ ] Criar matriz de cobertura e riscos.
 
-**Critério de aceite:** inventário baseado no código, com referências a arquivos e sem presumir dados inexistentes.
+**CritÃ©rio de aceite:** inventÃ¡rio baseado no cÃ³digo, com referÃªncias a arquivos e sem presumir dados inexistentes.
 
-### Fase 2 — Contrato unificado de contexto de mercado
-- [ ] Definir modelo imutável de snapshot agregado.
+### Fase 2 â€” Contrato unificado de contexto de mercado
+- [ ] Definir modelo imutÃ¡vel de snapshot agregado.
 - [ ] Incluir metadados de origem, timestamp, freshness e disponibilidade.
-- [ ] Adaptar fontes existentes sem abrir conexões paralelas.
-- [ ] Definir limites de tamanho e seleção por relevância/recência.
+- [ ] Adaptar fontes existentes sem abrir conexÃµes paralelas.
+- [ ] Definir limites de tamanho e seleÃ§Ã£o por relevÃ¢ncia/recÃªncia.
 - [ ] Garantir compatibilidade Android/Windows.
-- [ ] Testar campos ausentes, obsoletos, inválidos e feeds parciais.
+- [ ] Testar campos ausentes, obsoletos, invÃ¡lidos e feeds parciais.
 
-**Critério de aceite:** snapshot consistente e testado, sem alterar os produtores atuais de dados.
+**CritÃ©rio de aceite:** snapshot consistente e testado, sem alterar os produtores atuais de dados.
 
-### Fase 3 — Motor quantitativo determinístico
-- [ ] Implementar/organizar features calculadas a partir de dados disponíveis.
-- [ ] Detectar divergências preço-volume/CVD quando houver séries suficientes.
-- [ ] Avaliar book imbalance, liquidez e liquidações quando disponíveis.
-- [ ] Definir janelas temporais e normalização por volatilidade/volume quando aplicável.
-- [ ] Cada sinal deve retornar valor, regra, evidências, severidade e limitações.
-- [ ] Testes unitários com fixtures históricas e casos-limite.
+### Fase 3 â€” Motor quantitativo determinÃ­stico
+- [ ] Implementar/organizar features calculadas a partir de dados disponÃ­veis.
+- [ ] Detectar divergÃªncias preÃ§o-volume/CVD quando houver sÃ©ries suficientes.
+- [ ] Avaliar book imbalance, liquidez e liquidaÃ§Ãµes quando disponÃ­veis.
+- [ ] Definir janelas temporais e normalizaÃ§Ã£o por volatilidade/volume quando aplicÃ¡vel.
+- [ ] Cada sinal deve retornar valor, regra, evidÃªncias, severidade e limitaÃ§Ãµes.
+- [ ] Testes unitÃ¡rios com fixtures histÃ³ricas e casos-limite.
 
-**Critério de aceite:** resultados reproduzíveis; nenhum sinal depende de texto livre do LLM.
+**CritÃ©rio de aceite:** resultados reproduzÃ­veis; nenhum sinal depende de texto livre do LLM.
 
-### Fase 4 — Raciocínio multidimensional
-- [ ] Cruzar sinais independentes e detectar confluências/conflitos.
-- [ ] Distinguir observação, inferência e hipótese.
+### Fase 4 â€” RaciocÃ­nio multidimensional
+- [ ] Cruzar sinais independentes e detectar confluÃªncias/conflitos.
+- [ ] Distinguir observaÃ§Ã£o, inferÃªncia e hipÃ³tese.
 - [ ] Evitar dupla contagem de indicadores correlacionados.
-- [ ] Explicar quais evidências sustentam e contradizem cada leitura.
+- [ ] Explicar quais evidÃªncias sustentam e contradizem cada leitura.
 - [ ] Medir cobertura/qualidade dos dados antes de concluir.
-- [ ] Testar combinações e cenários contraditórios.
+- [ ] Testar combinaÃ§Ãµes e cenÃ¡rios contraditÃ³rios.
 
-**Critério de aceite:** toda conclusão rastreável a evidências e regras identificáveis.
+**CritÃ©rio de aceite:** toda conclusÃ£o rastreÃ¡vel a evidÃªncias e regras identificÃ¡veis.
 
-### Fase 5 — Cenários condicionais
-- [ ] Construir cenários bullish, bearish e neutral.
-- [ ] Para cada cenário: evidências, gatilhos, confirmação, invalidação e horizonte.
-- [ ] Não gerar percentuais sem backtest e calibração fora da amostra.
-- [ ] Exibir “dados insuficientes” quando cobertura for baixa.
-- [ ] Validar contra períodos históricos sem look-ahead bias.
+### Fase 5 â€” CenÃ¡rios condicionais
+- [ ] Construir cenÃ¡rios bullish, bearish e neutral.
+- [ ] Para cada cenÃ¡rio: evidÃªncias, gatilhos, confirmaÃ§Ã£o, invalidaÃ§Ã£o e horizonte.
+- [ ] NÃ£o gerar percentuais sem backtest e calibraÃ§Ã£o fora da amostra.
+- [ ] Exibir â€œdados insuficientesâ€ quando cobertura for baixa.
+- [ ] Validar contra perÃ­odos histÃ³ricos sem look-ahead bias.
 
-**Critério de aceite:** cenários condicionais, transparentes e sem falsa precisão.
+**CritÃ©rio de aceite:** cenÃ¡rios condicionais, transparentes e sem falsa precisÃ£o.
 
-### Fase 6 — Integração do LLM/J.A.R.V.I.S.
-- [ ] Fornecer snapshot compacto e estruturado ao modelo já suportado pelo app.
-- [ ] Atualizar instruções para proibir números/fatos não presentes no contexto.
-- [ ] Exigir citações internas de evidência (módulo, campo e horário).
-- [ ] Preservar provedores, configurações e fallback atuais.
+### Fase 6 â€” IntegraÃ§Ã£o do LLM/J.A.R.V.I.S.
+- [ ] Fornecer snapshot compacto e estruturado ao modelo jÃ¡ suportado pelo app.
+- [ ] Atualizar instruÃ§Ãµes para proibir nÃºmeros/fatos nÃ£o presentes no contexto.
+- [ ] Exigir citaÃ§Ãµes internas de evidÃªncia (mÃ³dulo, campo e horÃ¡rio).
+- [ ] Preservar provedores, configuraÃ§Ãµes e fallback atuais.
 - [ ] Controlar timeout, cancelamento, tamanho de contexto e custo.
-- [ ] Testar alucinação induzida por dados ausentes e prompts adversariais.
+- [ ] Testar alucinaÃ§Ã£o induzida por dados ausentes e prompts adversariais.
 
-**Critério de aceite:** o LLM interpreta evidências calculadas; não fabrica nem substitui o motor quantitativo.
+**CritÃ©rio de aceite:** o LLM interpreta evidÃªncias calculadas; nÃ£o fabrica nem substitui o motor quantitativo.
 
-### Fase 7 — Memória analítica e avaliação
-- [ ] Persistir hipóteses com timestamp, snapshot, evidências, horizonte e invalidação.
-- [ ] Definir resultados observáveis para avaliar cada hipótese.
-- [ ] Evitar que o modelo reescreva o histórico.
-- [ ] Medir taxa de confirmação/invalidação e falsos positivos por tipo de sinal.
-- [ ] Garantir retenção e volume de armazenamento controlados.
+### Fase 7 â€” MemÃ³ria analÃ­tica e avaliaÃ§Ã£o
+- [ ] Persistir hipÃ³teses com timestamp, snapshot, evidÃªncias, horizonte e invalidaÃ§Ã£o.
+- [ ] Definir resultados observÃ¡veis para avaliar cada hipÃ³tese.
+- [ ] Evitar que o modelo reescreva o histÃ³rico.
+- [ ] Medir taxa de confirmaÃ§Ã£o/invalidaÃ§Ã£o e falsos positivos por tipo de sinal.
+- [ ] Garantir retenÃ§Ã£o e volume de armazenamento controlados.
 
-**Critério de aceite:** histórico auditável e avaliação sem vazamento de dados futuros.
+**CritÃ©rio de aceite:** histÃ³rico auditÃ¡vel e avaliaÃ§Ã£o sem vazamento de dados futuros.
 
-### Fase 8 — Monitoramento e alertas
-- [ ] Agendar análises sem bloquear UI ou feeds.
-- [ ] Reagir a mudanças relevantes e não a cada atualização de tela.
-- [ ] Implementar cooldown, deduplicação, severidade e preferências.
-- [ ] Recuperar de falhas e evitar loops de notificações.
-- [ ] Testar lifecycle Android e execução Windows.
+### Fase 8 â€” Monitoramento e alertas
+- [ ] Agendar anÃ¡lises sem bloquear UI ou feeds.
+- [ ] Reagir a mudanÃ§as relevantes e nÃ£o a cada atualizaÃ§Ã£o de tela.
+- [ ] Implementar cooldown, deduplicaÃ§Ã£o, severidade e preferÃªncias.
+- [ ] Recuperar de falhas e evitar loops de notificaÃ§Ãµes.
+- [ ] Testar lifecycle Android e execuÃ§Ã£o Windows.
 
-**Critério de aceite:** alertas úteis, limitados e resilientes.
+**CritÃ©rio de aceite:** alertas Ãºteis, limitados e resilientes.
 
-### Fase 9 — Interface
+### Fase 9 â€” Interface
 - [ ] Intelligence Briefing.
 - [ ] Autonomous Market Insights.
-- [ ] Cenários e fatores de invalidação.
-- [ ] Evidências, fontes, horários, freshness e cobertura.
+- [ ] CenÃ¡rios e fatores de invalidaÃ§Ã£o.
+- [ ] EvidÃªncias, fontes, horÃ¡rios, freshness e cobertura.
 - [ ] Estados loading, vazio, parcial, erro e dados obsoletos.
 - [ ] Layout consistente Android e Windows, respeitando design atual.
 
-**Critério de aceite:** nenhuma informação visual contradiz a qualidade real dos dados.
+**CritÃ©rio de aceite:** nenhuma informaÃ§Ã£o visual contradiz a qualidade real dos dados.
 
-### Fase 10 — Validação, release e documentação
-- [ ] Rodar testes unitários e integração.
+### Fase 10 â€” ValidaÃ§Ã£o, release e documentaÃ§Ã£o
+- [ ] Rodar testes unitÃ¡rios e integraÃ§Ã£o.
 - [ ] Executar build Android e Windows via GitHub Actions.
-- [ ] Revisar segurança, privacidade, consumo, logs e permissões.
+- [ ] Revisar seguranÃ§a, privacidade, consumo, logs e permissÃµes.
 - [ ] Revisar diff completo e changelog.
-- [ ] Abrir PR com resumo, riscos e evidências.
-- [ ] Só fazer merge/publicação após validação e autorização/fluxo definido.
+- [ ] Abrir PR com resumo, riscos e evidÃªncias.
+- [ ] SÃ³ fazer merge/publicaÃ§Ã£o apÃ³s validaÃ§Ã£o e autorizaÃ§Ã£o/fluxo definido.
 
-**Critério de aceite:** CI verde, testes documentados, regressões verificadas e PR revisável.
+**CritÃ©rio de aceite:** CI verde, testes documentados, regressÃµes verificadas e PR revisÃ¡vel.
 
 ## Matriz de dados (preencher na Fase 1)
 
-| Domínio | Fonte/arquivo real | Campos | Timestamp/freshness | Plataforma | Status |
+| DomÃ­nio | Fonte/arquivo real | Campos | Timestamp/freshness | Plataforma | Status |
 |---|---|---|---|---|---|
 | Hub / snapshot | A mapear | A mapear | A mapear | Android + Windows | Pendente |
 | Order flow / CVD | A mapear | A mapear | A mapear | Android + Windows | Pendente |
 | Order book / liquidez | A mapear | A mapear | A mapear | Android + Windows | Pendente |
-| Liquidações | A mapear | A mapear | A mapear | Android + Windows | Pendente |
-| Macro / notícias | A mapear | A mapear | A mapear | Android + Windows | Pendente |
+| LiquidaÃ§Ãµes | A mapear | A mapear | A mapear | Android + Windows | Pendente |
+| Macro / notÃ­cias | A mapear | A mapear | A mapear | Android + Windows | Pendente |
 | ETF / on-chain | A mapear | A mapear | A mapear | Android + Windows | Pendente |
-| Histórico | A mapear | A mapear | A mapear | Android + Windows | Pendente |
+| HistÃ³rico | A mapear | A mapear | A mapear | Android + Windows | Pendente |
 
-## Registro de execução
+## Registro de execuÃ§Ã£o
 
-| Data | Etapa | Alterações | Testes/evidências | Resultado | Próximo passo |
+| Data | Etapa | AlteraÃ§Ãµes | Testes/evidÃªncias | Resultado | PrÃ³ximo passo |
 |---|---|---|---|---|---|
 | 2026-12-23 | Fase 0 | Branch e plano inicial | Repo e branches consultados | Em andamento | Baseline e auditoria |
 
-## Decisões técnicas e riscos
+## DecisÃµes tÃ©cnicas e riscos
 
 - **Base de trabalho:** branch `feature/jarvis-autonomous-intelligence`, criada a partir de `main`.
-- **Arquitetura:** Kotlin + Compose, módulos Android/Windows; priorizar engine compartilhado e snapshots do Hub.
-- **Regra de integração:** não reintroduzir conexões próprias por painel ou por J.A.R.V.I.S.
-- **Risco principal:** o repositório contém múltiplas linhas de evolução do J.A.R.V.I.S.; verificar o código da branch-base e não transplantar branches antigas sem comparação.
-- **Validação:** builds oficiais via GitHub Actions; não declarar teste em dispositivo físico sem executá-lo.
+- **Arquitetura:** Kotlin + Compose, mÃ³dulos Android/Windows; priorizar engine compartilhado e snapshots do Hub.
+- **Regra de integraÃ§Ã£o:** nÃ£o reintroduzir conexÃµes prÃ³prias por painel ou por J.A.R.V.I.S.
+- **Risco principal:** o repositÃ³rio contÃ©m mÃºltiplas linhas de evoluÃ§Ã£o do J.A.R.V.I.S.; verificar o cÃ³digo da branch-base e nÃ£o transplantar branches antigas sem comparaÃ§Ã£o.
+- **ValidaÃ§Ã£o:** builds oficiais via GitHub Actions; nÃ£o declarar teste em dispositivo fÃ­sico sem executÃ¡-lo.
 
 ## Estado atual
 
-- Fase 0: branch e plano versionado — em andamento.
-- Fase 1: não iniciada.
-- Implementação funcional: não iniciada.
-- Release: não iniciada.
+- Fase 0: branch e plano versionado â€” em andamento.
+- Fase 1: nÃ£o iniciada.
+- ImplementaÃ§Ã£o funcional: nÃ£o iniciada.
+- Release: nÃ£o iniciada.
 
-> Regra de continuidade: ao retomar o trabalho, ler este documento primeiro, verificar o branch/commit real, atualizar o estado e continuar do primeiro item não concluído.
+> Regra de continuidade: ao retomar o trabalho, ler este documento primeiro, verificar o branch/commit real, atualizar o estado e continuar do primeiro item nÃ£o concluÃ­do.
+

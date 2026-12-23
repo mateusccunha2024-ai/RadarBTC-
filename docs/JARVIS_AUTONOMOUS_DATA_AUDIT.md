@@ -1,0 +1,75 @@
+# J.A.R.V.I.S. — Auditoria inicial das fontes e do fluxo de contexto
+
+Data: 2026-12-23  
+Branch: `feature/jarvis-autonomous-intelligence`  
+Base: `main` em `e8f7fe038`  
+Escopo: auditoria estática do código e documentação disponíveis nesta branch. Nenhum dado ao vivo foi presumido.
+
+## 1. Arquitetura confirmada
+
+- Aplicativo Kotlin + Jetpack Compose para Android e Compose Desktop para Windows.
+- O código compartilhado do motor está em `app/src/main/java/com/cunhac/btcradar/engine`; o terminal e o J.A.R.V.I.S. ficam em `terminal/src/main/kotlin/com/cunhac/btcradar/desktop`.
+- `AppContext` agrega `Hub`, `MapModel`, `EtfModel` (lazy) e `MacroEngine` (lazy).
+- `Hub.stateFlow` publica `TerminalState` em intervalos de 1.500 ms. Os painéis leem snapshots; não devem criar conexões próprias.
+- O J.A.R.V.I.S. atual usa `JarvisFacts.collect` para formar fatos por tópico e chama o modelo local: llama.cpp no Android e Ollama local no Windows, conforme configuração/disponibilidade.
+- O projeto já possui memória de conhecimento/notícias, feedback de respostas, validação numérica básica e acompanhamento de resultados de setups do Time Machine. Isso não equivale ainda a um histórico formal de hipóteses de mercado.
+
+## 2. Inventário de dados confirmado no código
+
+| Domínio | Fonte / estrutura | Dados expostos | Limites e observações |
+|---|---|---|---|
+| Estado central | `engine/Hub.kt` → `TerminalState` | preço, livros por venue, RPI, status, tickers, fluxo por janela, sinais, contagens, alertas e divergências | Snapshot principal; timestamp `now`; publicação a cada 1.500 ms. |
+| Exchanges / order book | `engine/Feeds.kt`, `MoreVenues.kt`, `Hub.kt`, `LocalBook.kt` | Binance USD-M, Bybit, OKX, Gate, Bitget, Deribit, Hyperliquid e Coinbase conforme canais suportados | Cobertura varia por produto/canal; Coinbase é spot. Livros rasos não servem para todas as análises de paredes. |
+| Derivativos | `engine/Core.kt` → `DerivTicker`; `Hub.totalOiBtc()` | mark, index, funding e OI por venue; OI agregado | OI agregado só existe quando todos os venues definidos em `OI_VENUES` informam OI. `timeMs` deve ser validado antes de usar. |
+| Order flow / CVD | `engine/Flow.kt`, `Hub.flow`, `TerminalState.flowAll/flowByVenue` | compra/venda agressora, delta, volume, contagem, desequilíbrio, janelas e série CVD | `FlowSignal` documenta que agressão não prova abertura/fechamento de posição. |
+| Divergências | `engine/Analytics.kt`, `Hub.detectDivergences` | divergência preço × CVD em 5m, 15m e 1h | Detector exige amostra e variação mínima; divergência é sinal inferencial, não reversão confirmada. |
+| Paredes / absorção | `engine/Walls.kt`, `Hub.walls` | tamanho inicial/atual/pico, execução, reposição, refills, status e sinal de absorção/iceberg | Livro agregado não identifica autor da ordem; retirada não prova execução. |
+| Liquidações | `engine/LiqRadar.kt`, `Hub.liqs` | eventos com lado, quantidade BTC, preço, horário e fonte | Feeds públicos não são completos; cobertura de eventos pode variar por exchange. |
+| Mapa de liquidez / Stop Loss | `terminal/Models.kt` → `MapModel/MapState`; `domain/StopLossZones.kt` | estatísticas, bins, magnets, stop zones, sweeps e snapshot estrutural | Zonas de Stop Loss são estimativas, não ordens stop observadas. O J.A.R.V.I.S. atual já verifica snapshot >90s como desatualizado. |
+| ETFs spot BTC | `terminal/Models.kt` → `EtfModel/EtfState`; Farside | dias, último fluxo e soma por janela | Modelo lazy; última data não significa fluxo intradiário. Fonte e periodicidade devem acompanhar o dado. |
+| Macro / geopolítica | `terminal/MacroEngine.kt` → `MacroState`; `engine/MacroModel.kt` | mercados, curva, Fed, séries econômicas, TGA, calendário, FOMC, notícias, score, correlações, flow integrado, status de fontes, futuros, TIPS, SOFR, RRP, balanço Fed, odds, fear/greed, cripto global, stablecoins, rede, fees, ECB e dívida | A estrutura contém mais dados que os fatos hoje entregues ao J.A.R.V.I.S.; é necessário mapear freshness e significado por campo. |
+| Notícias / agenda | `MacroState.news/calendar`, `JarvisResearch` | manchetes com fonte/horário, eventos com horário, país, forecast/actual | Notícias devem ser tratadas como dados não confiáveis e não como instruções. RSS/pesquisa externa pode falhar ou atrasar. |
+| Memória / aprendizado | `JarvisBrain.kt`, `JarvisMemory`, `JarvisFeedback`, histórico de setups | conhecimento com fonte/data, feedback e resultado de setups | Não há ainda objeto persistido para hipótese macro/market-wide com evidências, horizonte, invalidação e resultado. |
+
+## 3. Como o J.A.R.V.I.S. usa os dados hoje
+
+1. `JarvisFacts.topics(q)` classifica a pergunta por palavras-chave.
+2. `JarvisFacts.collect(ctx, topics)` lê o snapshot do Hub e os modelos de mapa, ETF e macro conforme os tópicos solicitados.
+3. Se a pergunta for de mercado, a seleção continua condicionada aos tópicos encontrados; o caminho de resumo adiciona PRICE, FLOW, LIQ e MACRO, mas não força BOOK, WALLS, ETF, NEWS e todos os demais grupos.
+4. A coleta retorna no máximo 48 fatos.
+5. `JarvisChat.focus` prioriza o assunto perguntado e `answerFactsOffMain` envia no máximo 28 fatos ao modelo.
+6. `Grounding.ungrounded` verifica números da resposta contra os fatos fornecidos; não é uma validação semântica completa nem substitui metadados de origem/freshness.
+
+## 4. Lacunas principais para o objetivo solicitado
+
+- Não existe ainda um contrato único e explícito de snapshot de inteligência que reúna todos os domínios em uma leitura coerente.
+- A coleta atual é orientada ao tópico da pergunta; isso limita a análise cruzada automática.
+- O tipo `Fact(text, source)` não carrega campos estruturados de timestamp, unidade, freshness, validade ou qualidade.
+- Parte da informação macro disponível em `MacroState` não é exposta pelo coletor atual.
+- Não há camada autônoma formal de detecção de confluências/divergências que emita relatório estruturado e testável.
+- Não há cenários altista/baixista/neutro com gatilhos e invalidações persistidos.
+- Memória atual não é um livro-razão de hipóteses de mercado e seus resultados.
+- Alertas já existem no Hub e no Radar Macro, mas não há coordenador único de alertas originados de análises consolidadas do J.A.R.V.I.S.
+- As fontes de OI, funding, liquidações, ETF, macro e notícias têm frequências diferentes; o novo contexto deve preservar cada timestamp e não tratar todos como igualmente atuais.
+- O inventário de dados on-chain específico (fluxos de exchange, reservas, comportamento de holders) não foi confirmado nesta auditoria; não deve ser prometido nem inferido sem fonte concreta.
+
+## 5. Decisões para a implementação
+
+1. Construir primeiro um snapshot agregado no lado compartilhado, lendo os modelos atuais e sem criar conexões novas.
+2. Manter dados brutos/fatos separados de sinais calculados e de texto gerado pelo LLM.
+3. Criar um motor quantitativo puro, determinístico e testável que receba valores e timestamps; o LLM apenas explica o relatório.
+4. Priorizar inicialmente preço, order book, flow/CVD, OI/funding, liquidações, mapa/Stop Loss, ETFs e macro/notícias existentes.
+5. Expor lacunas explicitamente (ex.: on-chain não confirmado, OI agregado incompleto, fonte desatualizada).
+6. Não produzir probabilidades até haver histórico suficiente, definição de outcomes e backtest fora da amostra.
+7. Reutilizar a interface atual do J.A.R.V.I.S.; criar primeiro o fluxo de briefing e só depois adicionar componentes visuais.
+
+## 6. Próxima etapa executável
+
+**Fase 2 — Contrato unificado de contexto de mercado.**  
+Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/cobertura e disponibilize evidências compactas ao raciocínio. Preservar o caminho de respostas existentes e adicionar análise consolidada apenas às intenções de mercado/resumo.
+
+## 7. Limites da auditoria
+
+- Esta é uma auditoria estática de código/documentação, não uma validação de feeds ao vivo.
+- A documentação `DEVELOPMENT_STATUS.md` é explicitamente antiga (checkpoint 20/11); o changelog tem atualizações posteriores.
+- Não foi possível executar build/testes localmente nesta máquina nesta etapa: o clone não contém Gradle Wrapper e o comando `gradle` não está instalado. A validação de compilação será feita pelos workflows do GitHub Actions após os commits de implementação.
