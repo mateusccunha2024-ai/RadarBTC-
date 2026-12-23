@@ -84,6 +84,18 @@ val TAB_LABELS = mapOf(
 )
 fun tabLabel(id: String) = TAB_LABELS[id] ?: id
 
+/** Botão de navegação desktop compartilhado e testável por interação Compose. */
+@Composable
+internal fun TerminalTabButton(tab: String, selected: Boolean, onPick: (String) -> Unit) {
+    Text(L(tabLabel(tab)), color = if (selected) Q.Text else Q.Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier
+            .background(if (selected) Q.Panel2 else Q.Panel)
+            .drawBehind { if (selected) drawRect(Q.Accent, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+            .clickable { onPick(tab) }
+            .padding(horizontal = 9.dp, vertical = 8.dp))
+}
+
 /** Abas agrupadas por assunto (barra do PC e lista do celular). */
 val TAB_GROUPS = listOf(
     "Livro" to listOf("ORDERFLOW", "FOOTPRINT", "LIQUIDITY WALLS", "LIQUIDITY HISTORY"),
@@ -161,13 +173,7 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                     T(L(group).uppercase(BR), Q.Muted, 10, bold = true, tr = false, modifier = Modifier.padding(start = 4.dp, end = 2.dp))
                     shown.forEach { t ->
                         val on = t == current
-                        Text(L(tabLabel(t)), color = if (on) Q.Text else Q.Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                            modifier = Modifier
-                                .background(if (on) Q.Panel2 else Q.Panel)
-                                .drawBehind { if (on) drawRect(Q.Accent, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
-                                .clickable { pick(t) }
-                                .padding(horizontal = 9.dp, vertical = 8.dp))
+                        TerminalTabButton(t, on) { pick(it) }
                     }
                     }
                 }

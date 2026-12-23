@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.ConnState
 import com.cunhac.btcradar.engine.FeedAlert
 import com.cunhac.btcradar.engine.LIQ_PERIODS
@@ -116,13 +117,89 @@ private fun LiqTable(title: String, list: List<LiqEvent>, cls: (Double) -> LiqCl
 // =====================================================================
 // STATUS / DIAGNÓSTICO
 // =====================================================================
+
+/** Resumo separado de conectividade por canal e prontidão real dos livros. */
+internal data class FeedHealthSnapshot(
+    val totalChannels: Int,
+    val liveChannels: Int,
+    val downChannels: Int,
+    val resyncingChannels: Int,
+    val pendingChannels: Int,
+    val validCoreBooks: Int,
+    val readyCoreBooks: Int,
+    val totalCoreBooks: Int,
+    val invalidCoreBooks: List<Venue>,
+    val notReadyCoreBooks: List<Venue>,
+)
+
+/**
+ * Usa o mesmo critério de validade do Liquidity Map: livro válido, canal LIVE,
+ * timestamp recente (até 15 s) e bids/asks presentes.
+ */
+internal fun feedHealthSnapshot(state: TerminalState): FeedHealthSnapshot {
+    val statuses = state.statuses
+    val invalidBooks = CORE_VENUES.filter { venue -> state.books[venue]?.valid != true }
+    val readyBooks = CORE_VENUES.filter { venue ->
+        val book = state.books[venue] ?: return@filter false
+        val ageMs = state.now - book.lastUpdateMs
+        book.valid &&
+            statuses.any { it.venue == venue && it.state == ConnState.LIVE } &&
+            book.lastUpdateMs > 0L && ageMs in 0L..15_000L &&
+            book.bids.isNotEmpty() && book.asks.isNotEmpty()
+    }
+    val notReadyBooks = CORE_VENUES.filterNot { it in readyBooks }
+    return FeedHealthSnapshot(
+        totalChannels = statuses.size,
+        liveChannels = statuses.count { it.state == ConnState.LIVE },
+        downChannels = statuses.count { it.state == ConnState.DOWN },
+        resyncingChannels = statuses.count { it.state == ConnState.RESYNCING },
+        pendingChannels = statuses.count { it.state == ConnState.CONNECTING || it.state == ConnState.SUBSCRIBED },
+        validCoreBooks = CORE_VENUES.size - invalidBooks.size,
+        readyCoreBooks = readyBooks.size,
+        totalCoreBooks = CORE_VENUES.size,
+        invalidCoreBooks = invalidBooks,
+        notReadyCoreBooks = notReadyBooks,
+    )
+}
+
 @Composable
 fun StatusTab(ctx: AppContext, s: TerminalState) {
     val logs = remember(s.tick) { ctx.hub.logs(250) }
     val counts by rememberDbRead(emptyMap(), s.tick / 7) { ctx.db.counts() }
     val stats = remember(s.tick / 2) { processStats() }
+    val health = remember(s.tick) { feedHealthSnapshot(s) }
+    val channelColor = when {
+        health.totalChannels == 0 -> Q.Muted
+        health.liveChannels == health.totalChannels -> Q.Buy
+        health.liveChannels == 0 -> Q.Sell
+        else -> Q.Warn
+    }
+    val bookColor = when {
+        health.validCoreBooks == health.totalCoreBooks -> Q.Buy
+        health.validCoreBooks == 0 -> Q.Sell
+        else -> Q.Warn
+    }
     Panes(Modifier.fillMaxSize(), Pane(1.4f, null, "Conexões e livros", 600.dp) { pm ->
         Column(pm, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Section("Resumo de integridade", Modifier.fillMaxWidth()) {
+                Column {
+                    KV("Canais ao vivo", if (health.totalChannels == 0) "—" else "${health.liveChannels}/${health.totalChannels}", channelColor)
+                    KV("Canais fora do ar", health.downChannels.toString(), if (health.downChannels > 0) Q.Sell else Q.Muted)
+                    KV("Ressincronizando", health.resyncingChannels.toString(), if (health.resyncingChannels > 0) Q.Warn else Q.Muted)
+                    KV("Conectando / inscritos", health.pendingChannels.toString(), if (health.pendingChannels > 0) Q.Warn else Q.Muted)
+                    KV("Livros principais válidos", "${health.validCoreBooks}/${health.totalCoreBooks}", bookColor)
+                    KV("Livros prontos para análise", "${health.readyCoreBooks}/${health.totalCoreBooks}",
+                        if (health.readyCoreBooks == health.totalCoreBooks) Q.Buy else if (health.readyCoreBooks == 0) Q.Sell else Q.Warn)
+                    if (health.invalidCoreBooks.isNotEmpty()) {
+                        T("Fora da consolidação ou inválidos: " + health.invalidCoreBooks.joinToString { it.label }, Q.Warn, 11, wrap = true)
+                    }
+                    if (health.notReadyCoreBooks.isNotEmpty()) {
+                        T("Não prontos (sem canal LIVE, desatualizados ou sem BID/ASK): " +
+                            health.notReadyCoreBooks.joinToString { it.label }, Q.Warn, 11, wrap = true)
+                    }
+                    T("Pronto para análise = livro válido + canal LIVE + atualização há até 15 s + BID e ASK presentes. Canal ao vivo sozinho não garante livro utilizável.", Q.Muted, 10, wrap = true)
+                }
+            }
             // No PC a lista de conexões ocupa parte da coluna e rola sozinha: com 6 corretoras ela empurrava
             // "Livros" e o log para fora da tela. No celular a tela inteira já rola (sem rolagem aninhada).
             val connScroll = rememberScrollState()
