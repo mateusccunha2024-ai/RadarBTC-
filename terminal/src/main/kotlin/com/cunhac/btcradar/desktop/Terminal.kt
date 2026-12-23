@@ -148,9 +148,8 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
             if (compact) CompactTopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings = { settingsOpen = !settingsOpen })
             else TopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings ={ settingsOpen = !settingsOpen }, jarvisOpen = jarvisOpen) { jarvisOpen = !jarvisOpen }
             UpdateBar() // "Nova versão disponível · Atualizar agora" (só aparece quando há versão nova)
-            else if (tablet) Unit // tablet: as abas ficam no menu lateral
             // PC: as abas quebram linha quando não cabem (nenhuma fica escondida fora da tela); cada grupo fica junto.
-            else FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
+            if (!compact && !tablet) FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
                 TAB_GROUPS.forEachIndexed { gi, (group, ids) ->
                     val shown = ids.filter { it in tabs }
                     if (shown.isEmpty()) return@forEachIndexed
