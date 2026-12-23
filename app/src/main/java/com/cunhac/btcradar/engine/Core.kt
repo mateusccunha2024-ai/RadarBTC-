@@ -75,25 +75,60 @@ data class DerivTicker(
     val timeMs: Long = 0,
 )
 
-enum class ConnState { CONNECTING, SUBSCRIBED, LIVE, RESYNCING, DOWN }
+enum class ConnState { CONNECTING, SUBSCRIBED, LIVE, STALE, RESYNCING, DOWN }
 
-/** Estado observável de uma conexão/canal. Atualizado pelas threads de rede. */
-class SourceStatus(val venue: Venue, val channel: String) {
+/** Papel do canal para que um feed de trades não faça um livro stale parecer LIVE. */
+enum class SourceRole { BOOK, MIXED, MARKET, EVENTS }
+
+/**
+ * Saúde observável de um canal.
+ * Mensagens de transporte (ACK/pong/heartbeat) não provam que chegaram dados de mercado.
+ * [staleAfterMs] é nulo para canais orientados a eventos raros, como liquidações.
+ */
+class SourceStatus(
+    val venue: Venue,
+    val channel: String,
+    val staleAfterMs: Long? = 15_000L,
+    val role: SourceRole = SourceRole.MARKET,
+) {
     @Volatile var state: ConnState = ConnState.CONNECTING
+    @Volatile var connectedAtMs: Long = 0
     @Volatile var lastMsgMs: Long = 0
+    @Volatile var lastDataMs: Long = 0
     @Volatile var messages: Long = 0
+    @Volatile var dataMessages: Long = 0
     @Volatile var reconnects: Int = 0
     @Volatile var lastError: String? = null
 
-    fun onMessage() {
-        messages++
-        lastMsgMs = System.currentTimeMillis()
-        if (state == ConnState.SUBSCRIBED || state == ConnState.CONNECTING) state = ConnState.LIVE
+    /** Registra a abertura de uma nova sessão; dados da conexão anterior não a tornam LIVE. */
+    fun onConnected(nowMs: Long = System.currentTimeMillis()) {
+        connectedAtMs = nowMs
+        state = ConnState.SUBSCRIBED
     }
 
-    /** LIVE só vale se chegou mensagem nos últimos 15 s. */
-    fun effectiveState(now: Long = System.currentTimeMillis()): ConnState =
-        if (state == ConnState.LIVE && now - lastMsgMs > 15_000) ConnState.DOWN else state
+    /** Registra qualquer frame recebido, inclusive ACK, pong e heartbeat. */
+    fun onMessage(nowMs: Long = System.currentTimeMillis()) {
+        messages++
+        lastMsgMs = nowMs
+    }
+
+    /** Registra somente payload de mercado reconhecido e processado sem exceção. */
+    fun onMarketData(nowMs: Long = System.currentTimeMillis()) {
+        dataMessages++
+        lastDataMs = nowMs
+        state = ConnState.LIVE
+    }
+
+    /** Canais silenciosos por natureza permanecem inscritos; não são falsamente marcados como LIVE. */
+    fun effectiveState(now: Long = System.currentTimeMillis()): ConnState = when (state) {
+        ConnState.CONNECTING, ConnState.RESYNCING, ConnState.DOWN -> state
+        else -> when {
+            lastDataMs <= 0L || lastDataMs < connectedAtMs -> ConnState.SUBSCRIBED
+            staleAfterMs == null -> ConnState.SUBSCRIBED
+            now - lastDataMs > staleAfterMs -> ConnState.STALE
+            else -> ConnState.LIVE
+        }
+    }
 }
 
 enum class LogLevel { INFO, WARN, ERROR }

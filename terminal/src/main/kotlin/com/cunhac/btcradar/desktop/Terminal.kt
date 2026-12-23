@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cunhac.btcradar.engine.CORE_VENUES
 import com.cunhac.btcradar.engine.ConnState
+import com.cunhac.btcradar.engine.SourceRole
+import com.cunhac.btcradar.engine.isFresh
 import com.cunhac.btcradar.engine.Hub
 import com.cunhac.btcradar.engine.LIQ_VENUES
 import com.cunhac.btcradar.engine.TerminalState
@@ -394,7 +396,9 @@ private fun TopBar(s: TerminalState, change24: Double?, onSettings: () -> Unit, 
         T("$live/$nBooks", if (live == nBooks) Q.Buy else if (live > 0) Q.Warn else Q.Sell, 12, bold = true, monoFont = true)
         T("livros", Q.Muted, 11, modifier = Modifier.padding(start = 4.dp, end = 8.dp))
         CORE_VENUES.forEach { v ->
-            val ok = s.books[v]?.valid == true && s.statuses.any { it.venue == v && it.state == ConnState.LIVE }
+            val ok = s.books[v]?.isFresh(s.now) == true && s.statuses.any {
+                it.venue == v && (it.role == SourceRole.BOOK || it.role == SourceRole.MIXED) && it.state == ConnState.LIVE
+            }
             val down = s.statuses.filter { it.venue == v }.let { l -> l.isNotEmpty() && l.all { it.state == ConnState.DOWN } }
             Box(Modifier.padding(end = 5.dp).size(7.dp).background(if (ok) Q.Buy else if (down) Q.Sell else Q.Warn, RoundedCornerShape(50)))
         }
@@ -450,7 +454,9 @@ private fun CompactTopBar(s: TerminalState, change24: Double?, onSettings: () ->
             Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 T("Fontes:", Q.Muted, 10, modifier = Modifier.padding(end = 5.dp))
                 CORE_VENUES.forEach { v ->
-                    val ok = s.books[v]?.valid == true && s.statuses.any { it.venue == v && it.state == ConnState.LIVE }
+                    val ok = s.books[v]?.isFresh(s.now) == true && s.statuses.any {
+                it.venue == v && (it.role == SourceRole.BOOK || it.role == SourceRole.MIXED) && it.state == ConnState.LIVE
+            }
                     T("● ${v.label}", if (ok) Q.Buy else Q.Warn, 10, modifier = Modifier.padding(end = 7.dp))
                 }
                 Spacer(Modifier.weight(1f))

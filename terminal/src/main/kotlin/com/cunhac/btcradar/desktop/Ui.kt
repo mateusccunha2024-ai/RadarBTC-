@@ -184,6 +184,7 @@ fun WallStatus.pt() = when (this) {
 fun wallStatusPt(name: String) = WallStatus.entries.firstOrNull { it.name == name }?.pt() ?: name
 fun ConnState.pt() = when (this) {
     ConnState.CONNECTING -> "Conectando"; ConnState.SUBSCRIBED -> "Inscrito"; ConnState.LIVE -> "Ao vivo"
+    ConnState.STALE -> "Dados atrasados"
     ConnState.RESYNCING -> "Ressincronizando"; ConnState.DOWN -> "Fora do ar"
 }
 

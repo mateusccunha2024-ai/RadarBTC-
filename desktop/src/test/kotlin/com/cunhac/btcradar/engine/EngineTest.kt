@@ -155,3 +155,46 @@ class IntelligenceTest {
         assertEquals(LiqClass.LARGE, r.thresholds.classify(2.0))
     }
 }
+
+
+class SourceStatusTest {
+    @Test fun transportFramesDoNotCountAsMarketData() {
+        val status = SourceStatus(Venue.BINANCE, "book")
+        status.onMessage(1_000)
+        assertEquals(1, status.messages)
+        assertEquals(0, status.dataMessages)
+        assertEquals(ConnState.SUBSCRIBED, status.effectiveState(1_100))
+
+        status.onMarketData(1_200)
+        assertEquals(1, status.dataMessages)
+        assertEquals(ConnState.LIVE, status.effectiveState(1_300))
+        assertEquals(ConnState.STALE, status.effectiveState(16_201))
+    }
+
+    @Test fun eventDrivenChannelDoesNotBecomeStaleDuringQuietPeriod() {
+        val status = SourceStatus(Venue.GATE, "liquidations", staleAfterMs = null)
+        status.onMessage(1_000)
+        status.onMarketData(1_200)
+        assertEquals(ConnState.SUBSCRIBED, status.effectiveState(600_000))
+        assertEquals(1, status.dataMessages)
+    }
+
+    @Test fun disconnectedChannelNeverAppearsLiveEvenWithRecentData() {
+        val status = SourceStatus(Venue.OKX, "book")
+        status.onMarketData(1_000)
+        status.state = ConnState.DOWN
+        assertEquals(ConnState.DOWN, status.effectiveState(1_100))
+    }
+
+    @Test fun reconnectRequiresFreshDataBeforeReturningToLive() {
+        val status = SourceStatus(Venue.BYBIT, "book")
+        status.onConnected(1_000)
+        status.onMarketData(1_100)
+        assertEquals(ConnState.LIVE, status.effectiveState(1_200))
+
+        status.onConnected(2_000)
+        assertEquals(ConnState.SUBSCRIBED, status.effectiveState(2_100))
+        status.onMarketData(2_200)
+        assertEquals(ConnState.LIVE, status.effectiveState(2_300))
+    }
+}

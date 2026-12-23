@@ -68,13 +68,18 @@ class HyperliquidFeed(private val sink: FeedSink, private val scope: CoroutineSc
     private lateinit var conn: WsConn
 
     fun start() {
-        conn = WsConn("wss://api.hyperliquid.xyz/ws", sink.status(v, "Livro 20 níveis + trades + OI/funding/mark"), scope,
+        conn = WsConn("wss://api.hyperliquid.xyz/ws", sink.status(v, "Livro 20 níveis + trades + OI/funding/mark", role = SourceRole.MIXED), scope,
             { l, t -> sink.log(l, v, t) }, ping = """{"method":"ping"}""", pingEveryMs = 30_000,
             onOpen = {
                 book.invalidate("aguardando snapshot")
                 for (s in listOf("l2Book", "trades", "activeAssetCtx"))
                     it.send("""{"method":"subscribe","subscription":{"type":"$s","coin":"BTC"}}""")
-            }, onText = ::onText)
+            }, onText = ::onText,
+            isMarketData = { text ->
+                (text.contains("\"channel\":\"l2Book\"") ||
+                    text.contains("\"channel\":\"trades\"") ||
+                    text.contains("\"channel\":\"activeAssetCtx\"")) && text.contains("\"data\":")
+            })
         conn.start()
     }
 
@@ -109,12 +114,18 @@ class CoinbaseFeed(private val sink: FeedSink, private val scope: CoroutineScope
 
     fun start() {
         // Conexão só do livro: sequence_num conta todas as mensagens da conexão; quebra de sequência = nova inscrição.
-        bookConn = WsConn(url, sink.status(v, "Livro level2 (spot BTC-USD)"), scope, { l, t -> sink.log(l, v, t) },
+        bookConn = WsConn(url, sink.status(v, "Livro level2 (spot BTC-USD)", role = SourceRole.BOOK), scope, { l, t -> sink.log(l, v, t) },
             onOpen = { seq = -1L; book.invalidate("aguardando snapshot"); it.send(sub("level2")); it.send(sub("heartbeats")) },
-            onText = ::onBook)
-        tradeConn = WsConn(url, sink.status(v, "Trades (market_trades)"), scope, { l, t -> sink.log(l, v, t) },
+            onText = ::onBook,
+            isMarketData = { text ->
+                text.contains("\"channel\":\"l2_data\"") && text.contains("\"events\":[") && !text.contains("\"events\":[]")
+            })
+        tradeConn = WsConn(url, sink.status(v, "Trades (market_trades)", role = SourceRole.MARKET), scope, { l, t -> sink.log(l, v, t) },
             onOpen = { it.send(sub("market_trades")); it.send(sub("heartbeats")) },
-            onText = { text -> val j = Net.parse(text).o; if (j.str("channel") == "market_trades") MoreParse.cbTrades(j).forEach(sink::onTrade) })
+            onText = { text -> val j = Net.parse(text).o; if (j.str("channel") == "market_trades") MoreParse.cbTrades(j).forEach(sink::onTrade) },
+            isMarketData = { text ->
+                text.contains("\"channel\":\"market_trades\"") && text.contains("\"events\":[") && !text.contains("\"events\":[]")
+            })
         bookConn.start(); tradeConn.start()
     }
 
@@ -151,12 +162,20 @@ class BitgetBookFeed(private val sink: FeedSink, private val scope: CoroutineSco
     private fun arg(ch: String) = """{"instType":"USDT-FUTURES","channel":"$ch","instId":"BTCUSDT"}"""
 
     fun start() {
-        conn = WsConn("wss://ws.bitget.com/v2/ws/public", sink.status(v, "Livro 15 níveis + trades + funding/mark/OI"), scope,
+        conn = WsConn("wss://ws.bitget.com/v2/ws/public", sink.status(v, "Livro 15 níveis + trades + funding/mark/OI", role = SourceRole.MIXED), scope,
             { l, t -> sink.log(l, v, t) }, ping = "ping", pingEveryMs = 25_000,
             onOpen = {
                 book.invalidate("aguardando snapshot")
                 it.send("""{"op":"subscribe","args":[${arg("books15")},${arg("trade")},${arg("ticker")}]}""")
-            }, onText = ::onText)
+            }, onText = ::onText,
+            isMarketData = { text ->
+                if (text == "pong") false else {
+                    (text.contains("\"channel\":\"books15\"") ||
+                        text.contains("\"channel\":\"trade\"") ||
+                        text.contains("\"channel\":\"ticker\"")) &&
+                        text.contains("\"data\":[") && !text.contains("\"data\":[]")
+                }
+            })
         conn.start()
     }
 

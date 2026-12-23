@@ -39,8 +39,16 @@ interface HistorySink {
 }
 
 data class StatusRow(
-    val venue: Venue, val channel: String, val state: ConnState, val lastMsgAgoMs: Long,
-    val messages: Long, val reconnects: Int, val lastError: String?,
+    val venue: Venue,
+    val channel: String,
+    val role: SourceRole,
+    val state: ConnState,
+    val lastMsgAgoMs: Long,
+    val lastDataAgoMs: Long,
+    val messages: Long,
+    val dataMessages: Long,
+    val reconnects: Int,
+    val lastError: String?,
 )
 
 data class Sample(val tMs: Long, val price: Double?, val oiBtc: Double?)
@@ -81,8 +89,13 @@ data class TerminalState(
     val divergences: List<Divergence> = emptyList(),
 ) {
     /** Uma corretora só é LIVE se a conexão recebe dados recentes E o livro está válido. */
-    fun liveCount(): Int = CORE_VENUES.count { v ->
-        books[v]?.valid == true && statuses.any { it.venue == v && it.state == ConnState.LIVE }
+    fun liveCount(): Int {
+        val nowMs = now.takeIf { it > 0L } ?: System.currentTimeMillis()
+        return CORE_VENUES.count { v ->
+            books[v]?.isFresh(nowMs) == true && statuses.any {
+                it.venue == v && (it.role == SourceRole.BOOK || it.role == SourceRole.MIXED) && it.state == ConnState.LIVE
+            }
+        }
     }
 }
 
@@ -187,7 +200,8 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
 
     // ---------------- FeedSink ----------------
     override fun book(v: Venue) = books.getValue(v)
-    override fun status(v: Venue, channel: String): SourceStatus = statuses.getOrPut("${v.name}|$channel") { SourceStatus(v, channel) }
+    override fun status(v: Venue, channel: String, staleAfterMs: Long?, role: SourceRole): SourceStatus =
+        statuses.getOrPut("${v.name}|$channel") { SourceStatus(v, channel, staleAfterMs, role) }
 
     override fun onTrade(t: TradeEvent) {
         flow.add(t)
@@ -316,8 +330,18 @@ class Hub(@Volatile var refreshMs: Long = 1_500) : FeedSink {
         if (tick % 10 == 0L) detectDivergences(now)
 
         val rows = statuses.values.sortedWith(compareBy({ it.venue.ordinal }, { it.channel })).map {
-            StatusRow(it.venue, it.channel, it.effectiveState(now), if (it.lastMsgMs > 0) now - it.lastMsgMs else -1,
-                it.messages, it.reconnects, it.lastError)
+            StatusRow(
+                venue = it.venue,
+                channel = it.channel,
+                role = it.role,
+                state = it.effectiveState(now),
+                lastMsgAgoMs = if (it.lastMsgMs > 0) (now - it.lastMsgMs).coerceAtLeast(0) else -1,
+                lastDataAgoMs = if (it.lastDataMs > 0) (now - it.lastDataMs).coerceAtLeast(0) else -1,
+                messages = it.messages,
+                dataMessages = it.dataMessages,
+                reconnects = it.reconnects,
+                lastError = it.lastError,
+            )
         }
         val msgs = statuses.values.sumOf { it.messages }
         val rate = (msgs - lastMsgs) * 1000.0 / (now - lastMsgsAt).coerceAtLeast(1)

@@ -15,6 +15,7 @@ import com.cunhac.btcradar.data.model.Side
 import com.cunhac.btcradar.domain.LiquidityMap
 import com.cunhac.btcradar.domain.StopLossZones
 import com.cunhac.btcradar.engine.ConnState
+import com.cunhac.btcradar.engine.SourceRole
 import com.cunhac.btcradar.engine.Hub
 import com.cunhac.btcradar.engine.TerminalState
 import com.cunhac.btcradar.engine.Venue
@@ -66,7 +67,9 @@ fun liveMapBooks(snapshot: TerminalState, nowMs: Long = System.currentTimeMillis
     )
     return sources.mapNotNull { (venue, exchange) ->
         val book = snapshot.books[venue] ?: return@mapNotNull null
-        val live = snapshot.statuses.any { it.venue == venue && it.state == ConnState.LIVE }
+        val live = snapshot.statuses.any {
+            it.venue == venue && (it.role == SourceRole.BOOK || it.role == SourceRole.MIXED) && it.state == ConnState.LIVE
+        }
         val ageMs = nowMs - book.lastUpdateMs
         if (!book.valid || !live || book.lastUpdateMs <= 0L || ageMs !in 0L..15_000L ||
             book.bids.isEmpty() || book.asks.isEmpty()) return@mapNotNull null

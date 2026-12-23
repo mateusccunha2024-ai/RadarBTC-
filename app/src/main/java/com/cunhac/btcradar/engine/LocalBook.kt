@@ -99,3 +99,8 @@ class LocalBook(val venue: Venue) {
         note = note,
     )
 }
+
+
+/** Livro válido e atualizado; conexão viva, isoladamente, não garante frescor do snapshot. */
+fun BookView.isFresh(nowMs: Long, maxAgeMs: Long = 15_000L): Boolean =
+    valid && lastUpdateMs > 0L && (nowMs - lastUpdateMs) in 0L..maxAgeMs

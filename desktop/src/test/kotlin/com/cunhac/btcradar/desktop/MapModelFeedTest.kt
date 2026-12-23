@@ -5,6 +5,7 @@ import com.cunhac.btcradar.engine.BookView
 import com.cunhac.btcradar.engine.ConnState
 import com.cunhac.btcradar.engine.Level
 import com.cunhac.btcradar.engine.StatusRow
+import com.cunhac.btcradar.engine.SourceRole
 import com.cunhac.btcradar.engine.TerminalState
 import com.cunhac.btcradar.engine.Venue
 import org.junit.Assert.assertEquals
@@ -26,8 +27,19 @@ class MapModelFeedTest {
         note = "ok",
     )
 
-    private fun status(venue: Venue, state: ConnState = ConnState.LIVE) =
-        StatusRow(venue, "book", state, 0, 1, 0, null)
+    private fun status(venue: Venue, state: ConnState = ConnState.LIVE, role: SourceRole = SourceRole.BOOK) =
+        StatusRow(
+            venue = venue,
+            channel = "book",
+            role = role,
+            state = state,
+            lastMsgAgoMs = 0,
+            lastDataAgoMs = 0,
+            messages = 1,
+            dataMessages = 1,
+            reconnects = 0,
+            lastError = null,
+        )
 
     @Test
     fun onlyFreshValidUsdtBooksAreIncludedAndBtcSizesArePreserved() {
@@ -66,4 +78,28 @@ class MapModelFeedTest {
 
         assertEquals(emptyList<Any>(), liveMapBooks(snapshot, now))
     }
+
+
+    @Test
+    fun staleBookChannelIsNotAcceptedAsLiveEvidence() {
+        val now = 100_000L
+        val snapshot = TerminalState(
+            books = mapOf(Venue.BINANCE to book(Venue.BINANCE, now - 500)),
+            statuses = listOf(status(Venue.BINANCE, ConnState.STALE)),
+        )
+        assertEquals(emptyList<Any>(), liveMapBooks(snapshot, now))
+    }
+
+
+    @Test
+    fun liveTradeChannelDoesNotMaskMissingBookUpdates() {
+        val now = 100_000L
+        val snapshot = TerminalState(
+            books = mapOf(Venue.BINANCE to book(Venue.BINANCE, now - 500)),
+            statuses = listOf(status(Venue.BINANCE, ConnState.LIVE, SourceRole.MARKET)),
+        )
+        assertEquals(emptyList<Any>(), liveMapBooks(snapshot, now))
+    }
+
+
 }
