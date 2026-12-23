@@ -72,7 +72,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 2. PR #142 está concluído: consultas SQLite em segundo plano nas telas de histórico, Status e heatmap.
 3. Coinbase maker/taker foi corrigido e integrado na main no commit 1439db1; validar o fluxo em amostra prolongada no app continua pendente.
 4. Resumo de saúde dos feeds e testes do tutorial reunidos no PR #156; detalhamento adicional (idade, profundidade e proveniência por cálculo) continua no escopo da Fase 1.
-5. Binance snapshot/REST, OI, WebSockets e sincronização snapshot+deltas foram validados no PC brasileiro em 23/12/2026 (dois ciclos, 30 deltas sequenciais cada e reconexão); concluir teste prolongado, aplicação dos níveis no app e comparação com tela Status.
+5. Binance snapshot/REST, OI, WebSockets e sincronização snapshot+deltas foram validados no PC brasileiro em 23/12/2026 (4 ciclos: 2 × 30 e 2 × 200 deltas sequenciais, incluindo reconexões; 45,1 s adicionais sem gap); concluir teste de estabilidade prolongada, aplicação dos níveis no app e comparação com tela Status.
 6. Criar testes automatizados de interface: inicialização, navegação, guias, filtros, seletores e layouts, desktop e Android em diferentes dimensões; foco, teclado e ausência de congelamento.
 
 **Aceite da Fase 1**
@@ -211,7 +211,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | 23/12/2026 | Fase 1 | PR #147: Coinbase maker side invertido para agressor e eventos sem lado/timestamp válidos descartados | PR #147, commit 1439db1 | Desktop/Android/Windows/V8 aprovados e merge concluído | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #153: cliques reais no tutorial avançam capítulo persistido e fecham overlay; ambos os testes passaram | PR #153, merge commit 81e5831 | Desktop/Android, Windows e V8 aprovados | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #148/#152/#156: resumo de saúde separa estado dos canais da validade dos livros; testes cobrem live/down/resync/pending e livros inválidos; teste de clique da navegação desktop adicionado | PR #156 | CI do HEAD atual em execução; aguarda desktop/Android, Windows e V8 | EM ANDAMENTO |
-| 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; 2 ciclos snapshot+deltas com 30 sequências `pu` contínuas cada; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Sincronização e reconexão pontual aprovadas; teste prolongado, aplicação do livro e evento natural forceOrder pendentes | PARCIAL |
+| 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; 4 ciclos snapshot+deltas (2 × 30 e 2 × 200 sequências `pu` contínuas, incluindo reconexões) | docs/API_CONNECTION_STATUS.md | 460 deltas sequenciais aprovados; 45,1 s adicionais sem gap; teste prolongado, aplicação do livro e evento natural forceOrder pendentes | PARCIAL |
 
 ## 9. Manutenção do plano
 
