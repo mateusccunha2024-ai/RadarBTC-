@@ -29,3 +29,16 @@ A execução de GitHub Actions ocorre em servidor nos EUA. As validações abaix
 - O canal forceOrder permaneceu conectado, mas nenhum evento real apareceu durante a janela. Isso não valida o parsing de um evento de liquidação natural nesta execução.
 - Ainda faltam testes longos de reconexão e sincronização após perda de sequência, além da validação da tela Status no próprio aplicativo.
 - A resposta de REST 200 confirma acesso ao endpoint, não substitui testes de estabilidade ou comparação contínua com a UI.
+
+## Sincronização do livro Binance — PC Windows no Brasil (23/12/2026)
+
+Teste público de leitura, espelhando a regra `BinanceSync` documentada no código: descartar eventos com `u < lastUpdateId`; o primeiro delta aplicado deve satisfazer `U <= lastUpdateId <= u`; os seguintes devem manter `pu == u anterior`.
+
+| Ciclo | Snapshot `lastUpdateId` | Eventos recebidos | Eventos antigos descartados | Re-snapshot | Deltas sequenciais aplicados | Último `u` |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 12529589261395 | 39 | 9 | 0 | 30 | 12529589669233 |
+| 2 (após fechar e reconectar o WebSocket) | 12529589853620 | 38 | 8 | 0 | 30 | 12529590091539 |
+
+**Resultado:** PASS nos dois ciclos; primeiro delta cobriu o snapshot e os 30 eventos seguintes de cada ciclo mantiveram `pu` contínuo, sem gap observado.
+
+**Escopo:** o script verificou IDs de sequência e reconexão do feed, mas não reproduziu a aplicação de todos os níveis BID/ASK no mesmo objeto do aplicativo. Também não foi um teste de longa duração nem uma validação da UI. Esses itens permanecem pendentes.
