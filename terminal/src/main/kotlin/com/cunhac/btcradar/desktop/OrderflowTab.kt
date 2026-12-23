@@ -34,6 +34,8 @@ import com.cunhac.btcradar.engine.BookSide
 import com.cunhac.btcradar.engine.RPI_IDX
 import com.cunhac.btcradar.engine.BookView
 import com.cunhac.btcradar.engine.ConnState
+import com.cunhac.btcradar.engine.SourceRole
+import com.cunhac.btcradar.engine.isFresh
 import com.cunhac.btcradar.engine.ConsRow
 import com.cunhac.btcradar.engine.RPI_IDX
 import com.cunhac.btcradar.engine.Consolidate
@@ -139,11 +141,20 @@ fun OrderflowTab(ctx: AppContext, s: TerminalState) {
 
 @Composable
 private fun BookCard(b: BookView, s: TerminalState, title: String = "Livro ${b.venue.label}") {
-    val conn = s.statuses.filter { it.venue == b.venue }
-    val connOk = conn.isNotEmpty() && conn.all { it.state == ConnState.LIVE }
+    val conn = s.statuses.filter {
+        it.venue == b.venue && (it.role == SourceRole.BOOK || it.role == SourceRole.MIXED)
+    }
+    val bookFresh = b.isFresh(s.now)
+    val connOk = bookFresh && conn.isNotEmpty() && conn.all { it.state == ConnState.LIVE }
+    val connLabel = when {
+        connOk -> "Ao vivo"
+        !b.valid -> "Livro inválido"
+        !bookFresh -> "Livro atrasado"
+        else -> conn.joinToString { it.state.pt() }.ifEmpty { "—" }
+    }
     Section(title) {
         Column {
-            KV("Conexão", if (connOk) "Ao vivo" else conn.joinToString { it.state.pt() }.ifEmpty { "—" }, if (connOk) Q.Buy else Q.Sell)
+            KV("Conexão", connLabel, if (connOk) Q.Buy else Q.Warn)
             KV("Sequência", if (b.valid) "OK" else shortReason(b.note), if (b.valid) Q.Buy else Q.Sell)
             KV("Spread próprio", if (b.valid && b.bestBid != null && b.bestAsk != null) num(b.bestAsk!! - b.bestBid!!, 1) + " USDT" else "—")
             KV("Níveis válidos (bid/ask)", if (b.valid) "${b.bidLevels} / ${b.askLevels}" else "—")

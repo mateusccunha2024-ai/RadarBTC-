@@ -128,11 +128,25 @@ fun StatusTab(ctx: AppContext, s: TerminalState) {
             val connScroll = rememberScrollState()
             Section("Conexões (Ao vivo = conexão + inscrição + dados recentes)", Modifier.fillMaxWidth().then(grow(1.2f)), minWidth = 900.dp) {
                 Column(if (compact) Modifier else Modifier.verticalScroll(connScroll)) {
-                    Th("CORRETORA" to 70, "CANAL" to 0, "ESTADO" to 110, "ÚLTIMA MSG" to 80, "MENSAGENS" to 90, "RECONEX." to 64, "ÚLTIMO ERRO" to 260)
+                    Th("CORRETORA" to 70, "CANAL" to 0, "TIPO" to 72, "ESTADO" to 110, "ÚLTIMA MSG" to 80, "ÚLTIMO DADO" to 90, "DADOS" to 70, "MENSAGENS" to 90, "RECONEX." to 64, "ÚLTIMO ERRO" to 260)
                     s.statuses.forEach { r ->
-                        val c = when (r.state) { ConnState.LIVE -> Q.Buy; ConnState.DOWN -> Q.Sell; else -> Q.Warn }
-                        Td(Triple(r.venue.label, 70, Q.Text), Triple(r.channel, 0, Q.Muted), Triple(r.state.pt(), 110, c), Triple(ago(r.lastMsgAgoMs), 80, Q.Text),
-                            Triple(String.format(BR, "%,d", r.messages), 90, Q.Text), Triple(r.reconnects.toString(), 64, Q.Text), Triple(r.lastError ?: "—", 260, if (r.lastError != null) Q.Sell else Q.Muted))
+                        val c = when (r.state) {
+                            ConnState.LIVE -> Q.Buy
+                            ConnState.DOWN -> Q.Sell
+                            else -> Q.Warn
+                        }
+                        Td(
+                            Triple(r.venue.label, 70, Q.Text),
+                            Triple(r.channel, 0, Q.Muted),
+                            Triple(r.role.name, 72, Q.Muted),
+                            Triple(r.state.pt(), 110, c),
+                            Triple(ago(r.lastMsgAgoMs), 80, Q.Text),
+                            Triple(ago(r.lastDataAgoMs), 90, if (r.state == ConnState.STALE) Q.Warn else Q.Text),
+                            Triple(String.format(BR, "%,d", r.dataMessages), 70, Q.Text),
+                            Triple(String.format(BR, "%,d", r.messages), 90, Q.Text),
+                            Triple(r.reconnects.toString(), 64, Q.Text),
+                            Triple(r.lastError ?: "—", 260, if (r.lastError != null) Q.Sell else Q.Muted),
+                        )
                     }
                 }
             }

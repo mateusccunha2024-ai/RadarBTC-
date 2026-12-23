@@ -16,7 +16,12 @@ import kotlinx.coroutines.launch
 interface FeedSink {
     fun book(v: Venue): LocalBook
     val bybitRpi: LocalBook
-    fun status(v: Venue, channel: String): SourceStatus
+    fun status(
+        v: Venue,
+        channel: String,
+        staleAfterMs: Long? = 15_000L,
+        role: SourceRole = SourceRole.MARKET,
+    ): SourceStatus
     fun onTrade(t: TradeEvent)
     fun onLiq(l: LiqEvent)
     fun onTicker(v: Venue, update: (DerivTicker) -> DerivTicker)
@@ -33,15 +38,23 @@ class BinanceFeed(private val sink: FeedSink, private val scope: CoroutineScope)
     private val buffer = ArrayList<Parse.BinanceDepth>()
     private val lock = Any()
     private var fetching = false
-    private val depthStatus = sink.status(v, "Livro (/public depth@100ms + REST 1000)")
+    private val depthStatus = sink.status(v, "Livro (/public depth@100ms + REST 1000)", role = SourceRole.BOOK)
     private var conns = emptyList<WsConn>()
 
     fun start() {
         val log: (LogLevel, String) -> Unit = { l, t -> sink.log(l, v, t) }
         val depth = WsConn("wss://fstream.binance.com/public/stream?streams=btcusdt@depth@100ms", depthStatus, scope, log,
-            onOpen = { resync("nova conexão") }, onText = ::onDepth)
+            onOpen = { resync("nova conexão") },
+            onText = ::onDepth,
+            isMarketData = { it.contains("\"stream\":\"btcusdt@depth") })
         val market = WsConn("wss://fstream.binance.com/market/stream?streams=btcusdt@aggTrade/btcusdt@markPrice@1s/btcusdt@forceOrder",
-            sink.status(v, "Trades/mark/liquidações (/market)"), scope, log, onText = ::onMarket)
+            sink.status(v, "Trades/mark/liquidações (/market)", role = SourceRole.MARKET), scope, log,
+            onText = ::onMarket,
+            isMarketData = { text ->
+                text.contains("\"stream\":\"btcusdt@aggTrade") ||
+                    text.contains("\"stream\":\"btcusdt@markPrice") ||
+                    text.contains("\"stream\":\"btcusdt@forceOrder")
+            })
         conns = listOf(depth, market)
         conns.forEach { it.start() }
         // A Binance não publica open interest por WebSocket: REST a cada 15 s.
@@ -150,12 +163,18 @@ class BybitFeed(private val sink: FeedSink, private val scope: CoroutineScope) {
     private fun op(op: String, args: List<String>) = """{"op":"$op","args":[${args.joinToString(",") { "\"$it\"" }}]}"""
 
     fun start() {
-        conn = WsConn("wss://stream.bybit.com/v5/public/linear", sink.status(v, "Livro completo (até 10.000 níveis) + RPI + trades + tickers + liquidações"), scope,
+        conn = WsConn("wss://stream.bybit.com/v5/public/linear", sink.status(v, "Livro completo (até 10.000 níveis) + RPI + trades + tickers + liquidações", role = SourceRole.MIXED), scope,
             { l, t -> sink.log(l, v, t) }, ping = """{"op":"ping"}""", pingEveryMs = 20_000,
             onOpen = {
                 book.invalidate("aguardando snapshot"); rpi.invalidate("aguardando snapshot")
                 it.send(op("subscribe", topics))
-            }, onText = ::onText)
+            }, onText = ::onText,
+            isMarketData = { text ->
+                text.contains("\"topic\":\"orderbook.") ||
+                    text.contains("\"topic\":\"publicTrade.") ||
+                    text.contains("\"topic\":\"tickers.") ||
+                    text.contains("\"topic\":\"allLiquidation.")
+            })
         conn.start()
     }
 
@@ -273,12 +292,17 @@ class OkxFeed(private val sink: FeedSink, private val scope: CoroutineScope) {
                 sink.log(LogLevel.WARN, v, "metadados do instrumento indisponíveis: ${e.message}")
             }
         }
-        conn = WsConn("wss://ws.okx.com:443/ws/v5/public", sink.status(v, "Livro 400 + trades + OI + funding + mark + liquidações"), scope,
+        conn = WsConn("wss://ws.okx.com:443/ws/v5/public", sink.status(v, "Livro 400 + trades + OI + funding + mark + liquidações", role = SourceRole.MIXED), scope,
             { l, t -> sink.log(l, v, t) }, ping = "ping", pingEveryMs = 25_000,
             onOpen = {
                 book.invalidate("aguardando snapshot")
                 it.send("""{"op":"subscribe","args":[${args.joinToString(",")}]}""")
-            }, onText = ::onText)
+            }, onText = ::onText,
+            isMarketData = { text ->
+                if (text == "pong") false else {
+                    text.contains("\"arg\":") && text.contains("\"data\":[") && !text.contains("\"data\":[]")
+                }
+            })
         conn.start()
     }
 

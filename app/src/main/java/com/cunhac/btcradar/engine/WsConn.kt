@@ -25,6 +25,7 @@ class WsConn(
     private val pingEveryMs: Long = 20_000,
     private val onOpen: (WsConn) -> Unit = {},
     private val onText: (String) -> Unit,
+    private val isMarketData: (String) -> Boolean,
 ) {
     @Volatile private var ws: WebSocket? = null
     @Volatile private var stopped = false
@@ -60,7 +61,7 @@ class WsConn(
         ws = Net.client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 attempt = 0
-                status.state = ConnState.SUBSCRIBED
+                status.onConnected()
                 log(LogLevel.INFO, "${status.channel}: conectado")
                 runCatching { onOpen(this@WsConn) }.onFailure { log(LogLevel.ERROR, "${status.channel}: falha na inscrição: ${it.message}") }
             }
@@ -70,6 +71,7 @@ class WsConn(
                 status.onMessage()
                 try {
                     onText(text)
+                    if (isMarketData(text)) status.onMarketData()
                 } catch (e: Exception) {
                     status.lastError = "parsing: ${e.message}"
                     log(LogLevel.ERROR, "${status.channel}: falha de parsing: ${e.message} | ${text.take(160)}")

@@ -1,3 +1,10 @@
+## V8 — atualização 36 (em desenvolvimento) · Saúde real dos feeds
+- A aba Status passa a separar mensagens de transporte de payloads de mercado reconhecidos e processados.
+- Cada canal passa a expor idade da última mensagem, idade do último dado de mercado e contagem de dados.
+- Estados distinguem dados atrasados (STALE) de conexão fora do ar (DOWN).
+- Canais orientados a eventos raros (feeds públicos de liquidação) permanecem como inscritos quando não há eventos; silêncio não é confundido com falha de transporte.
+- Ainda em validação no PR; não considerar lançado até os checks Android/Windows e revisão de regressão.
+
 ## V8 — atualização 35 (2026-12-02) · Simulador de risco no Android
 - Android recebe o simulador LONG/SHORT, alavancagem de 1x a 200x e margem isolada/cruzada, reutilizando o motor matemático compartilhado.
 - Calcula exposição, quantidade BTC, margem, perda estimada, taxas, percentual do capital e relação risco/retorno; entrada e Stop Loss aparecem marcados na escada.
