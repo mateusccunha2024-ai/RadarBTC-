@@ -139,5 +139,3 @@ Macro (faixa do score) × fluxo agressor de 15 min (delta/volume > +10% comprado
 - Correlações usam só horários em que os dois ativos negociam; fora do pregão americano não há dado novo.
 - Fear & Greed é mostrado, mas não entra no score, para não contar duas vezes o sentimento que o order flow já mostra.
 - Kalshi, CoinGecko, DefiLlama, Alternative.me e mempool.space são serviços privados e podem limitar ou mudar o acesso.
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

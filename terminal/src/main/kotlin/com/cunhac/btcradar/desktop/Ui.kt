@@ -478,5 +478,3 @@ fun KV(k: String, v: String, color: Color = Q.Text) {
         T(v, color, 12, monoFont = true, wrap = true, align = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
     }
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

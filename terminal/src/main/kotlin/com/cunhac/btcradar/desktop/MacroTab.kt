@@ -606,6 +606,3 @@ private fun MoreData(s: MacroState) {
 private fun fngLabel(s: String) = when (s.lowercase()) {
     "extreme fear" -> "Medo extremo"; "fear" -> "Medo"; "neutral" -> "Neutro"; "greed" -> "Ganância"; "extreme greed" -> "Ganância extrema"; else -> s
 }
-
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]

@@ -45,5 +45,3 @@ class LearningGuideScreenshotTest {
         render("orderbook-mobile", "ORDERFLOW", 412, 840, compact = true)
     }
 }
-
-[executed on device: Mateus-Pedro (35582f1b-200c-4dc9-aaee-1ba0f976d1da)]
