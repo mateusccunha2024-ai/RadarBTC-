@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,7 +138,16 @@ fun MagnetTab(m: MapModel) {
             Column {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chips("Período", listOf("15m", "1h", "4h"), s.intervalIndex) { m.setInterval(it) }
-                    Chips("Faixa", listOf("±2%", "±5%", "±10%"), s.rangeIndex) { m.setRange(it) }
+                    Column(Modifier.width(if (compact) 220.dp else 280.dp)) {
+                        T("Faixa personalizada · ±${(s.rangePct * 100).toInt()}%", Q.Text, 11, bold = true)
+                        T("${px(price * (1.0 - s.rangePct))} — ${px(price * (1.0 + s.rangePct))}", Q.Muted, 10, monoFont = true)
+                        Slider(
+                            value = s.rangePct.toFloat(),
+                            onValueChange = { m.setRangePct(it.toDouble()) },
+                            valueRange = 0.02f..0.30f,
+                            steps = 27,
+                        )
+                    }
                     Chips("Stops", listOf("ON", "OFF"), if (s.showStopLoss) 0 else 1) { m.setStopLossVisible(it == 0) }
                     Chips("BUY-SIDE", listOf("ON", "OFF"), if (s.showBuySide) 0 else 1) { m.setBuySideVisible(it == 0) }
                     Chips("SELL-SIDE", listOf("ON", "OFF"), if (s.showSellSide) 0 else 1) { m.setSellSideVisible(it == 0) }
