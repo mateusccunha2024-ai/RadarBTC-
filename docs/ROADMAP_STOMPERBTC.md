@@ -53,10 +53,10 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 - PR #142 — consultas SQLite fora da thread da interface: MERGED, commit 554338fb0751305069d7bdcf41c35f48235f7b08.
 - PR #145 — este plano mestre: MERGED, commit e8f7fe03811dd55a1f72afbf77e0b83114834c1b.
 - PR #147 — correção do lado agressor Coinbase: MERGED, commit 1439db1f3369a3bdb36ded7eef22458892e32270.
-- PR #141/#146 — branches antigas fechadas após rebase; faixa personalizada e simulador reaplicados sobre a main atual no PR #151: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/151.
+- PR #141/#146 — branches antigas fechadas após rebase; faixa personalizada e simulador reaplicados e integrados pelo PR #151, commit `5ef068fbfa3f8ecb13baf578773fd1486daa82b1`.
 - PR #147 — correção maker/taker integrada na main (commit 1439db1).
 - PR #148 — branch antiga fechada após rebase; resumo de saúde e validação brasileira reaplicados no PR #152: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/152.
-- PR #153 — testes de clique do tutorial em revisão: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/153.
+- PR #153 — testes de clique do tutorial: desktop/Android e Windows passaram; V8 (emulador/capturas) ainda em execução: https://github.com/mateusccunha2024-ai/RadarBTC-/pull/153.
 
 ## 4. Roadmap por fases
 
@@ -68,7 +68,7 @@ Manter independência de agregadores como CoinGlass, priorizando feeds diretos e
 ### Fase 1 — Confiabilidade, estabilidade e testes
 **Status: EM ANDAMENTO — prioridade imediata**
 
-1. Revisar e integrar PR #151: faixa de ±2% a ±30%, simulador de posição/risco, premissas completas e testes desktop/Android.
+1. PR #151 integrado: faixa de ±2% a ±30% e simulador Android; commits e testes registrados no log abaixo.
 2. PR #142 está concluído: consultas SQLite em segundo plano nas telas de histórico, Status e heatmap.
 3. Coinbase maker/taker foi corrigido e integrado na main no commit 1439db1; validar o fluxo em amostra prolongada no app continua pendente.
 4. Resumo de saúde dos feeds está em implementação no PR #152; detalhamento adicional (idade, profundidade e proveniência por cálculo) continua no escopo da Fase 1.
@@ -121,7 +121,7 @@ Primeira versão descritiva, sem probabilidade de sucesso nem recomendação aut
 **Aceite:** regras determinísticas, testes de borda, stale/inválido não dispara sem regra explícita; nenhuma ordem é enviada.
 
 ### Fase 5 — Gerenciador profissional de risco
-**Status: PARCIAL — simulador e faixa personalizados em PR #151, aguardando validação**
+**Status: PARCIAL — simulador Android e faixa personalizada integrados pelo PR #151; gestão avançada por exchange ainda planejada**
 
 - Dimensionamento pelo risco monetário ou percentual do capital.
 - Long/Short, entrada, stop e múltiplos alvos.
@@ -192,7 +192,7 @@ Se uma validação depender do computador/localização do usuário e não puder
 | Fase | Status | Evidência para conclusão |
 |---|---|---|
 | 0. Linha de base | CONCLUÍDA | main e Releases Android/Windows |
-| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147 merged; PRs #151/#152/#153 em CI; validação longa de feeds e cobertura UI além do tutorial ainda pendentes |
+| 1. Confiabilidade e testes | EM ANDAMENTO | PR #142/#147/#151 merged; PR #152 em CI; PR #153 com testes desktop/Android e Windows verdes, V8 pendente; validação longa e cobertura UI geral ainda pendentes |
 | 2. Confluência explicável | PLANEJADA | painel com fontes, divergências e testes |
 | 3. Replay de mercado | PLANEJADA | gravação/reprodução determinística |
 | 4. Alertas compostos | PLANEJADA | regras verificáveis e testes com replay |
@@ -207,10 +207,11 @@ Se uma validação depender do computador/localização do usuário e não puder
 |---|---|---|---|---|---|
 | 23/12/2026 | Fase 0 | Macro, interface limpa e guias contextuais publicados | 6f411418a4becf98a695d69e0a42f86a046a1425, PR #144 | Workflows Android/Windows e Releases publicados | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #142 integrado: consultas SQLite no histórico, Status e heatmap executadas fora da UI | PR #142, commit 554338f | CI Android/Windows/V8 aprovado antes do merge | CONCLUÍDO |
-| 23/12/2026 | Fase 1 | PR #146/#151: faixa personalizada e simulador Android revisados; testes exigem taxa + valor de manutenção; testes desktop/Android e pacote Windows passaram no novo rebase | PR #151 | V8 ainda executando no novo HEAD | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | PR #151: faixa personalizada e simulador Android integrados | PR #151, commit 5ef068f | Desktop/Android, Windows e V8 (incl. emulador, teste ao vivo, capturas) aprovados | CONCLUÍDO |
 | 23/12/2026 | Fase 1 | PR #147: Coinbase maker side invertido para agressor e eventos sem lado/timestamp válidos descartados | PR #147, commit 1439db1 | Desktop/Android/Windows/V8 aprovados e merge concluído | CONCLUÍDO |
-| 23/12/2026 | Fase 1 | PR #148/#152: resumo de saúde separa estado dos canais da validade dos livros; testes para live/down/resync/pending e livros inválidos | PR #152 | CI novo em andamento | EM ANDAMENTO |
-| 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; 2 ciclos snapshot+deltas com 30 sequências `pu` contínuas cada; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Sincronização e reconexão pontual aprovadas; teste prolongado, níveis/UI e evento natural forceOrder pendentes | PARCIAL |
+| 23/12/2026 | Fase 1 | PR #153: cliques reais no tutorial avançam capítulo persistido e fecham overlay; ambos os testes passaram | PR #153 | Desktop/Android e Windows passaram; V8 com emulador/capturas ainda ativo | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | PR #148/#152: resumo de saúde separa estado dos canais da validade dos livros; testes para live/down/resync/pending e livros inválidos | PR #152 | CI do HEAD 2a0b957 em fila/execução | EM ANDAMENTO |
+| 23/12/2026 | Fase 1 | Binance validada no PC Windows no Brasil: snapshot 1000/1000 bids/asks, OI atual/histórico REST HTTP 200, WebSockets depth/aggTrade/markPrice com eventos; 2 ciclos snapshot+deltas com 30 sequências `pu` contínuas cada; forceOrder handshake sem evento natural | docs/API_CONNECTION_STATUS.md | Sincronização e reconexão pontual aprovadas; teste prolongado, aplicação do livro e evento natural forceOrder pendentes | PARCIAL |
 
 ## 9. Manutenção do plano
 
