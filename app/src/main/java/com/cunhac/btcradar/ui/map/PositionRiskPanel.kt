@@ -44,7 +44,8 @@ fun PositionRiskPanel(
     var marginIndex by remember { mutableStateOf(0) }
     var capital by remember { mutableStateOf("") }
     var notional by remember { mutableStateOf("") }
-    var entry by remember { mutableStateOf(String.format(Locale.US, "%.2f", marketPrice)) }
+    var entry by remember { mutableStateOf("") }
+    var entryManuallyEdited by remember { mutableStateOf(false) }
     var stop by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("") }
     var feePct by remember { mutableStateOf("") }
@@ -57,12 +58,27 @@ fun PositionRiskPanel(
     val entryValue = parse(entry)
     val stopValue = parse(stop)
     val targetValue = parse(target)
-    val feeValue = parse(feePct) ?: 0.0
+    val feeValue = parse(feePct)
     val mmrValue = parse(maintenancePct)
-    val maintenanceValue = parse(maintenanceAmount) ?: 0.0
+    val maintenanceValue = parse(maintenanceAmount)
+    val malformedOptional = (feePct.isNotBlank() && feeValue == null) ||
+        (target.isNotBlank() && targetValue == null) ||
+        (maintenancePct.isNotBlank() && mmrValue == null) ||
+        (maintenanceAmount.isNotBlank() && maintenanceValue == null)
+    val inputError = if (malformedOptional) "Há um campo opcional com número inválido. Confira taxa, alvo e parâmetros de manutenção."
+        else null
+    val maintenancePairIncomplete = marginIndex == 0 &&
+        (maintenancePct.isNotBlank() != maintenanceAmount.isNotBlank())
+
+    LaunchedEffect(marketPrice, entryManuallyEdited) {
+        if (!entryManuallyEdited && marketPrice.isFinite() && marketPrice > 0.0) {
+            entry = String.format(Locale.US, "%.2f", marketPrice)
+        }
+    }
     LaunchedEffect(entryValue, stopValue) { onMarkersChanged(entryValue, stopValue) }
 
-    val ready = capitalValue != null && notionalValue != null && entryValue != null && stopValue != null
+    val ready = inputError == null && capitalValue != null && notionalValue != null &&
+        entryValue != null && stopValue != null
     val attempt = if (ready) runCatching {
         PositionRiskCalculator.calculate(
             PositionRiskCalculator.Input(
@@ -73,7 +89,7 @@ fun PositionRiskPanel(
                 stopPrice = requireNotNull(stopValue),
                 side = if (sideIndex == 0) PositionRiskCalculator.Side.LONG else PositionRiskCalculator.Side.SHORT,
                 marginMode = if (marginIndex == 0) PositionRiskCalculator.MarginMode.ISOLATED else PositionRiskCalculator.MarginMode.CROSS,
-                feeRate = feeValue / 100.0,
+                feeRate = (feeValue ?: 0.0) / 100.0,
                 maintenanceMarginRate = mmrValue?.div(100.0),
                 maintenanceAmountUsdt = maintenanceValue,
                 takeProfitPrice = targetValue,
@@ -100,13 +116,18 @@ fun PositionRiskPanel(
             }
             RiskField("Capital (USDT)", capital, { capital = it })
             RiskField("Exposição / posição (USDT)", notional, { notional = it })
-            RiskField("Preço de entrada", entry, { entry = it })
+            RiskField("Preço de entrada", entry, { entry = it; entryManuallyEdited = true })
             RiskField("Preço do Stop Loss", stop, { stop = it })
             RiskField("Alvo (opcional)", target, { target = it })
             RiskField("Taxa por lado (%)", feePct, { feePct = it })
             RiskField("Margem de manutenção (%)", maintenancePct, { maintenancePct = it })
             RiskField("Valor de manutenção (USDT)", maintenanceAmount, { maintenanceAmount = it })
+            if (inputError != null) Text(inputError, color = C.Down, fontSize = 12.sp)
             if (error != null) Text(error, color = C.Down, fontSize = 12.sp)
+            if (maintenancePairIncomplete) Text(
+                "Para estimar a liquidação isolada, preencha a taxa e o valor de manutenção do mesmo tier. Com apenas um dos campos, a liquidação não será estimada.",
+                color = C.Muted, fontSize = 10.sp,
+            )
             if (result != null) {
                 Spacer(Modifier.height(4.dp))
                 Label("Resultado estimado")
