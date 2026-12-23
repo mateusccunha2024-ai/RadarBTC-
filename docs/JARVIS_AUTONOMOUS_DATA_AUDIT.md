@@ -82,3 +82,4 @@ Adicionar um modelo imutável que capture o snapshot atual, normalize freshness/
 - Funding: somente tickers com timestamp dentro de 60 segundos.
 - Liquidações: a janela usa recvMs e since(now - 1h), respeitando a semântica de horário de recebimento do LiqRadar.
 - Validação inicial no commit 6df8124: workflow de testes desktop + APK debug passou; workflow Windows MSI/distribuição passou. A nova camada de histórico e os testes adicionais aguardam CI.
+- CVD: FlowEngine.cvdSeries(5m) fornece a série por segundo; o J.A.R.V.I.S. calcula o delta da última janela de 1m somente quando há pontos de referência suficientes.

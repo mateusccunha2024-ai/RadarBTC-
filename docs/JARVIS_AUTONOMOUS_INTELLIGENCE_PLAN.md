@@ -65,15 +65,16 @@ Evoluir o J.A.R.V.I.S. do RadarBTC para um analista de mercado capaz de consolid
 **CritÃ©rio de aceite:** inventÃ¡rio baseado no cÃ³digo, com referÃªncias a arquivos e sem presumir dados inexistentes.
 
 ### Fase 2 â€” Contrato unificado de contexto de mercado
-- [ ] Definir modelo imutÃ¡vel de snapshot agregado.
+- [x] Definir modelo imutÃ¡vel de snapshot agregado.
 - [ ] Incluir metadados de origem, timestamp, freshness e disponibilidade.
-- [ ] Adaptar fontes existentes sem abrir conexÃµes paralelas.
-- [ ] Definir limites de tamanho e seleÃ§Ã£o por relevÃ¢ncia/recÃªncia.
+- [x] Adaptar fontes existentes sem abrir conexÃµes paralelas.
+- [x] Definir limites de tamanho e seleÃ§Ã£o por relevÃ¢ncia/recÃªncia.
 - [ ] Garantir compatibilidade Android/Windows.
 - [ ] Testar campos ausentes, obsoletos, invÃ¡lidos e feeds parciais.
 
 **CritÃ©rio de aceite:** snapshot consistente e testado, sem alterar os produtores atuais de dados.
 
+**Progresso de implementação:** snapshot somente leitura integrado aos módulos existentes; preço BTCUSDT usa mid Binance e histórico local desde AppContext; OI agregado exige OI_VENUES recentes; CVD 1m, fluxo agressor, preço/OI, divergências, macro, ETF, liquidações, funding, profundidade e mapa entram na leitura. A ação "Gerar análise BTC" foi adicionada ao painel do J.A.R.V.I.S. O commit 6df8124 passou em testes desktop + APK debug e build Windows; o commit 647d722 (histórico) e a camada atual de CVD/UI aguardam validação CI.
 ### Fase 3 â€” Motor quantitativo determinÃ­stico
 - [ ] Implementar/organizar features calculadas a partir de dados disponÃ­veis.
 - [ ] Detectar divergÃªncias preÃ§o-volume/CVD quando houver sÃ©ries suficientes.

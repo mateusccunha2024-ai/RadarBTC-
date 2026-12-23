@@ -28,6 +28,7 @@ data class JarvisMarketSnapshot(
     val openInterestChange1hPct: Double?,
     val funding: List<JarvisFundingObservation>,
     val flow: List<JarvisFlowObservation>,
+    val cvdChange1mBtc: Double?,
     val divergences: List<JarvisDivergenceObservation>,
     val liveBooks: Int,
     val totalBooks: Int,
@@ -112,9 +113,6 @@ data class JarvisMarketReport(
 ) {
     /** Fatos compactos e rastreáveis para o modelo de linguagem; o LLM não calcula nem inventa métricas. */
     fun toFacts(): List<Fact> {
-        val signalText = signals.take(12).joinToString("; ") {
-            "${it.title}: ${it.explanation}"
-        }.ifBlank { "Nenhum sinal quantitativo suficiente foi confirmado." }
         fun scenarioText(s: JarvisMarketScenario): String {
             val support = s.supportingEvidence.joinToString("; ").ifBlank { "sem evidência favorável suficiente" }
             val invalid = s.invalidatingEvidence.joinToString("; ").ifBlank { "nenhuma evidência contrária detectada no snapshot" }
@@ -125,14 +123,27 @@ data class JarvisMarketReport(
         val hubAgeSeconds = ((generatedAtMs - snapshot.hubUpdatedAtMs).coerceAtLeast(0L) / 1_000L)
         val macroAgeMinutes = if (snapshot.macroUpdatedAtMs > 0L) ((generatedAtMs - snapshot.macroUpdatedAtMs).coerceAtLeast(0L) / 60_000L) else null
         val stopLossAgeSeconds = snapshot.stopLossSnapshotAtMs?.let { ((generatedAtMs - it).coerceAtLeast(0L) / 1_000L) }
-        return listOf(
-            Fact("Leitura quantitativa autônoma: viés ${bias.label}; cobertura ${coverage}; ${signals.size} sinais identificados. Não é previsão nem probabilidade.", "Motor de inteligência do J.A.R.V.I.S."),
-            Fact("Qualidade temporal: Hub há ${hubAgeSeconds}s; Radar Macro há ${macroAgeMinutes?.let { "$it min" } ?: "sem timestamp"}; Stop Loss há ${stopLossAgeSeconds?.let { "$it s" } ?: "sem snapshot"}. ETF: última sessão ${snapshot.etfLatestDate ?: "sem data"}.", "Metadados do RadarBTC"),
-            Fact("Sinais cruzados: $signalText", "Motor quantitativo + snapshot do RadarBTC"),
-            Fact("Cenário altista condicional: ${scenarioText(bullishScenario)}", "Motor de cenários do J.A.R.V.I.S."),
-            Fact("Cenário baixista condicional: ${scenarioText(bearishScenario)}", "Motor de cenários do J.A.R.V.I.S."),
-            Fact("Cenário neutro: ${scenarioText(neutralScenario)} Dados indisponíveis: $unavailable.", "Motor de cenários + qualidade dos dados"),
-        )
+        val signalFacts = signals.take(12).map { signal ->
+            val direction = when (signal.direction) {
+                JarvisSignalDirection.BULLISH -> "altista"
+                JarvisSignalDirection.BEARISH -> "baixista"
+                JarvisSignalDirection.NEUTRAL -> "neutro"
+            }
+            val evidence = signal.evidence.joinToString("; ").ifBlank { "sem evidência adicional" }
+            Fact(
+                "${signal.title} ($direction): ${signal.explanation} Evidências: $evidence. Limitação: ${signal.limitation}",
+                "Motor quantitativo / ${signal.id}",
+            )
+        }
+        return buildList {
+            add(Fact("Leitura quantitativa autônoma: viés ${bias.label}; cobertura ${coverage}; ${signals.size} sinais identificados. Não é previsão nem probabilidade.", "Motor de inteligência do J.A.R.V.I.S."))
+            add(Fact("Qualidade temporal: Hub há ${hubAgeSeconds}s; Radar Macro há ${macroAgeMinutes?.let { "$it min" } ?: "sem timestamp"}; Stop Loss há ${stopLossAgeSeconds?.let { "$it s" } ?: "sem snapshot"}. ETF: última sessão ${snapshot.etfLatestDate ?: "sem data"}.", "Metadados do RadarBTC"))
+            if (signalFacts.isEmpty()) add(Fact("Nenhum sinal quantitativo suficiente foi confirmado.", "Motor quantitativo do J.A.R.V.I.S."))
+            addAll(signalFacts)
+            add(Fact("Cenário altista condicional: ${scenarioText(bullishScenario)}", "Motor de cenários do J.A.R.V.I.S."))
+            add(Fact("Cenário baixista condicional: ${scenarioText(bearishScenario)}", "Motor de cenários do J.A.R.V.I.S."))
+            add(Fact("Cenário neutro: ${scenarioText(neutralScenario)} Dados indisponíveis: $unavailable.", "Motor de cenários + qualidade dos dados"))
+        }
     }
 }
 
@@ -186,6 +197,10 @@ object JarvisMarketSnapshotBuilder {
         val flows = state.flowAll.map { f ->
             JarvisFlowObservation(f.windowMs, f.buyBtc, f.sellBtc, f.deltaBtc, f.volumeBtc, f.imbalance, f.count)
         }
+        val cvdSeries = hub.flow.cvdSeries(300_000L, nowMs)
+        val cvdNow = cvdSeries.lastOrNull()?.takeIf { nowMs - it.first in 0L..15_000L }?.second?.sum()
+        val cvdOneMinuteAgo = cvdSeries.lastOrNull { nowMs - it.first in 45_000L..75_000L }?.second?.sum()
+        val cvdChange1mBtc = if (cvdNow != null && cvdOneMinuteAgo != null) cvdNow - cvdOneMinuteAgo else null
         val divergences = state.divergences.map { d ->
             JarvisDivergenceObservation(d.kind == DivKind.BULLISH, d.windowMs, d.detectedMs, d.text)
         }
@@ -214,6 +229,7 @@ object JarvisMarketSnapshotBuilder {
             if (price != null && priceChange1hPct == null) add("histórico de preço BTCUSDT 1h")
             if (openInterestBtc != null && openInterestChange1hPct == null) add("histórico de OI 1h")
             if (flows.none { it.windowMs == 300_000L && it.volumeBtc > 0.0 }) add("order flow 5m")
+            if (cvdChange1mBtc == null) add("CVD 1m")
             if (openInterestBtc == null) add("OI agregado completo")
             if (funding.isEmpty()) add("funding recente")
             if (liveBooks == 0) add("order books vivos")
@@ -233,6 +249,7 @@ object JarvisMarketSnapshotBuilder {
             openInterestChange1hPct = openInterestChange1hPct,
             funding = funding,
             flow = flows,
+            cvdChange1mBtc = cvdChange1mBtc,
             divergences = divergences,
             liveBooks = liveBooks,
             totalBooks = USDT_BOOK_VENUES.size,
@@ -304,6 +321,18 @@ object JarvisMarketAnalysisEngine {
                 explanation = pair.third,
                 evidence = listOf("Preço 1h ${fmt(priceChange)}%", "OI 1h ${fmt(oiChange)}%"),
                 limitation = "OI agregado não identifica se a exposição aberta é LONG ou SHORT; leitura é contextual, não prova intenção.",
+            )
+        }
+
+        snapshot.cvdChange1mBtc?.takeIf { it != 0.0 }?.let { cvdDelta ->
+            val buyDominant = cvdDelta > 0.0
+            signals += JarvisMarketSignal(
+                id = "cvd-1m",
+                title = if (buyDominant) "CVD comprador na última janela de 1m" else "CVD vendedor na última janela de 1m",
+                direction = if (buyDominant) JarvisSignalDirection.BULLISH else JarvisSignalDirection.BEARISH,
+                explanation = "Delta acumulado do CVD na última janela de 1m: ${fmt(cvdDelta)} BTC.",
+                evidence = listOf("CVD consolidado das venues monitoradas"),
+                limitation = "CVD mede agressão líquida executada; não identifica abertura/fechamento de posição nem a identidade do participante.",
             )
         }
 

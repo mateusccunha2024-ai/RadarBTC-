@@ -1,6 +1,7 @@
 # Changelog
 
 ## Em desenvolvimento — J.A.R.V.I.S. Autonomous Market Intelligence (2026-12-23)
+- Interface: botão "Gerar análise BTC" no painel do J.A.R.V.I.S. dispara um briefing cruzado com todos os módulos disponíveis.
 - Plano e auditoria: checklist mestre e inventário das fontes reais do RadarBTC adicionados em docs/JARVIS_AUTONOMOUS_INTELLIGENCE_PLAN.md e docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md.
 - Snapshot transversal: primeira camada somente leitura reúne Hub, fluxo/CVD, derivativos, liquidações, mapa/Stop Loss, ETFs, macro e notícias sem abrir conexões duplicadas.
 - Preço e histórico: série própria do mid Binance BTCUSDT e OI agregado recente é observada desde a criação do AppContext; não mistura pares USD/USDT e só exibe variações com 90% da janela coberta.

@@ -113,6 +113,17 @@ fun JarvisPanel(ctx: AppContext, onClose: () -> Unit, modifier: Modifier = Modif
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Hud.Holo, Color.Transparent))))
         BrainErrorBar()
+        if (view == JarvisView.CHAT) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("Briefing cruzado de mercado", Q.Muted, 10, tr = false, modifier = Modifier.weight(1f))
+                MiniButton("Gerar análise BTC", on = !Jarvis.busy) {
+                    Jarvis.ask(
+                        ctx,
+                        "Faça uma análise consolidada do Bitcoin agora usando todas as informações disponíveis no RadarBTC. Cruze preço BTCUSDT, order flow e CVD, livro de ofertas, profundidade e zonas de liquidez, liquidações, Open Interest, funding, ETFs, macro e notícias. Separe fatos observados, hipóteses, divergências, cenários condicionais e dados ausentes. Não invente probabilidades."
+                    )
+                }
+            }
+        }
         if (view == JarvisView.MAP) androidx.compose.runtime.CompositionLocalProvider(LocalJarvisCtx provides ctx) {
             JarvisBrainMap(Modifier.weight(1f).fillMaxWidth()) { view = it }
         }

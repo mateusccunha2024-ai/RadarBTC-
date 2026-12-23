@@ -13,6 +13,7 @@ class JarvisMarketIntelligenceTest {
         priceChange1hPct: Double? = null,
         openInterestChange1hPct: Double? = null,
         flow: List<JarvisFlowObservation> = emptyList(),
+        cvdChange1mBtc: Double? = null,
         divergences: List<JarvisDivergenceObservation> = emptyList(),
         macroScore: Int? = null,
         macroDirection: MacroDir? = null,
@@ -29,6 +30,7 @@ class JarvisMarketIntelligenceTest {
         openInterestChange1hPct = openInterestChange1hPct,
         funding = emptyList(),
         flow = flow,
+        cvdChange1mBtc = cvdChange1mBtc,
         divergences = divergences,
         liveBooks = 0,
         totalBooks = 0,
@@ -80,6 +82,8 @@ class JarvisMarketIntelligenceTest {
         assertTrue(report.signals.any { it.id == "price-open-interest-1h" })
         assertTrue(report.signals.any { it.id == "macro-regime" })
         assertTrue(report.signals.any { it.id == "spot-etf-flow-5d" })
+        assertTrue(report.toFacts().any { it.text.contains("Limitação:") })
+        assertTrue(report.toFacts().any { it.source.contains("aggressor-flow-5m") })
         assertFalse(report.toFacts().any { it.text.contains("% de chance") || it.text.contains("probabilidade de") })
     }
 
@@ -169,6 +173,17 @@ class JarvisMarketIntelligenceTest {
 
         assertEquals(10.0, JarvisMarketHistory.changePct(complete, 60_000L, now, 15_000L) { it.priceBtcUsdt }!!, 0.0001)
         assertEquals(null, JarvisMarketHistory.changePct(incomplete, 60_000L, now, 15_000L) { it.priceBtcUsdt })
+    }
+
+    @Test
+    fun cvdSlopeIsIncludedAsDirectionalEvidence() {
+        val bullish = JarvisMarketAnalysisEngine.analyze(snapshot(cvdChange1mBtc = 2.5))
+        val bearish = JarvisMarketAnalysisEngine.analyze(snapshot(cvdChange1mBtc = -1.7))
+
+        assertEquals(JarvisMarketBias.BULLISH, bullish.bias)
+        assertTrue(bullish.signals.any { it.id == "cvd-1m" && it.direction == JarvisSignalDirection.BULLISH })
+        assertEquals(JarvisMarketBias.BEARISH, bearish.bias)
+        assertTrue(bearish.signals.any { it.id == "cvd-1m" && it.direction == JarvisSignalDirection.BEARISH })
     }
 
     @Test
