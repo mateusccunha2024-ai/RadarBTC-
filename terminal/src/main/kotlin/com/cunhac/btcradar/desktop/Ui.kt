@@ -59,11 +59,13 @@ import kotlin.math.roundToInt
 /** Preferências de visualização (salvas entre sessões). Ler estes valores numa tela faz ela redesenhar ao mudar. */
 object Look {
     var dark by mutableStateOf(SettingsStore.b("ui.dark", true)); private set
+    var themeId by mutableStateOf(SettingsStore.s("ui.theme", "obsidian").takeIf { RadarPalettes.find(it) != null } ?: "obsidian"); private set
     var colorblind by mutableStateOf(SettingsStore.b("ui.cb", false)); private set
     /** Notas explicativas ficam escondidas por padrão; o botão ⓘ da barra do topo mostra/esconde. */
     var footnotes by mutableStateOf(SettingsStore.b("ui.notes", false)); private set
     var compact by mutableStateOf(SettingsStore.b("ui.compact", false)); private set
     fun useDark(v: Boolean) { dark = v; SettingsStore.put("ui.dark", v) }
+    fun useTheme(id: String) { if (RadarPalettes.find(id) != null) { themeId = id; SettingsStore.put("ui.theme", id) } }
     fun useColorblind(v: Boolean) { colorblind = v; SettingsStore.put("ui.cb", v) }
     fun useFootnotes(v: Boolean) { footnotes = v; SettingsStore.put("ui.notes", v) }
     fun useCompact(v: Boolean) { compact = v; SettingsStore.put("ui.compact", v) }
@@ -80,28 +82,33 @@ object Look {
  * Compra/venda têm variante para daltonismo (azul/laranja). Contraste de texto ≥ 4,5:1 nos dois temas.
  */
 object Q {
-    private fun c(dark: Long, light: Long) = Color(if (Look.dark) dark else light)
-    val Bg get() = c(0xFF030A0F, 0xFFF0FAFC)
-    val Panel get() = c(0xFF07151D, 0xFFFAFEFF)
-    val Panel2 get() = c(0xFF0B202A, 0xFFE8F6F9)
-    /** Opção escolhida (filtros, páginas, botões ligados): destaque calmo, sem gastar o acento. */
-    val Raised get() = c(0xFF10313D, 0xFFD4ECF2)
-    val Line get() = c(0xFF174552, 0xFFC6E1E8)
-    val LineStrong get() = c(0xFF2A7587, 0xFF80BCCA)
-    val Text get() = c(0xFFE2F9FF, 0xFF10242C)
-    val Muted get() = c(0xFF84A7B1, 0xFF4F7079)
-    val Buy get() = if (Look.colorblind) c(0xFF3A9BFF, 0xFF1A64C8) else c(0xFF22C38E, 0xFF07875A)
-    val Sell get() = if (Look.colorblind) c(0xFFFF9F1C, 0xFFB35E00) else c(0xFFF0525C, 0xFFC4202B)
-    /** LONG e SHORT usam as cores de compra e venda em TODO o app (inclui a opção para daltonismo). */
+    private val palette get() = RadarPalettes.find(Look.themeId)!!
+    private val colors get() = if (Look.dark) palette.dark else palette.light
+    val Bg get() = Color(colors.bg)
+    val Panel get() = Color(colors.panel)
+    val Panel2 get() = Color(colors.panel2)
+    val Raised get() = Color(colors.raised)
+    val Line get() = Color(colors.line)
+    val LineStrong get() = Color(colors.lineStrong)
+    val Text get() = Color(colors.text)
+    val Muted get() = Color(colors.muted)
+    val Buy get() = Color(if (Look.colorblind) {
+        if (Look.dark) 0xFF4EA1FF else 0xFF1A64C8
+    } else {
+        if (Look.dark) 0xFF22C38E else 0xFF07875A
+    })
+    val Sell get() = Color(if (Look.colorblind) {
+        if (Look.dark) 0xFFFFA13A else 0xFFB35E00
+    } else {
+        if (Look.dark) 0xFFF0525C else 0xFFC4202B
+    })
     val LiqLong get() = Buy
     val LiqShort get() = Sell
-    val Accent get() = c(0xFF4FD8EB, 0xFF087D95)
-    val Warn get() = c(0xFFF5B84A, 0xFF9B6800)
-    /** Escala de calor (Magnet Zones): do vermelho apagado ao vermelho vivo. */
-    val HeatLow get() = c(0xFF3A1014, 0xFFFBE1E4)
-    val HeatHigh get() = c(0xFFFF4552, 0xFFC4202B)
-    /** Fundo de dicas flutuantes (tooltip). */
-    val Tip get() = c(0xF0161513, 0xF5FFFDFA)
+    val Accent get() = Color(colors.accent)
+    val Warn get() = Color(colors.warn)
+    val HeatLow get() = Color(colors.heatLow)
+    val HeatHigh get() = Color(colors.heatHigh)
+    val Tip get() = Panel.copy(alpha = 0.96f)
 }
 
 /** Cantos: painel 8 dp, controle 6 dp, etiqueta 4 dp. */
