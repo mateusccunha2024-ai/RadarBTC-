@@ -11,15 +11,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FeedHealthSummaryTest {
-    private fun book(venue: Venue, valid: Boolean) = BookView(
-        venue, valid,
-        listOf(Level(60_000.0, 1.0)),
-        listOf(Level(60_010.0, 2.0)),
-        1, 1, 0, 0, 0, 0, if (valid) "" else "snapshot inválido",
+    private fun book(
+        venue: Venue,
+        valid: Boolean,
+        lastUpdateMs: Long = 10_000L,
+        bids: List<Level> = listOf(Level(60_000.0, 1.0)),
+        asks: List<Level> = listOf(Level(60_010.0, 2.0)),
+    ) = BookView(
+        venue, valid, bids, asks,
+        bids.size, asks.size, lastUpdateMs, 25, 100, 0, if (valid) "" else "snapshot inválido",
     )
 
     @Test fun channelStateAndBookValidityAreReportedSeparately() {
         val state = TerminalState(
+            now = 10_000L,
             statuses = listOf(
                 StatusRow(Venue.BINANCE, "depth", ConnState.LIVE, 120, 50, 0, null),
                 StatusRow(Venue.BYBIT, "orderbook", ConnState.DOWN, 20_000, 60, 2, "timeout"),
@@ -41,8 +46,32 @@ class FeedHealthSummaryTest {
         assertEquals(1, health.resyncingChannels)
         assertEquals(1, health.pendingChannels)
         assertEquals(2, health.validCoreBooks)
+        assertEquals(1, health.readyCoreBooks)
         assertEquals(CORE_VENUES.size, health.totalCoreBooks)
         assertEquals(CORE_VENUES.filter { it != Venue.BINANCE && it != Venue.OKX }, health.invalidCoreBooks)
+        assertEquals(CORE_VENUES.filter { it != Venue.BINANCE }, health.notReadyCoreBooks)
+    }
+
+    @Test fun staleEmptyOrDisconnectedBooksAreNotCountedAsAnalysisReady() {
+        val state = TerminalState(
+            now = 50_000L,
+            statuses = listOf(
+                StatusRow(Venue.BINANCE, "depth", ConnState.LIVE, 100, 20, 0, null),
+                StatusRow(Venue.BYBIT, "orderbook", ConnState.LIVE, 100, 20, 0, null),
+                StatusRow(Venue.OKX, "books", ConnState.DOWN, 20_000, 20, 1, "timeout"),
+            ),
+            books = mapOf(
+                Venue.BINANCE to book(Venue.BINANCE, true, lastUpdateMs = 20_000L),
+                Venue.BYBIT to book(Venue.BYBIT, true, lastUpdateMs = 49_000L, asks = emptyList()),
+                Venue.OKX to book(Venue.OKX, true, lastUpdateMs = 49_000L),
+            ),
+        )
+
+        val health = feedHealthSnapshot(state)
+
+        assertEquals(3, health.validCoreBooks)
+        assertEquals(0, health.readyCoreBooks)
+        assertEquals(CORE_VENUES.size, health.notReadyCoreBooks.size)
     }
 
     @Test fun emptySnapshotDoesNotPretendSourcesAreLive() {
@@ -51,6 +80,8 @@ class FeedHealthSummaryTest {
         assertEquals(0, health.totalChannels)
         assertEquals(0, health.liveChannels)
         assertEquals(0, health.validCoreBooks)
+        assertEquals(0, health.readyCoreBooks)
         assertEquals(CORE_VENUES, health.invalidCoreBooks)
+        assertEquals(CORE_VENUES, health.notReadyCoreBooks)
     }
 }
