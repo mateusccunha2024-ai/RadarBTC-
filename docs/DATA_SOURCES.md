@@ -13,7 +13,7 @@
 - Binance e Bybit publicam em BTC: sem conversão.
 
 ## Semântica por corretora
-- Agressor: Binance `m=true` → vendedor agressor; Bybit `S` = lado do taker; OKX `side` = lado do taker.
+- Agressor: Binance `m=true` → vendedor agressor; Bybit `S` = lado do taker; OKX `side` = lado do taker; Coinbase Advanced Trade spot `market_trades.side` = lado do maker (BUY → agressor SELL; SELL → agressor BUY).
 - Liquidação: Binance `S=SELL` → LONG liquidado; Bybit `S=Buy` → LONG liquidado (doc v5); OKX `posSide` (ou `side=sell` → LONG).
 
 ## RPI Bybit
