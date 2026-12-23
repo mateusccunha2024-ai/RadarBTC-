@@ -41,4 +41,15 @@ Teste público de leitura, espelhando a regra `BinanceSync` documentada no códi
 
 **Resultado:** PASS nos dois ciclos; primeiro delta cobriu o snapshot e os 30 eventos seguintes de cada ciclo mantiveram `pu` contínuo, sem gap observado.
 
-**Escopo:** o script verificou IDs de sequência e reconexão do feed, mas não reproduziu a aplicação de todos os níveis BID/ASK no mesmo objeto do aplicativo. Também não foi um teste de longa duração nem uma validação da UI. Esses itens permanecem pendentes.
+### Amostra adicional contínua — 23/12/2026
+
+Após fechar o primeiro socket, foram executados dois novos ciclos independentes. Em cada ciclo: abrir WebSocket, armazenar deltas, obter novo snapshot REST, descartar eventos anteriores, sincronizar o primeiro delta e validar 200 eventos sequenciais com `pu` contínuo.
+
+| Ciclo | Duração | Recebidos | Antigos descartados | Re-snapshot | Deltas sequenciais | Último `u` |
+|---|---:|---:|---:|---:|---:|---:|
+| 3 | 22,8 s | 212 | 12 | 0 | 200 | 12529694383963 |
+| 4 (reconexão) | 22,3 s | 210 | 10 | 0 | 200 | 12529696273527 |
+
+Resultado adicional: **400 deltas sequenciais aprovados em 45,1 s**, sem gap nos dois ciclos. Somando a amostra inicial, foram verificados 460 deltas sequenciais em quatro ciclos.
+
+**Escopo ainda pendente:** o script verificou IDs de sequência, snapshots e reconexão, mas não reproduziu todos os níveis BID/ASK no mesmo objeto do aplicativo. A amostra de 45,1 s não é um teste de estabilidade prolongada de várias horas nem validação integral da tela Status.
