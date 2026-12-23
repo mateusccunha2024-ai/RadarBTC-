@@ -1,3 +1,8 @@
+## Correção de dados — semântica de trades Coinbase
+- O canal Advanced Trade `market_trades` define `side` como lado do maker; o parser agora inverte esse lado para classificar corretamente o agressor/taker.
+- Eventos com produto, lado, preço, quantidade ou timestamp inválidos são descartados em vez de receber direção/horário presumidos.
+- Adicionados testes cobrindo maker BUY/SELL, produto não BTC, lado desconhecido e timestamp inválido.
+
 # Changelog
 
 ## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
