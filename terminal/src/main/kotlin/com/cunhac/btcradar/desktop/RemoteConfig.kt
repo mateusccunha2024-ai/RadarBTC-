@@ -63,6 +63,7 @@ object RemoteConfig {
         val version = root["version"]?.jsonPrimitive?.content?.toIntOrNull()
             ?: error("version ausente")
         require(version >= 1) { "Versão de configuração inválida" }
+        require(version >= serverVersion) { "Configuração remota mais antiga que a já aplicada" }
 
         val message = root["announcement"]?.jsonPrimitive?.content ?: ""
         require(message.length <= 180) { "Aviso remoto excede 180 caracteres" }
