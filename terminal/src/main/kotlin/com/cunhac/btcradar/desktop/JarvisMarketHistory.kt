@@ -52,7 +52,7 @@ data class JarvisPublicHistoryState(
     private fun coverage(selector: (JarvisPublicMarketPoint) -> Double?, spanMs: Long): String {
         val count = points.count { selector(it)?.let { value -> value.isFinite() && value > 0.0 } == true }
         val expected = if (spanMs <= 0L) 0 else (spanMs / JarvisPublicHistory.INTERVAL_MS).toInt() + 1
-        if (expected == 0) return "sem janela"
+        if (expected == 0) return if (count == 1) "1/1 (100%)" else "sem janela"
         return count.toString() + "/" + expected + " (" + (count * 100 / expected).coerceAtMost(100) + "%)"
     }
     val priceCoverage: String get() = coverage({ it.priceCloseOkx }, priceSpanMs)
