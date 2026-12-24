@@ -20,6 +20,8 @@ object RemoteConfig {
 
     var announcement by mutableStateOf("")
         private set
+    var refreshMs by mutableStateOf(1_000)
+        private set
     var serverVersion by mutableStateOf(0)
         private set
     var lastSuccessMs by mutableStateOf<Long?>(null)
@@ -71,18 +73,9 @@ object RemoteConfig {
         // Validação completa antes de alterar qualquer estado (aplicação atômica).
         announcement = message
         serverVersion = version
-        AppRuntimeConfig.refreshMs = refresh
+        refreshMs = refresh
         lastSuccessMs = System.currentTimeMillis()
         if (persist) SettingsStore.put(CACHE_KEY, raw)
     }
 }
 
-/** Parâmetros aplicados em runtime sem reiniciar conexões ou instalar outro APK/MSI. */
-object AppRuntimeConfig {
-    var refreshMs by mutableStateOf(1_000)
-        private set
-
-    fun applyTo(ctx: AppContext) {
-        ctx.hub.refreshMs = refreshMs
-    }
-}
