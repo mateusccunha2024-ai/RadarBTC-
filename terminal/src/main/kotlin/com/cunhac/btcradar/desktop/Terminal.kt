@@ -199,6 +199,9 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
     // Assistente (Jarvis): painel ao lado no PC, tela cheia no celular.
     var jarvisOpen by remember { mutableStateOf(showJarvis) }
     fun pick(t: String) { tabName = t; SettingsStore.put("tab.name", t); tabsOpen = false }
+    // Configuração remota: atualiza parâmetros permitidos sem reiniciar o app.
+    LaunchedEffect(Unit) { RemoteConfig.initialize(); RemoteConfig.run() }
+    LaunchedEffect(RemoteConfig.refreshMs) { ctx.hub.refreshMs = RemoteConfig.refreshMs }
     // Pedidos de fora (Jarvis, atalhos): troca de aba e abre o menu de visualização.
     LaunchedEffect(AppControl.tab) { AppControl.tab?.let { pick(it); AppControl.tab = null } }
     LaunchedEffect(AppControl.settingsRequest) { if (AppControl.settingsRequest > 0) settingsOpen = true }
@@ -215,7 +218,19 @@ private fun TerminalBody(ctx: AppContext, initialTab: Int?, showSettings: Boolea
                 onSettings = { settingsOpen = !settingsOpen }, onHelp = { learningOpen = true })
             else TopBar(s, ctx.map.state.collectAsState().value.stats?.change24hPct, onSettings = { settingsOpen = !settingsOpen },
                 jarvisOpen = jarvisOpen, onJarvis = { jarvisOpen = !jarvisOpen }, onHelp = { learningOpen = true })
-            UpdateBar() // "Nova versão disponível · Atualizar agora" (só aparece quando há versão nova)
+            UpdateBar() // Atualizador de binário (quando uma mudança exigir novo APK/MSI).
+            if (RemoteConfig.announcement.isNotBlank()) {
+                Row(
+                    Modifier.fillMaxWidth().background(Q.Panel2).padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    T("AVISO", Q.Accent, 10, bold = true, tr = false)
+                    Spacer(Modifier.width(10.dp))
+                    T(RemoteConfig.announcement, Q.Text, 12, wrap = true, tr = false, modifier = Modifier.weight(1f))
+                    T("CFG ${RemoteConfig.serverVersion}", Q.Muted, 10, tr = false)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Q.Line))
+            }
             // PC: as abas quebram linha quando não cabem (nenhuma fica escondida fora da tela); cada grupo fica junto.
             if (!compact && !tablet) FlowRow(Modifier.fillMaxWidth().background(Q.Panel).padding(horizontal = 8.dp)) {
                 TAB_GROUPS.forEachIndexed { gi, (group, ids) ->
