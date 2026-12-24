@@ -51,12 +51,14 @@ object FileLog {
  * Histórico próprio em SQLite. Gravação em lote numa thread separada (não atrasa a captura).
  * Nada é apagado automaticamente.
  */
-class SqliteHistory : HistorySink {
+class SqliteHistory : HistorySink, JarvisMarketHistoryStore {
     private val queue = LinkedBlockingQueue<(Connection) -> Unit>(200_000)
     @Volatile var error: String? = null; private set
     @Volatile var written = 0L; private set
     @Volatile var dropped = 0L; private set
+    @Volatile private var enqueued = 0L
     private var conn: Connection? = null
+    @Volatile private var lastWriteFailure: String? = null
     private val thread: Thread
 
     init {
@@ -70,6 +72,11 @@ class SqliteHistory : HistorySink {
                     s.executeUpdate("CREATE INDEX IF NOT EXISTS ix_lt_t ON large_trades(recv_ms)")
                     s.executeUpdate("CREATE TABLE IF NOT EXISTS wall_events(ts_ms INTEGER, venue TEXT, side TEXT, price REAL, status TEXT, class TEXT, qty_initial REAL, qty_current REAL, qty_peak REAL, first_seen_ms INTEGER, last_seen_ms INTEGER, traded_near_btc REAL)")
                     s.executeUpdate("CREATE INDEX IF NOT EXISTS ix_we_t ON wall_events(ts_ms)")
+                    s.executeUpdate("CREATE TABLE IF NOT EXISTS jarvis_market_samples(time_ms INTEGER PRIMARY KEY, price_btcusdt REAL, oi_btc REAL)")
+                    s.executeUpdate("CREATE INDEX IF NOT EXISTS ix_jms_t ON jarvis_market_samples(time_ms)")
+                    s.executeUpdate("CREATE TABLE IF NOT EXISTS jarvis_public_history(time_ms INTEGER PRIMARY KEY, price_close_okx REAL, oi_btc_okx REAL)")
+                    s.executeUpdate("CREATE INDEX IF NOT EXISTS ix_jph_t ON jarvis_public_history(time_ms)")
+                    s.executeUpdate("CREATE TABLE IF NOT EXISTS jarvis_public_history_meta(meta_key TEXT PRIMARY KEY, meta_value INTEGER NOT NULL)")
                 }
                 c.autoCommit = false
             }
@@ -89,14 +96,36 @@ class SqliteHistory : HistorySink {
                 batch.forEach { it(c) }
                 c.commit(); written += batch.size
             } catch (e: Exception) {
-                error = "falha de gravação: ${e.message}"
+                lastWriteFailure = e.message ?: e.javaClass.simpleName
+                error = "falha de grava??o: " + lastWriteFailure
                 runCatching { c.rollback() }
             }
             batch.clear()
         }
     }
 
-    private fun enqueue(op: (Connection) -> Unit) { if (conn != null && !queue.offer(op)) dropped++ }
+    @Synchronized
+    private fun enqueue(op: (Connection) -> Unit) {
+        if (conn != null && queue.offer(op)) {
+            enqueued++
+        } else {
+            dropped++
+            lastWriteFailure = "fila SQLite cheia ou banco indispon?vel; opera??o descartada"
+            error = lastWriteFailure
+        }
+    }
+
+    override suspend fun awaitPendingWrites() {
+        val target = enqueued
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (written < target && System.nanoTime() < deadline) {
+            check(lastWriteFailure == null) { "Falha SQLite: " + lastWriteFailure }
+            kotlinx.coroutines.delay(20)
+        }
+        check(written >= target) { "Timeout aguardando confirma??o de grava??o SQLite" }
+        check(lastWriteFailure == null) { "Falha SQLite: " + lastWriteFailure }
+        check(dropped == 0L) { "Opera??es SQLite descartadas: " + dropped }
+    }
 
     override fun liquidation(e: LiqEvent) = enqueue { c ->
         c.prepareStatement("INSERT INTO liquidations VALUES(?,?,?,?,?,?,?,?,?,?)").use { p ->
@@ -123,9 +152,94 @@ class SqliteHistory : HistorySink {
     }
 
     /** Contagem de linhas por tabela (conexão separada, só leitura). */
+    @Volatile private var lastJarvisPruneAtMs = 0L
+
+    override fun saveJarvisMarketSample(sample: JarvisMarketSample) = enqueue { c ->
+        c.prepareStatement("INSERT OR REPLACE INTO jarvis_market_samples(time_ms, price_btcusdt, oi_btc) VALUES(?,?,?)").use { p ->
+            p.setLong(1, sample.timeMs)
+            if (sample.priceBtcUsdt != null) p.setDouble(2, sample.priceBtcUsdt) else p.setNull(2, java.sql.Types.REAL)
+            if (sample.openInterestBtc != null) p.setDouble(3, sample.openInterestBtc) else p.setNull(3, java.sql.Types.REAL)
+            p.executeUpdate()
+        }
+        if (sample.timeMs - lastJarvisPruneAtMs >= 86_400_000L) {
+            c.prepareStatement("DELETE FROM jarvis_market_samples WHERE time_ms < ?").use { p ->
+                p.setLong(1, sample.timeMs - 30L * 86_400_000L)
+                p.executeUpdate()
+            }
+            lastJarvisPruneAtMs = sample.timeMs
+        }
+    }
+
+    override fun loadJarvisMarketSamples(sinceMs: Long): List<JarvisMarketSample> = try {
+        DriverManager.getConnection("jdbc:sqlite:${AppDirs.db.path}").use { c ->
+            c.prepareStatement("SELECT time_ms, price_btcusdt, oi_btc FROM jarvis_market_samples WHERE time_ms >= ? ORDER BY time_ms ASC").use { p ->
+                p.setLong(1, sinceMs)
+                p.executeQuery().use { r ->
+                    val out = ArrayList<JarvisMarketSample>()
+                    while (r.next()) {
+                        val price = r.getDouble(2).let { if (r.wasNull()) null else it }
+                        val oi = r.getDouble(3).let { if (r.wasNull()) null else it }
+                        out += JarvisMarketSample(r.getLong(1), price, oi)
+                    }
+                    out
+                }
+            }
+        }
+    } catch (e: Exception) {
+        error = "falha ao ler historico do J.A.R.V.I.S.: ${e.message}"
+        emptyList()
+    }
+
+    override fun saveJarvisPublicHistory(points: List<JarvisPublicMarketPoint>, syncedAtMs: Long): Unit {
+        lastWriteFailure = null
+        enqueue { c ->
+        c.prepareStatement("INSERT INTO jarvis_public_history(time_ms, price_close_okx, oi_btc_okx) VALUES(?,?,?) ON CONFLICT(time_ms) DO UPDATE SET price_close_okx=COALESCE(excluded.price_close_okx, jarvis_public_history.price_close_okx), oi_btc_okx=COALESCE(excluded.oi_btc_okx, jarvis_public_history.oi_btc_okx)").use { stmt ->
+            points.forEach { point ->
+                stmt.setLong(1, point.timeMs)
+                if (point.priceCloseOkx != null) stmt.setDouble(2, point.priceCloseOkx) else stmt.setNull(2, java.sql.Types.REAL)
+                if (point.openInterestBtcOkx != null) stmt.setDouble(3, point.openInterestBtcOkx) else stmt.setNull(3, java.sql.Types.REAL)
+                stmt.addBatch()
+            }
+            stmt.executeBatch()
+        }
+        c.prepareStatement("INSERT INTO jarvis_public_history_meta(meta_key, meta_value) VALUES('last_sync_ms', ?) ON CONFLICT(meta_key) DO UPDATE SET meta_value=excluded.meta_value").use { stmt ->
+            stmt.setLong(1, syncedAtMs); stmt.executeUpdate()
+        }
+        c.prepareStatement("DELETE FROM jarvis_public_history WHERE time_ms < ?").use { stmt ->
+            stmt.setLong(1, syncedAtMs - JarvisPublicHistory.RETENTION_MS); stmt.executeUpdate()
+        }
+        }
+    }
+
+    override fun loadJarvisPublicHistory(sinceMs: Long): List<JarvisPublicMarketPoint> = try {
+        DriverManager.getConnection("jdbc:sqlite:" + AppDirs.db.path).use { c ->
+            c.prepareStatement("SELECT time_ms, price_close_okx, oi_btc_okx FROM jarvis_public_history WHERE time_ms >= ? ORDER BY time_ms ASC").use { stmt ->
+                stmt.setLong(1, sinceMs)
+                stmt.executeQuery().use { rs ->
+                    val out = ArrayList<JarvisPublicMarketPoint>()
+                    while (rs.next()) {
+                        val price = rs.getDouble(2).let { if (rs.wasNull()) null else it }
+                        val oi = rs.getDouble(3).let { if (rs.wasNull()) null else it }
+                        out += JarvisPublicMarketPoint(rs.getLong(1), price, oi)
+                    }
+                    out
+                }
+            }
+        }
+    } catch (e: Exception) { error = "falha ao ler hist?rico p?blico: " + e.message; emptyList() }
+
+    override fun lastJarvisPublicHistorySyncMs(): Long? = try {
+        DriverManager.getConnection("jdbc:sqlite:" + AppDirs.db.path).use { c ->
+            c.prepareStatement("SELECT meta_value FROM jarvis_public_history_meta WHERE meta_key='last_sync_ms'").use { stmt ->
+                stmt.executeQuery().use { rs -> if (rs.next()) rs.getLong(1) else null }
+            }
+        }
+    } catch (_: Exception) { null }
+
+    /** Contagem de linhas por tabela (conex?o separada, s? leitura). */
     fun counts(): Map<String, Long> = try {
         DriverManager.getConnection("jdbc:sqlite:${AppDirs.db.path}").use { c ->
-            listOf("liquidations", "large_trades", "wall_events").associateWith { t ->
+            listOf("liquidations", "large_trades", "wall_events", "jarvis_market_samples", "jarvis_public_history").associateWith { t ->
                 c.createStatement().use { s -> s.executeQuery("SELECT COUNT(*) FROM $t").use { r -> if (r.next()) r.getLong(1) else 0L } }
             }
         }

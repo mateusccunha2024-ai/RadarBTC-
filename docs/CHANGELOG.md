@@ -15,6 +15,19 @@
 
 # Changelog
 
+## Em desenvolvimento — J.A.R.V.I.S. Autonomous Market Intelligence (2026-12-23)
+- Hist?rico p?blico: sincroniza??o OKX BTC-USDT-SWAP 1h para candles/OI, armazenamento separado no SQLite Android/Windows, cobertura por s?rie e estado de sincroniza??o vis?vel no painel do J.A.R.V.I.S.
+- Autonomia: AppContext atualiza a leitura deterministica do mercado a cada 15 s e o painel do J.A.R.V.I.S. exibe vi?s, quantidade de sinais e cobertura; o LLM continua sob demanda.
+- Persistencia: amostras BTCUSDT/OI do J.A.R.V.I.S. sao gravadas no SQLite existente em Android e Windows e restauradas apos reinicializacao; retencao local de 30 dias.
+- Confiabilidade: o viés direcional exige pelo menos dois domínios distintos; CVD e agressão pertencem ao mesmo domínio. Heurísticas iniciais estão explicitamente marcadas como não calibradas por backtest.
+- Interface: botão "Gerar análise BTC" no painel do J.A.R.V.I.S. dispara um briefing cruzado com todos os módulos disponíveis.
+- Plano e auditoria: checklist mestre e inventário das fontes reais do RadarBTC adicionados em docs/JARVIS_AUTONOMOUS_INTELLIGENCE_PLAN.md e docs/JARVIS_AUTONOMOUS_DATA_AUDIT.md.
+- Snapshot transversal: primeira camada somente leitura reúne Hub, fluxo/CVD, derivativos, liquidações, mapa/Stop Loss, ETFs, macro e notícias sem abrir conexões duplicadas.
+- Preço e histórico: série própria do mid Binance BTCUSDT e OI agregado recente é observada desde a criação do AppContext; não mistura pares USD/USDT e só exibe variações com 90% da janela coberta.
+- Análise determinística: primeira versão cruza sinais e produz cenários condicionais, sem probabilidades artificiais ou envio de ordens.
+- Validação: PR #149 aberto; CI inicial detectou artefatos textuais no fim de arquivos, removidos em 6df8124. Nesse commit, testes desktop + APK debug e build Windows passaram. A camada adicional de histórico BTCUSDT/OI e seus testes aguardam nova rodada de CI.
+
+
 ## V8 — atualização 34 (2026-12-05) · Terminal sem travadas ao ler o histórico
 - **Desempenho:** as consultas ao banco local (SQLite) saíram da thread da interface. As abas Liquidity History, Status e o Heatmap de liquidações (marcas de liquidações reais) agora leem o histórico em segundo plano e mantêm o último resultado na tela enquanto atualizam, sem congelar o terminal quando o banco cresce.
 - **Liquidity History:** o filtro por corretora, lado e pico mínimo deixou de ser refeito a cada redesenho da tela; só recalcula quando os dados ou os filtros mudam.
@@ -393,3 +406,5 @@
 
 ## 0.1 (2026-11-20)
 - Primeira versão: mapa estimado, liquidações, ETFs.
+- Briefing completo: solicitações de análise consolidada recebem headings LEITURA ATUAL, EVIDÊNCIAS, CENÁRIOS e INVALIDAÇÃO/LACUNAS, com orçamento de geração maior.
+- Viés conservador: exige sinais em pelo menos dois domínios distintos; fluxo 5m e CVD 1m contam como uma mesma família. Limiares de 10% e 0,05% seguem explicitamente heurísticos, sem backtest.

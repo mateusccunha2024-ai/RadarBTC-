@@ -166,7 +166,7 @@ object JarvisFacts {
         return Regex("\\b[A-Z]{2,5}\\b").findAll(q).map { it.value }.firstOrNull { it !in NOT_TICKERS }
     }
 
-    fun collect(ctx: AppContext, topics: Set<Topic>): List<Fact> {
+    fun collect(ctx: AppContext, topics: Set<Topic>, limit: Int = 48): List<Fact> {
         val out = ArrayList<Fact>()
         val t = if (topics.isEmpty() || Topic.SUMMARY in topics) topics + setOf(Topic.PRICE, Topic.FLOW, Topic.LIQ, Topic.MACRO) else topics
         val s = ctx.hub.stateFlow.value
@@ -286,7 +286,7 @@ object JarvisFacts {
             out += Fact("O BTC negocia 24 horas, todos os dias.", "StomperBTC")
         }
         if (Topic.STATUS in t) out += Fact("Livros ao vivo: ${s.liveCount()} de ${CORE_VENUES.size}; ${String.format(BR, "%,.0f", s.msgsPerSec)} mensagens por segundo", src)
-        return out.take(48)
+        return out.take(limit.coerceIn(1, 128))
     }
 
     private fun hhmmDate(ms: Long) = java.text.SimpleDateFormat("dd/MM HH:mm", BR).format(java.util.Date(ms))
@@ -755,12 +755,22 @@ object Jarvis {
 
     private suspend fun answerFactsOffMain(ctx: AppContext, q: String, topics: Set<Topic>): FactsAnswer {
         val marketIntent = JarvisIntentRouter.isMarketIntent(q, topics)
+        // Perguntas de mercado recebem um snapshot transversal, não apenas os tópicos citados.
+        // O snapshot lê estados existentes do Hub/Map/ETF/Macro e nunca abre conexões próprias.
+        val marketSnapshot = if (marketIntent) runCatching { JarvisMarketSnapshotBuilder.build(ctx) }.getOrNull() else null
+        val marketReport = marketSnapshot?.let { runCatching { JarvisMarketAnalysisEngine.analyze(it) }.getOrNull() }
         val collectionTopics = when {
+            marketIntent -> JarvisMarketSnapshotBuilder.MARKET_TOPICS
             topics.isNotEmpty() -> topics
-            marketIntent -> setOf(Topic.SUMMARY)
             else -> emptySet()
         }
-        val facts = ArrayList(if (collectionTopics.isEmpty()) emptyList() else JarvisFacts.collect(ctx, collectionTopics))
+        val analysisFacts = marketReport?.toFacts().orEmpty()
+        val facts = ArrayList<Fact>()
+        facts += analysisFacts
+        if (collectionTopics.isNotEmpty()) {
+            val rawFacts = marketSnapshot?.evidence ?: JarvisFacts.collect(ctx, collectionTopics, limit = 96)
+            facts += rawFacts
+        }
         facts += JarvisMemory.asFacts(q)
         facts += runCatching { JarvisSkills.run(q) }.getOrDefault(emptyList())
         JarvisFacts.symbol(q)?.let { s -> ScoreBook.fact(s)?.let { facts += it } }
@@ -791,7 +801,10 @@ object Jarvis {
             if (!generalAnswer.isNullOrBlank()) return FactsAnswer(generalAnswer, emptyList(), "Ollama local", card)
         }
         val ordered = JarvisChat.focus(facts, topics).let { f -> if (JarvisChat.asksConcept(q)) f.sortedBy { if (it.text.startsWith("Conceito")) 0 else 1 } else f }
-        val used = ordered.take(28)
+        // Reserva espaço para a leitura cruzada e completa com fatos específicos dos módulos.
+        val used = if (analysisFacts.isNotEmpty()) {
+            analysisFacts + JarvisChat.focus(facts.filterNot { it in analysisFacts }, topics).take(28 - analysisFacts.size)
+        } else ordered.take(28)
         if (ai && used.isNotEmpty()) {
             val answer = runCatching { llmAnswer(q, used, strict = true) }.getOrNull()
             if (!answer.isNullOrBlank() && Grounding.ungrounded(answer, used.map { it.text }).isEmpty())
@@ -828,10 +841,13 @@ Do not give personalized investment instructions or promise profits. Never expos
 
     private suspend fun llmAnswer(q: String, facts: List<Fact>, strict: Boolean = false): String {
         val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
+        val detailedMarketBrief = listOf("análise consolidada", "analise consolidada", "análise completa", "analise completa", "análise do mercado", "analise do mercado", "briefing").any { q.contains(it, ignoreCase = true) }
+        val maxTokens = if (detailedMarketBrief) 480 else 260
         val sys = """You are JARVIS, the voice assistant inside the "StomperBTC" app (a Bitcoin order-flow terminal that also covers US stocks).
-Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst: 2 to 5 short sentences, no markdown, no lists.
+Always answer in ${JarvisLanguage.llmName(replyLang)}. Speak like a calm, sharp butler-analyst. For simple questions, use 2 to 5 short sentences. For a full market analysis or briefing, use concise plain-text headings: LEITURA ATUAL, EVIDÊNCIAS, CENÁRIOS and INVALIDAÇÃO/LACUNAS; short bullets are allowed.
 Use ONLY the FACTS below, including public web research results. Never invent current prices, news, numbers, dates or sources. If facts are insufficient, say you cannot verify the answer.
 You never place orders and never promise profits; trading involves risk. Do not give financial advice; describe what the data shows.
+If the FACTS include a precomputed JARVIS market reading, synthesize its cross-domain signals instead of listing indicators separately. Clearly separate observed data from interpretation, mention important contradictory evidence and scenario confirmation/invalidation conditions, and never invent probabilities. Do not call visible order-book depth institutional intent, estimated Stop Loss zones confirmed orders, or OI proof of LONG/SHORT direction. If a required history window or source is unavailable, say so; never interpret missing data as zero.
 ${if (strict) "IMPORTANT: copy every number exactly as written in the FACTS; do not compute, round or estimate new numbers." else ""}
 Current time (UTC): $now${runCatching { JarvisExamples.promptBlock(q) }.getOrDefault("")}
 FACTS:
@@ -848,9 +864,9 @@ FACTS:
                 }
                 append("<|im_start|>assistant\n")
             }
-            return JarvisNative.complete(prompt, 260, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
+            return JarvisNative.complete(prompt, maxTokens, if (strict) 0.1f else 0.25f, listOf("<|im_end|>", "<|im_start|>")).trim()
         }
-        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", 160, if (strict) 0.1f else 0.25f).trim()
+        return JarvisLocalTeacher.chatJsonField(sys, history, "answer", if (detailedMarketBrief) 320 else 160, if (strict) 0.1f else 0.25f).trim()
     }
 
 
