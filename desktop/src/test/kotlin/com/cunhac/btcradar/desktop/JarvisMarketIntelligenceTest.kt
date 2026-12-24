@@ -302,7 +302,7 @@ class JarvisMarketIntelligenceTest {
         assertEquals(2, state.pricePoints)
         assertEquals(1, state.openInterestPoints)
         assertEquals("2/2 (100%)", state.priceCoverage)
-        assertEquals("sem janela", state.oiCoverage)
+        assertEquals("1/1 (100%)", state.oiCoverage)
         assertTrue(JarvisPublicHistory.coverageText(state, now).contains("OKX 1h"))
     }
 
