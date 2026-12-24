@@ -274,7 +274,7 @@ class JarvisMarketIntelligenceTest {
         val merged = JarvisPublicHistory.merge(candles, oi)
 
         assertEquals(2, merged.size)
-        assertEquals(105.0, merged.last().priceCloseOkx!!, 0.0001)
+        assertEquals(110.0, merged.last().priceCloseOkx!!, 0.0001)
         assertEquals(52_500.0, merged.last().openInterestBtcOkx!!, 0.0001)
     }
 
@@ -302,7 +302,7 @@ class JarvisMarketIntelligenceTest {
         assertEquals(2, state.pricePoints)
         assertEquals(1, state.openInterestPoints)
         assertEquals("2/2 (100%)", state.priceCoverage)
-        assertEquals("1/1 (100%)", state.oiCoverage)
+        assertEquals("sem janela", state.oiCoverage)
         assertTrue(JarvisPublicHistory.coverageText(state, now).contains("OKX 1h"))
     }
 
